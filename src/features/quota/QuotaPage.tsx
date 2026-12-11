@@ -132,6 +132,8 @@ export function QuotaPage() {
   const codexQuota = useQuotaStore((state) => state.codexQuota);
   const devinQuota = useQuotaStore((state) => state.devinQuota);
   const kimiQuota = useQuotaStore((state) => state.kimiQuota);
+  const copilotQuota = useQuotaStore((state) => state.copilotQuota);
+  const googleUltraQuota = useQuotaStore((state) => state.googleUltraQuota);
   const metaQuota = useQuotaStore((state) => state.metaQuota);
   const pluginQuota = useQuotaStore((state) => state.pluginQuota);
   const xaiQuota = useQuotaStore((state) => state.xaiQuota);
@@ -144,6 +146,8 @@ export function QuotaPage() {
         codex: codexQuota,
         devin: devinQuota,
         kimi: kimiQuota,
+        copilot: copilotQuota,
+        'google-ultra': googleUltraQuota,
         meta: metaQuota,
         plugin: pluginQuota,
         xai: xaiQuota,
@@ -154,6 +158,8 @@ export function QuotaPage() {
       codexQuota,
       devinQuota,
       kimiQuota,
+      copilotQuota,
+      googleUltraQuota,
       metaQuota,
       pluginQuota,
       xaiQuota,
@@ -269,8 +275,8 @@ export function QuotaPage() {
 
   const pendingRefreshRef = useRef<number | null>(null);
   const prevLoadingRef = useRef(loading);
-  // Reload files first, then refresh quotas after the matching list completes.
-  const handleRefreshAll = useCallback(() => {
+  // Reload files first, then refresh quotas on this page after the list completes.
+  const handleRefreshPage = useCallback(() => {
     if (disableControls) return;
     pendingRefreshRef.current = sessionGeneration;
     void loadFiles();
@@ -365,7 +371,7 @@ export function QuotaPage() {
         attentionCount={attentionCount}
         refreshing={loading || batchLoading}
         disableControls={disableControls}
-        onRefreshAll={handleRefreshAll}
+        onRefreshPage={handleRefreshPage}
         showEmails={showEmails}
         onToggleEmails={() => setShowEmails((current) => !current)}
       />

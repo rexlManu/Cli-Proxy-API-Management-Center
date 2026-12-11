@@ -1,3 +1,7 @@
+import type { ErrorRuleDraft } from '@/features/providers/errorRules';
+
+export type OAuthChannelRules = { channel: string; rules: ErrorRuleDraft[] };
+
 export type PayloadParamValueType = 'string' | 'number' | 'boolean' | 'json';
 export type DisableImageGenerationMode = 'false' | 'true' | 'chat' | 'passthrough';
 export type RoutingStrategy =
@@ -15,6 +19,13 @@ export type CodexLiveICEServerDraft = {
 };
 
 export type VisualConfigFieldPath =
+  | 'maxRequestBodyBytes'
+  | 'tlsHandshakeTimeoutSeconds'
+  | 'modelCatalog'
+  | 'codexModelCatalog'
+  | 'devinModelCatalog'
+  | 'serverId'
+  | 'oauthErrorRules'
   | 'trustedProxies'
   | 'discoveryServiceType'
   | 'transientErrorCooldownSeconds'
@@ -41,6 +52,9 @@ export type VisualConfigFieldPath =
   | 'streaming.nonstreamKeepaliveInterval';
 
 export type VisualConfigValidationErrorCode =
+  | 'invalid_catalog_source'
+  | 'invalid_server_id'
+  | 'invalid_oauth_error_rules'
   | 'invalid_trusted_proxies'
   | 'invalid_discovery_service_type'
   | 'invalid_duration'
@@ -53,6 +67,7 @@ export type VisualConfigValidationErrorCode =
   | 'integer_range_0_65535'
   | 'port_range'
   | 'integer'
+  | 'unsafe_integer_use_source'
   | 'non_negative_integer'
   | 'integer_range_1_3600';
 
@@ -134,6 +149,8 @@ export type PluginStoreAuthRule = {
 
 /** UI draft keys; YAML persistence uses the v8 tree, not these flattened names. */
 export type VisualConfigValues = {
+  oauthErrorRules: OAuthChannelRules[];
+  serverId: string;
   githubToken: string;
   trustedProxies: string[];
   discoveryEnabled: boolean;
@@ -143,8 +160,16 @@ export type VisualConfigValues = {
   discoveryInterfacesInclude: string[];
   discoveryInterfacesExclude: string[];
   discoveryAuthRequired: boolean;
-  discoveryAdvertiseManagement: boolean;
 
+  maxRequestBodyBytes: string;
+  tlsHandshakeTimeoutSeconds: string;
+  sendKeepaliveBeforeFt: boolean;
+  modelCatalog: string;
+  codexModelCatalog: string;
+  googleUltraClientId: string;
+  googleUltraClientSecret: string;
+  googleUltraClientVersion: string;
+  devinModelCatalog: string;
   routingSessionAffinitySubagents: boolean;
   saveCooldownStatus: boolean;
   transientErrorCooldownSeconds: string;
@@ -206,6 +231,8 @@ export type VisualConfigValues = {
   authAutoRefreshWorkers: string;
   /** OAuth-only: oauth.providers.antigravity.antigravity-credits. */
   quotaAntigravityCredits: boolean;
+  routingSessionAffinityRebindOn: 'any' | 'quota' | 'never';
+  routingSessionAffinityRebindOnModels: string[];
   routingStrategy: RoutingStrategy;
   routingSessionAffinity: boolean;
   routingSessionAffinityTTL: string;
@@ -242,6 +269,8 @@ export const makeClientId = () => {
 };
 
 export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
+  oauthErrorRules: [],
+  serverId: '',
   githubToken: '',
   trustedProxies: [],
   discoveryEnabled: false,
@@ -251,8 +280,16 @@ export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
   discoveryInterfacesInclude: [],
   discoveryInterfacesExclude: [],
   discoveryAuthRequired: true,
-  discoveryAdvertiseManagement: false,
 
+  maxRequestBodyBytes: '',
+  tlsHandshakeTimeoutSeconds: '',
+  sendKeepaliveBeforeFt: false,
+  modelCatalog: '',
+  codexModelCatalog: '',
+  googleUltraClientId: '',
+  googleUltraClientSecret: '',
+  googleUltraClientVersion: '',
+  devinModelCatalog: '',
   routingSessionAffinitySubagents: true,
   saveCooldownStatus: false,
   transientErrorCooldownSeconds: '',
@@ -312,6 +349,8 @@ export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
   gptImage2BaseModel: '',
   authAutoRefreshWorkers: '',
   quotaAntigravityCredits: false,
+  routingSessionAffinityRebindOn: 'any',
+  routingSessionAffinityRebindOnModels: [],
   routingStrategy: 'earliest-reset',
   routingSessionAffinity: false,
   routingSessionAffinityTTL: '',
