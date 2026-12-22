@@ -53,10 +53,10 @@ function PaletteDialog({ items, onClose }: Omit<CommandPaletteProps, 'open'>) {
   }, []);
 
   useEffect(() => {
-    // Only when no page has loaded them. A second request would cancel one in flight.
-    const { loading, models: loaded } = useModelsStore.getState();
-    if (apiBase && !loading && loaded.length === 0)
+    // The store caches the list. A second request would cancel one in flight, so skip then.
+    if (apiBase && !useModelsStore.getState().loading) {
       fetchModels(apiBase, resolveApiKey).catch(() => undefined);
+    }
   }, [apiBase, fetchModels, resolveApiKey]);
 
   const results = useMemo(() => {
