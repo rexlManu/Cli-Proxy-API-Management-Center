@@ -29,13 +29,15 @@ export function useQuotaAutoLoad(
         file.authIndex,
       ]);
       if (attempted.current.has(key)) return false;
-      attempted.current.add(key);
       // An explicit refresh already started in this effect cycle counts too.
       if (type === 'devin') {
+        attempted.current.add(key);
         return useQuotaStore.getState().devinQuota[getQuotaCacheKey(file)]?.status !== 'loading';
       }
       const status = quotaFor(entry)?.status ?? 'idle';
-      return status === 'idle' || status === 'error';
+      if (status !== 'idle' && status !== 'error') return false;
+      attempted.current.add(key);
+      return true;
     });
     if (targets.length > 0) void loadQuota(targets);
   }, [disabled, entries, fileGenerations, loadQuota, quotaFor, session]);

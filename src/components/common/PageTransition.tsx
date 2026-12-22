@@ -106,6 +106,18 @@ export const PageTransition = memo(function PageTransition({
     return document.scrollingElement as HTMLElement | null;
   }, [scrollContainerRef]);
 
+  // Keep the latest query on the layer, so a page that is leaving never sees an old one again.
+  useLayoutEffect(() => {
+    const withLatest = (list: Layer[]) =>
+      list.map((layer) =>
+        layer.status === 'current' && layer.location.pathname === location.pathname
+          ? { ...layer, location }
+          : layer
+      );
+    if (nextLayersRef.current) nextLayersRef.current = withLatest(nextLayersRef.current);
+    setLayers(withLatest);
+  }, [location]);
+
   useLayoutEffect(() => {
     if (isAnimating) return;
     if (layerKeyOf(location) === currentLayerKey) return;

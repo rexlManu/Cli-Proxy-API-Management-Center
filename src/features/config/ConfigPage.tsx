@@ -215,8 +215,9 @@ export function ConfigPage() {
     if (handledRequestedFieldRef.current === requestedFieldEntry.fieldId) return;
 
     handledRequestedFieldRef.current = requestedFieldEntry.fieldId;
-    localStorage.setItem(CONFIG_MODE_STORAGE_KEY, 'visual');
-    handleModeChange('visual');
+    // The handler saves the mode itself, unless unsaved source edits block the switch.
+    if (mode === 'visual') localStorage.setItem(CONFIG_MODE_STORAGE_KEY, 'visual');
+    else handleModeChange('visual');
     jumpToField(requestedFieldEntry);
 
     const nextSearchParams = new URLSearchParams(location.search);
@@ -236,6 +237,7 @@ export function ConfigPage() {
     location.hash,
     location.pathname,
     location.search,
+    mode,
     navigate,
     requestedFieldEntry,
   ]);

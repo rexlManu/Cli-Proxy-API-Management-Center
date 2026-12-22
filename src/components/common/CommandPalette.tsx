@@ -53,8 +53,10 @@ function PaletteDialog({ items, onClose }: Omit<CommandPaletteProps, 'open'>) {
   }, []);
 
   useEffect(() => {
-    // Cached by the store. Without models the palette still finds everything else.
-    if (apiBase) fetchModels(apiBase, resolveApiKey).catch(() => undefined);
+    // Only when no page has loaded them. A second request would cancel one in flight.
+    const { loading, models: loaded } = useModelsStore.getState();
+    if (apiBase && !loading && loaded.length === 0)
+      fetchModels(apiBase, resolveApiKey).catch(() => undefined);
   }, [apiBase, fetchModels, resolveApiKey]);
 
   const results = useMemo(() => {
