@@ -42,7 +42,7 @@ export function SectionCommon({
         <ProxyUrlField {...fieldProps} wide />
       </SettingList>
 
-      <ApiKeysField {...fieldProps} />
+      <ApiKeysField />
 
       <SettingList>
         <DebugToggle {...fieldProps} />
