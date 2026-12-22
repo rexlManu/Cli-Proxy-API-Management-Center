@@ -47,6 +47,7 @@ import {
   useNotificationStore,
   useThemeStore,
 } from '@/stores';
+import { deriveAuthFileIdentity } from '@/features/authFiles/identity';
 import { AUTH_FILES_CHANGED_EVENT } from '@/features/authFiles/authFilesEvents';
 import {
   collectPluginResourceEntries,
@@ -887,7 +888,7 @@ export function MainLayout() {
     ...(authFiles ?? []).map((file) => ({
       id: `account:${file.name}`,
       group: 'accounts' as const,
-      label: String(file.account || file.name),
+      label: deriveAuthFileIdentity(file).primary,
       detail: file.name,
       run: () => navigate(`/auth-files?search=${encodeURIComponent(file.name)}`),
     })),

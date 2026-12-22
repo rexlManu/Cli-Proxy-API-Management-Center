@@ -787,9 +787,19 @@
     height: 44px;
   }
 
-  .theme-menu-popover {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  // Open from the sidebar edge, so every option fits a narrow screen.
+  .sidebar-footer {
+    position: relative;
+
+    .language-menu,
+    .theme-menu {
+      position: static;
+    }
+
+    .theme-menu-popover {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   .main-body {

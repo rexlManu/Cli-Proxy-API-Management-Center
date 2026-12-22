@@ -7,6 +7,7 @@ import {
   getAuthFileStatusMessage,
   isProblemAuthFile,
 } from '@/features/authFiles/constants';
+import { deriveAuthFileIdentity } from '@/features/authFiles/identity';
 import { fileNeedsRecoverySignIn, recoverySignInLabel } from '@/features/authFiles/recoveryValue';
 import type { ResolvedTheme } from '@/types';
 import type { AuthFileItem } from '@/types/authFile';
@@ -41,7 +42,7 @@ export function AttentionList({ files, resolvedTheme }: AttentionListProps) {
                 className={styles.row}
               >
                 {icon && <img src={icon} alt="" width={18} height={18} />}
-                <span className={styles.name}>{String(file.account || file.name)}</span>
+                <span className={styles.name}>{deriveAuthFileIdentity(file).primary}</span>
                 <span className={styles.reason}>{reason}</span>
               </Link>
             </li>

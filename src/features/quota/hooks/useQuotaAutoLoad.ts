@@ -4,7 +4,8 @@ import { getQuotaCacheKey } from '@/utils/quota/identity';
 import type { QuotaFileEntry } from '../logic';
 import type { QuotaCardState } from '../providers';
 
-/** Loads each visible credential once per visit when it has no result yet. No polling.
+/** Loads each visible credential at most once per visit, when it has no result or an error.
+ * A cached result stays, so moving between pages sends no extra provider requests.
  * Devin also reloads a cached result, because its query is an active management call.
  */
 export function useQuotaAutoLoad(
@@ -33,7 +34,8 @@ export function useQuotaAutoLoad(
       if (type === 'devin') {
         return useQuotaStore.getState().devinQuota[getQuotaCacheKey(file)]?.status !== 'loading';
       }
-      return (quotaFor(entry)?.status ?? 'idle') === 'idle';
+      const status = quotaFor(entry)?.status ?? 'idle';
+      return status === 'idle' || status === 'error';
     });
     if (targets.length > 0) void loadQuota(targets);
   }, [disabled, entries, fileGenerations, loadQuota, quotaFor, session]);

@@ -484,7 +484,8 @@ export function resolveRoute(
     if (!hasActive && total > 0) {
       state = 'active';
       hasActive = true;
-      if (strategy !== 'fill-first') {
+      // These strategies pick one credential at a time, so there is no fixed split to show.
+      if (strategy !== 'fill-first' && strategy !== 'earliest-reset') {
         for (const member of members) {
           const value = units.get(member.key);
           if (value !== undefined) member.share = Math.round((value / total) * 1000) / 10;

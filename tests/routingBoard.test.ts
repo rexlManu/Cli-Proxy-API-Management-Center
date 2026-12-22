@@ -439,5 +439,9 @@ describe('route preview', () => {
     const preview = resolveRoute(current, draft, catalog, null, 0);
     expect(preview.tiers[0].state).toBe('active');
     expect(preview.tiers[0].members[0].share).toBeNull();
+
+    // Earliest-reset sends everything to one credential too, so it has no split either.
+    draft.settings = { ...draft.settings, strategy: 'earliest-reset' };
+    expect(resolveRoute(current, draft, catalog, null, 0).tiers[0].members[0].share).toBeNull();
   });
 });

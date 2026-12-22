@@ -9,7 +9,8 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { IconSearch } from '@/components/ui/icons';
 import { searchConfigFields } from '@/features/config/searchIndex';
-import { useModelsStore, useNotificationStore } from '@/stores';
+import { useApiKeyForModels } from '@/hooks/useApiKeysForModels';
+import { useAuthStore, useModelsStore, useNotificationStore } from '@/stores';
 import { copyToClipboard } from '@/utils/clipboard';
 import styles from './CommandPalette.module.scss';
 import {
@@ -36,7 +37,10 @@ function PaletteDialog({ items, onClose }: Omit<CommandPaletteProps, 'open'>) {
   const listId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const apiBase = useAuthStore((state) => state.apiBase);
+  const resolveApiKey = useApiKeyForModels();
   const models = useModelsStore((state) => state.models);
+  const fetchModels = useModelsStore((state) => state.fetchModels);
   const showNotification = useNotificationStore((state) => state.showNotification);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -47,6 +51,11 @@ function PaletteDialog({ items, onClose }: Omit<CommandPaletteProps, 'open'>) {
     // Closing before unmount gives focus back to where it was.
     return () => dialog?.close();
   }, []);
+
+  useEffect(() => {
+    // Cached by the store. Without models the palette still finds everything else.
+    if (apiBase) fetchModels(apiBase, resolveApiKey).catch(() => undefined);
+  }, [apiBase, fetchModels, resolveApiKey]);
 
   const results = useMemo(() => {
     // Highest version first, so the group limit cuts old models.

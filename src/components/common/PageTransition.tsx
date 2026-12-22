@@ -449,7 +449,12 @@ export const PageTransition = memo(function PageTransition({
                     : PAGE_TRANSITION_LAYER_CONTEXT_VALUES[layer.status]
                 }
               >
-                {render(layer.location)}
+                {/* A new query on the same page must reach it without a new layer. */}
+                {render(
+                  layer.status === 'current' && layer.location.pathname === location.pathname
+                    ? location
+                    : layer.location
+                )}
               </PageTransitionLayerContext.Provider>
             </div>
           );

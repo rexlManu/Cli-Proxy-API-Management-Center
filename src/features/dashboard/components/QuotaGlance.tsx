@@ -6,6 +6,9 @@ import { useTranslation } from 'react-i18next';
 import { getAuthFileIcon, getTypeLabel } from '@/features/authFiles/constants';
 import { useQuotaHistory } from '@/features/quota/hooks/useQuotaHistory';
 import { accountWeights, buildQuotaPool, FORECAST_PROVIDERS } from '@/features/quota/quotaForecast';
+import { classifyQuotaFiles } from '@/features/quota/logic';
+import { useQuotaStore } from '@/stores';
+import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { useNow } from '@/hooks/useNow';
 import type { ResolvedTheme } from '@/types';
 import type { AuthFileItem } from '@/types/authFile';
@@ -21,15 +24,22 @@ export function QuotaGlance({ files, resolvedTheme }: QuotaGlanceProps) {
   const { t, i18n } = useTranslation();
   const now = useNow();
   const { samples } = useQuotaHistory();
+  const codexQuota = useQuotaStore((state) => state.codexQuota);
+  const entries = useMemo(() => classifyQuotaFiles([...files]), [files]);
 
   const pools = useMemo(
     () =>
       FORECAST_PROVIDERS.flatMap((provider) => {
-        const own = files.filter((file) => !file.disabled && file.type === provider);
-        const pool = buildQuotaPool(provider, samples, accountWeights(provider, own), now);
+        const own = entries.filter(({ type }) => type === provider).map(({ file }) => file);
+        const accounts = accountWeights(
+          provider,
+          own,
+          (file) => codexQuota[getQuotaCacheKey(file)]?.planType
+        );
+        const pool = buildQuotaPool(provider, samples, accounts, now);
         return pool ? [{ provider, pool }] : [];
       }),
-    [files, samples, now]
+    [codexQuota, entries, samples, now]
   );
   if (pools.length === 0) return null;
 
