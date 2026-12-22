@@ -5,7 +5,7 @@
 import { useTranslation } from 'react-i18next';
 import type { VisualConfigValues } from '@/types/visualConfig';
 import { SPONSORS } from '../../sponsors';
-import { ApiKeysCardEditor } from '../blocks/ApiKeysCardEditor';
+import blockStyles from '../blocks/Blocks.module.scss';
 import { SettingCell, SettingList, TextSetting, ToggleSetting } from './FieldPrimitives';
 import fieldStyles from './Field.module.scss';
 
@@ -96,15 +96,21 @@ export function ProxyUrlField({ values, disabled, onChange, wide }: SharedFieldP
   );
 }
 
-export function ApiKeysField({ values, disabled, onChange }: SharedFieldProps) {
+/** Rules belong to the key itself, so keys are only added and deleted on their own page. */
+export function ApiKeysField() {
+  const { t } = useTranslation();
   return (
     <SettingList>
       <SettingCell fieldId="apiKeys">
-        <ApiKeysCardEditor
-          value={values.apiKeysText}
-          disabled={disabled}
-          onChange={(apiKeysText) => onChange({ apiKeysText })}
-        />
+        <div className={blockStyles.apiKeysHeader}>
+          <span className={blockStyles.apiKeysTitle}>
+            {t('config_management.visual.api_keys.label')}
+            <small>{t('config_management.visual.api_keys.managed_hint')}</small>
+          </span>
+          <a className="btn btn-secondary btn-sm" href="#/api-keys">
+            {t('config_management.visual.api_keys.open_page')}
+          </a>
+        </div>
       </SettingCell>
     </SettingList>
   );

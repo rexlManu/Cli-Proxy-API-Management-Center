@@ -52,7 +52,7 @@ export function SectionConnectivity({
         />
       </SettingList>
 
-      <ApiKeysField {...fieldProps} />
+      <ApiKeysField />
 
       <SettingList>
         <TextSetting
