@@ -123,9 +123,7 @@
     "system_info": "시스템 정보"
   },
   "nav_groups": {
-    "operate": "운영",
     "gateway": "게이트웨이",
-    "observe": "모니터링",
     "plugin_pages": "플러그인",
     "control": "제어"
   },
@@ -143,50 +141,25 @@
     "system_info": "런타임 및 진단"
   },
   "dashboard": {
-    "hero_verdict_good": "모든 시스템 정상",
-    "hero_verdict_warning": "다소 불안정",
-    "hero_verdict_critical": "주의 필요",
-    "hero_verdict_idle": "현재 유휴 상태",
-    "hero_verdict_offline": "연결 대기 중",
-    "hero_verdict_connecting": "연결 중",
-    "hero_period": ".",
-    "hero_requests_label": "처리된 요청",
-    "hero_live": "실시간",
-    "hero_window_meta": "롤링 {{window}} 윈도우 · 10분 단위 버킷",
-    "hero_spark_label": "최근 {{window}} 동안의 요청량",
-    "cta_manage_providers": "공급자 관리",
-    "cta_inspect_logs": "로그 확인",
     "stats_aria": "주요 지표",
     "success_rate": "성공률",
     "stat_credentials": "자격 증명",
-    "stat_provider_keys": "공급자 키",
-    "stat_provider_keys_hint": "모든 브랜드에 설정된 API 키",
     "stat_models": "모델",
     "stat_models_hint": "프록시 엔드포인트를 통해 제공됨",
-    "traffic_eyebrow": "실시간 트래픽",
-    "traffic_title": "10분 단위 처리량",
+    "traffic_title": "트래픽",
     "traffic_table": "데이터 테이블",
     "traffic_table_window": "시간 구간",
     "traffic_chart_summary": "최근 {{minutes}}분 동안 총 {{total}}건의 요청: 성공 {{success}}건, 실패 {{failed}}건.",
     "traffic_unavailable": "아직 기록된 트래픽이 없습니다",
     "traffic_unavailable_hint": "프록시가 첫 번째 요청을 처리하면 카운터가 표시됩니다.",
-    "fleet_eyebrow": "공급자",
-    "fleet_title": "모든 공급자 비교",
+    "fleet_title": "제공자",
     "fleet_empty": "아직 기록된 공급자 트래픽이 없습니다.",
     "fleet_credentials": "자격 증명: {{value}}",
     "fleet_spark_label": "{{provider}} 요청량",
     "fleet_requests": "건의 요청",
     "provider_unknown": "미분류",
-    "health_eyebrow": "건전성",
-    "health_title": "자격 증명 상태",
-    "health_active": "활성",
     "health_unavailable": "사용 불가",
-    "health_disabled": "비활성화됨",
-    "health_by_type": "공급자별",
-    "health_empty": "자격 증명 파일을 찾을 수 없습니다.",
-    "health_link": "인증 파일 열기",
-    "runtime_eyebrow": "런타임",
-    "runtime_title": "설정 한눈에 보기",
+    "runtime_title": "구성",
     "runtime_routing": "라우팅 전략",
     "runtime_retry": "요청 재시도",
     "runtime_management_keys": "관리 키",
@@ -199,11 +172,12 @@
     "runtime_ws_auth": "WebSocket 인증",
     "runtime_model_prefix": "모델 접두사",
     "runtime_link": "설정 편집",
-    "cta_eyebrow": "다음",
-    "cta_title": "다음 작업 안내",
     "window_m": "{{minutes}}분",
     "window_h": "{{hours}}시간",
-    "window_hm": "{{hours}}시간 {{minutes}}분"
+    "window_hm": "{{hours}}시간 {{minutes}}분",
+    "requests_label": "최근 {{window}} 요청",
+    "attention_title_one": "확인이 필요한 계정 {{count}}개",
+    "attention_title_other": "확인이 필요한 계정 {{count}}개"
   },
   "basic_settings": {
     "debug_enable": "디버그 모드 활성화",
@@ -1782,7 +1756,8 @@
     "history_drain_note": "초기화 제외 · 빈 구간은 기록 없음",
     "history_loading": "할당량 기록을 불러오는 중…",
     "history_empty": "할당량 기록은 배포 후 수집됩니다. 측정값은 5분마다 갱신됩니다.",
-    "history_error": "할당량 기록을 불러오지 못했습니다. 다음 새로 고침 때 다시 시도합니다."
+    "history_error": "할당량 기록을 불러오지 못했습니다. 다음 새로 고침 때 다시 시도합니다.",
+    "forecast_runs_out": "소진 예상"
   },
   "routing": {
     "title": "라우팅",
@@ -1876,7 +1851,9 @@
     "unsaved_cancel": "머무르기",
     "duration_seconds": "{{count}}초",
     "duration_minutes": "{{count}}분",
-    "duration_hours": "{{count}}시간"
+    "duration_hours": "{{count}}시간",
+    "strategy_earliest_reset": "가장 빠른 초기화",
+    "strategy_earliest_reset_desc": "주간 할당량이 가장 먼저 초기화되는 자격 증명을 우선 사용해 버려지는 할당량을 줄입니다."
   },
   "plugin_management": {
     "title": "플러그인",
@@ -2677,5 +2654,17 @@
     "remove_pattern": "{{row}}행 정규식 규칙 삭제",
     "move_up": "{{row}}행 정규식 규칙 위로 이동",
     "move_down": "{{row}}행 정규식 규칙 아래로 이동"
+  },
+  "palette": {
+    "title": "검색",
+    "placeholder": "페이지, 계정, 설정, 모델 검색",
+    "empty": "결과 없음",
+    "copy": "이름 복사",
+    "copied": "{{name}} 복사됨",
+    "group_pages": "페이지",
+    "group_actions": "작업",
+    "group_accounts": "계정",
+    "group_settings": "설정",
+    "group_models": "모델"
   }
 }

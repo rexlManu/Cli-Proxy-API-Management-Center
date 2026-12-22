@@ -61,7 +61,7 @@
   align-items: center;
   gap: 7px;
   border: 0;
-  border-radius: $radius-full;
+  border-radius: $radius-md;
   padding: 9px 16px;
   background: var(--primary-solid);
   color: var(--primary-contrast);
@@ -93,7 +93,7 @@
   display: inline-flex;
   align-items: center;
   border: 0;
-  border-radius: $radius-full;
+  border-radius: $radius-md;
   padding: 9px 12px;
   background: none;
   color: var(--text-secondary);

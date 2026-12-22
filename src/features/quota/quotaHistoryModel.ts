@@ -259,3 +259,9 @@ export function valueAt(points: readonly SeriesPoint[], tMs: number): number | n
   }
   return null;
 }
+
+/** When the forecast first reaches zero, or null when it does not or is empty already. */
+export function runsOutAt(forecast: readonly SeriesPoint[]): number | null {
+  if (!forecast.length || forecast[0].value === 0) return null;
+  return forecast.find((point) => point.value === 0)?.tMs ?? null;
+}

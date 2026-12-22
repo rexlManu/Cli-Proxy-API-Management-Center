@@ -40,10 +40,8 @@ describe('dashboard', () => {
     await i18n.changeLanguage('en');
     const html = renderPage(DashboardPage);
     expect(infoTipNames(html)).toEqual([
-      `More information about ${i18n.t('dashboard.stat_provider_keys')}`,
       `More information about ${i18n.t('dashboard.stat_models')}`,
     ]);
-    expect(html).toContain(`hidden="">${i18n.t('dashboard.stat_provider_keys_hint')}</span>`);
     expect(html).toContain(`hidden="">${i18n.t('dashboard.stat_models_hint')}</span>`);
 
     // Disconnected (no meters): every tile ends at its number, with no caption line under it.
@@ -51,27 +49,6 @@ describe('dashboard', () => {
     const tiles = stats.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
     expect(tiles).toHaveLength(4);
     for (const tile of tiles) expect(tile).toMatch(/<\/strong><\/article>$/);
-  });
-
-  test('section headers are eyebrow + title, call-to-action cards are icon + title', async () => {
-    await i18n.changeLanguage('en');
-    const html = stripSvg(renderPage(DashboardPage));
-    for (const title of ['traffic_title', 'fleet_title', 'cta_title']) {
-      expect(html).toMatch(
-        new RegExp(
-          `<header[^>]*><span>[^<]*</span><h2>${i18n.t(`dashboard.${title}`)}</h2></header>`
-        )
-      );
-    }
-    const ctas = sectionFrom(html, i18n.t('dashboard.cta_title')).match(/<a\b[\s\S]*?<\/a>/g) ?? [];
-    expect(ctas).toHaveLength(6);
-    for (const card of ctas) {
-      expect(card).toMatch(
-        /^<a[^>]*><span><svg\/><\/span><span>[^<]+<\/span><span aria-hidden="true">→<\/span><\/a>$/
-      );
-    }
-    expect(ctas[3]).toContain(`>${i18n.t('nav.quota_management')}</span>`);
-    expect(read('src/features/dashboard/DashboardPage.tsx')).not.toContain('description:');
   });
 });
 

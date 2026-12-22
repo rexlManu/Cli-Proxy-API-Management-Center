@@ -12,6 +12,7 @@ import type { RoutingStrategy } from './visualConfig';
 export type { RoutingStrategy };
 
 export const ROUTING_STRATEGIES: readonly RoutingStrategy[] = [
+  'earliest-reset',
   'round-robin',
   'weighted-round-robin',
   'fill-first',

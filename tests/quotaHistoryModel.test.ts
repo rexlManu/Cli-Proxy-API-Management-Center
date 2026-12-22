@@ -4,6 +4,7 @@ import {
   drainSeries,
   forecastPool,
   remainingSeries,
+  runsOutAt,
   valueAt,
   weeklyReadings,
   type QuotaHistorySample,
@@ -124,5 +125,7 @@ describe('quota history model', () => {
       { tMs: at(10 * 60), value: 100 },
     ]);
     expect(valueAt(points, at(178 * 60))).toBe(100);
+    expect(runsOutAt(points)).toBe(at(2 * 60));
+    expect(runsOutAt([{ tMs: at(0), value: 0 }])).toBeNull();
   });
 });

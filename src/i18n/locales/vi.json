@@ -123,9 +123,7 @@
     "system_info": "Thông tin hệ thống"
   },
   "nav_groups": {
-    "operate": "Vận hành",
     "gateway": "Gateway",
-    "observe": "Giám sát",
     "plugin_pages": "Plugin",
     "control": "Điều khiển"
   },
@@ -143,50 +141,25 @@
     "system_info": "Runtime & chẩn đoán"
   },
   "dashboard": {
-    "hero_verdict_good": "Mọi hệ thống ổn định",
-    "hero_verdict_warning": "Có chút trục trặc nhỏ",
-    "hero_verdict_critical": "Cần chú ý",
-    "hero_verdict_idle": "Tạm thời yên tĩnh",
-    "hero_verdict_offline": "Đang chờ kết nối",
-    "hero_verdict_connecting": "Đang kết nối",
-    "hero_period": ".",
-    "hero_requests_label": "Yêu cầu đã xử lý",
-    "hero_live": "Trực tiếp",
-    "hero_window_meta": "Cửa sổ trượt {{window}} · bucket 10 phút",
-    "hero_spark_label": "Lưu lượng yêu cầu trong {{window}} vừa qua",
-    "cta_manage_providers": "Quản lý provider",
-    "cta_inspect_logs": "Kiểm tra log",
     "stats_aria": "Chỉ số chính",
     "success_rate": "Tỷ lệ thành công",
     "stat_credentials": "Credential",
-    "stat_provider_keys": "Key provider",
-    "stat_provider_keys_hint": "API key được cấu hình trên tất cả các thương hiệu",
     "stat_models": "Model",
     "stat_models_hint": "Được phục vụ qua proxy endpoint",
-    "traffic_eyebrow": "Lưu lượng trực tiếp",
-    "traffic_title": "Thông lượng, từng khoảng mười phút",
+    "traffic_title": "Lưu lượng",
     "traffic_table": "Bảng dữ liệu",
     "traffic_table_window": "Cửa sổ",
     "traffic_chart_summary": "{{total}} yêu cầu trong {{minutes}} phút vừa qua: {{success}} thành công, {{failed}} thất bại.",
     "traffic_unavailable": "Chưa có lưu lượng nào được ghi nhận",
     "traffic_unavailable_hint": "Bộ đếm sẽ xuất hiện khi proxy phục vụ yêu cầu đầu tiên.",
-    "fleet_eyebrow": "Toàn cảnh",
-    "fleet_title": "Mọi provider, đặt cạnh nhau",
+    "fleet_title": "Nhà cung cấp",
     "fleet_empty": "Chưa có lưu lượng provider nào được ghi nhận.",
     "fleet_credentials": "Credential: {{value}}",
     "fleet_spark_label": "Lưu lượng yêu cầu của {{provider}}",
     "fleet_requests": "yêu cầu",
     "provider_unknown": "Chưa xác định",
-    "health_eyebrow": "Sức khỏe",
-    "health_title": "Trạng thái credential",
-    "health_active": "Đang hoạt động",
     "health_unavailable": "Không khả dụng",
-    "health_disabled": "Đã tắt",
-    "health_by_type": "Theo provider",
-    "health_empty": "Chưa tìm thấy file credential nào.",
-    "health_link": "Mở file xác thực",
-    "runtime_eyebrow": "Runtime",
-    "runtime_title": "Tổng quan cấu hình",
+    "runtime_title": "Cấu hình",
     "runtime_routing": "Chiến lược định tuyến",
     "runtime_retry": "Thử lại yêu cầu",
     "runtime_management_keys": "Key quản lý",
@@ -199,11 +172,12 @@
     "runtime_ws_auth": "Xác thực WebSocket",
     "runtime_model_prefix": "Tiền tố model",
     "runtime_link": "Chỉnh sửa cấu hình",
-    "cta_eyebrow": "Tiếp theo",
-    "cta_title": "Nên đi đâu từ đây",
     "window_m": "{{minutes}}p",
     "window_h": "{{hours}}g",
-    "window_hm": "{{hours}}g {{minutes}}p"
+    "window_hm": "{{hours}}g {{minutes}}p",
+    "requests_label": "Yêu cầu trong {{window}} qua",
+    "attention_title_one": "{{count}} tài khoản cần xử lý",
+    "attention_title_other": "{{count}} tài khoản cần xử lý"
   },
   "basic_settings": {
     "debug_enable": "Bật chế độ Debug",
@@ -1727,7 +1701,8 @@
     "search_placeholder": "Tìm theo tên file hoặc email",
     "search_empty_title": "Không có tài khoản phù hợp",
     "search_empty_desc": "Hãy thử tên file hoặc email khác, hoặc xóa tìm kiếm.",
-    "search_clear": "Xóa tìm kiếm"
+    "search_clear": "Xóa tìm kiếm",
+    "forecast_runs_out": "Dự kiến hết"
   },
   "routing": {
     "title": "Định tuyến",
@@ -1821,7 +1796,9 @@
     "unsaved_cancel": "Ở lại",
     "duration_seconds": "{{count}} giây",
     "duration_minutes": "{{count}} phút",
-    "duration_hours": "{{count}} giờ"
+    "duration_hours": "{{count}} giờ",
+    "strategy_earliest_reset": "Đặt lại sớm nhất",
+    "strategy_earliest_reset_desc": "Ưu tiên thông tin xác thực có hạn mức tuần đặt lại sớm nhất để ít lãng phí hạn mức hơn."
   },
   "plugin_management": {
     "title": "Plugin",
@@ -2677,5 +2654,17 @@
     "remove_pattern": "Xóa quy tắc regex dòng {{row}}",
     "move_up": "Chuyển quy tắc regex dòng {{row}} lên",
     "move_down": "Chuyển quy tắc regex dòng {{row}} xuống"
+  },
+  "palette": {
+    "title": "Tìm kiếm",
+    "placeholder": "Tìm trang, tài khoản, cài đặt, mô hình",
+    "empty": "Không có kết quả",
+    "copy": "Sao chép tên",
+    "copied": "Đã sao chép {{name}}",
+    "group_pages": "Trang",
+    "group_actions": "Thao tác",
+    "group_accounts": "Tài khoản",
+    "group_settings": "Cài đặt",
+    "group_models": "Mô hình"
   }
 }

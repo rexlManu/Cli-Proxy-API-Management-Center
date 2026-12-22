@@ -123,9 +123,7 @@
     "system_info": "系統資訊"
   },
   "nav_groups": {
-    "operate": "運行",
     "gateway": "閘道",
-    "observe": "觀測",
     "plugin_pages": "插件",
     "control": "控制"
   },
@@ -143,50 +141,25 @@
     "system_info": "運行與診斷資訊"
   },
   "dashboard": {
-    "hero_verdict_good": "運行平穩",
-    "hero_verdict_warning": "有少量失敗",
-    "hero_verdict_critical": "失敗較多",
-    "hero_verdict_idle": "暫無請求",
-    "hero_verdict_offline": "未連線",
-    "hero_verdict_connecting": "正在連接",
-    "hero_period": "。",
-    "hero_requests_label": "已處理請求",
-    "hero_live": "即時",
-    "hero_window_meta": "最近 {{window}} · 每 10 分鐘一格",
-    "hero_spark_label": "最近 {{window}} 的請求量",
-    "cta_manage_providers": "管理供應商",
-    "cta_inspect_logs": "檢視日誌",
     "stats_aria": "核心指標",
     "success_rate": "成功率",
     "stat_credentials": "憑證",
-    "stat_provider_keys": "供應商金鑰",
-    "stat_provider_keys_hint": "所有供應商已設定的 API Key 總數",
     "stat_models": "模型",
     "stat_models_hint": "透過代理端點提供的模型",
-    "traffic_eyebrow": "即時流量",
-    "traffic_title": "請求量（每 10 分鐘）",
+    "traffic_title": "流量",
     "traffic_table": "資料表",
     "traffic_table_window": "時間區間",
     "traffic_chart_summary": "最近 {{minutes}} 分鐘共 {{total}} 次請求：成功 {{success}} 次，失敗 {{failed}} 次。",
     "traffic_unavailable": "尚無流量資料",
     "traffic_unavailable_hint": "代理處理第一個請求後便會出現計數。",
-    "fleet_eyebrow": "供應商",
-    "fleet_title": "供應商比較",
+    "fleet_title": "供應商",
     "fleet_empty": "還沒有供應商流量。",
     "fleet_credentials": "憑證 {{value}} 個",
     "fleet_spark_label": "{{provider}} 請求量",
     "fleet_requests": "次請求",
     "provider_unknown": "未歸類",
-    "health_eyebrow": "健康度",
-    "health_title": "憑證狀態",
-    "health_active": "可用",
     "health_unavailable": "不可用",
-    "health_disabled": "已停用",
-    "health_by_type": "按供應商",
-    "health_empty": "還沒有憑證。",
-    "health_link": "開啟驗證檔案",
-    "runtime_eyebrow": "執行階段",
-    "runtime_title": "執行設定",
+    "runtime_title": "設定",
     "runtime_routing": "路由策略",
     "runtime_retry": "請求重試",
     "runtime_management_keys": "管理金鑰",
@@ -199,11 +172,12 @@
     "runtime_ws_auth": "WebSocket 驗證",
     "runtime_model_prefix": "模型前綴",
     "runtime_link": "編輯設定",
-    "cta_eyebrow": "下一步",
-    "cta_title": "常用入口",
     "window_m": "{{minutes}} 分鐘",
     "window_h": "{{hours}} 小時",
-    "window_hm": "{{hours}} 小時 {{minutes}} 分"
+    "window_hm": "{{hours}} 小時 {{minutes}} 分",
+    "requests_label": "最近 {{window}} 的請求",
+    "attention_title_one": "{{count}} 個帳戶需要處理",
+    "attention_title_other": "{{count}} 個帳戶需要處理"
   },
   "basic_settings": {
     "debug_enable": "啟用除錯模式",
@@ -1775,7 +1749,8 @@
     "history_drain_note": "不含重設 · 間斷表示缺少歷史記錄",
     "history_loading": "正在載入額度歷史…",
     "history_empty": "部署後開始記錄額度歷史。每 5 分鐘更新一次。",
-    "history_error": "無法載入額度歷史。下次重新整理時將重試。"
+    "history_error": "無法載入額度歷史。下次重新整理時將重試。",
+    "forecast_runs_out": "預計用盡"
   },
   "routing": {
     "title": "路由編排",
@@ -1869,7 +1844,9 @@
     "unsaved_cancel": "留下",
     "duration_seconds": "{{count}} 秒",
     "duration_minutes": "{{count}} 分鐘",
-    "duration_hours": "{{count}} 小時"
+    "duration_hours": "{{count}} 小時",
+    "strategy_earliest_reset": "最早重設",
+    "strategy_earliest_reset_desc": "優先使用每週額度最早重設的憑證，減少過期浪費的額度。"
   },
   "plugin_management": {
     "title": "插件",
@@ -2668,5 +2645,17 @@
     "remove_pattern": "刪除第 {{row}} 列正規規則",
     "move_up": "上移第 {{row}} 列正規規則",
     "move_down": "下移第 {{row}} 列正規規則"
+  },
+  "palette": {
+    "title": "搜尋",
+    "placeholder": "搜尋頁面、帳戶、設定、模型",
+    "empty": "沒有結果",
+    "copy": "複製名稱",
+    "copied": "已複製 {{name}}",
+    "group_pages": "頁面",
+    "group_actions": "操作",
+    "group_accounts": "帳戶",
+    "group_settings": "設定",
+    "group_models": "模型"
   }
 }

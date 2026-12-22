@@ -31,11 +31,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: $font-mono;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--text-tertiary);
 
   /* 标题后的发丝线把分区切开，不再需要卡片边框 */
@@ -645,7 +642,7 @@
   border: 0;
   background: none;
   padding: 4px 10px;
-  border-radius: $radius-full;
+  border-radius: $radius-md;
   font-size: 12px;
   font-weight: 550;
   color: var(--text-secondary);
@@ -726,7 +723,7 @@
   flex-shrink: 0;
   height: 32px;
   padding: 0 12px;
-  border-radius: $radius-full;
+  border-radius: $radius-md;
   font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -1198,11 +1195,8 @@
 }
 
 .sponsorProtocolName {
-  font-family: $font-mono;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--text-tertiary);
 }
 
@@ -1258,7 +1252,7 @@
   gap: 7px;
   height: 36px;
   padding: 0 18px;
-  border-radius: $radius-full;
+  border-radius: $radius-md;
   font-size: 13px;
   font-weight: 600;
   line-height: 1;

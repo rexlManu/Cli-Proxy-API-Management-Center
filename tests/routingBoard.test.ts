@@ -96,7 +96,11 @@ describe('routing board reading', () => {
       requestRetry: 3,
       maxRetryCredentials: 0,
     });
-    expect(readRoutingSettings({ routing: { strategy: 'bogus' } }).strategy).toBe('round-robin');
+    // The fork's proxy defaults to earliest-reset.
+    for (const strategy of ['earliest-reset', 'bogus', undefined]) {
+      expect(readRoutingSettings({ routing: { strategy } }).strategy).toBe('earliest-reset');
+    }
+    expect(readRoutingSettings({ routing: { strategy: 'rr' } }).strategy).toBe('round-robin');
   });
 
   test('expands groups with key overrides, compat providers and credentials', () => {

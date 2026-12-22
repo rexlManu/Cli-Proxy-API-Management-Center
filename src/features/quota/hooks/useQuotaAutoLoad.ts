@@ -1,13 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { useQuotaStore } from '@/stores/useQuotaStore';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
-import type { QuotaFileEntry } from '../../logic';
+import type { QuotaFileEntry } from '../logic';
+import type { QuotaCardState } from '../providers';
 
-/** Devin's active management query runs once per visible credential per visit.
- * Other providers retain their existing click-to-load behavior. No polling.
+/** Loads each visible credential once per visit when it has no result yet. No polling.
+ * Devin also reloads a cached result, because its query is an active management call.
  */
-export function useDevinQuotaAutoLoad(
+export function useQuotaAutoLoad(
   entries: QuotaFileEntry[],
+  quotaFor: (entry: QuotaFileEntry) => QuotaCardState | undefined,
   disabled: boolean,
   loadQuota: (targets: QuotaFileEntry[]) => Promise<void>
 ) {
@@ -17,8 +19,8 @@ export function useDevinQuotaAutoLoad(
 
   useEffect(() => {
     if (disabled) return;
-    const targets = entries.filter(({ type, file }) => {
-      if (type !== 'devin') return false;
+    const targets = entries.filter((entry) => {
+      const { type, file } = entry;
       const key = JSON.stringify([
         session,
         fileGenerations[file.name] ?? 0,
@@ -28,8 +30,11 @@ export function useDevinQuotaAutoLoad(
       if (attempted.current.has(key)) return false;
       attempted.current.add(key);
       // An explicit refresh already started in this effect cycle counts too.
-      return useQuotaStore.getState().devinQuota[getQuotaCacheKey(file)]?.status !== 'loading';
+      if (type === 'devin') {
+        return useQuotaStore.getState().devinQuota[getQuotaCacheKey(file)]?.status !== 'loading';
+      }
+      return (quotaFor(entry)?.status ?? 'idle') === 'idle';
     });
     if (targets.length > 0) void loadQuota(targets);
-  }, [disabled, entries, fileGenerations, loadQuota, session]);
+  }, [disabled, entries, fileGenerations, loadQuota, quotaFor, session]);
 }
