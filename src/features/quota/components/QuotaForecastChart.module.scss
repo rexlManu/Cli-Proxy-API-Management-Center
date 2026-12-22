@@ -1,0 +1,43 @@
+.wrap {
+  position: relative;
+  min-width: 0;
+}
+.svg {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+}
+.grid,
+.dayLine {
+  stroke: var(--border-color);
+  stroke-width: 1;
+}
+.dayLine {
+  opacity: 0.45;
+}
+.tick {
+  fill: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.now {
+  stroke: var(--text-tertiary);
+  stroke-width: 1;
+}
+.dot {
+  stroke: var(--quota-forecast-bg);
+  stroke-width: 3;
+}
+.readout {
+  position: absolute;
+  top: 0;
+  right: 0;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}

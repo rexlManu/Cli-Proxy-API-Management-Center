@@ -1,7 +1,6 @@
 /**
- * Small SVG line chart for quota history. A solid history line, an optional
- * dashed forecast, and a hover readout. No animation, so it never repaints on
- * its own.
+ * Small SVG line chart for the drain rate, with a hover readout. No animation,
+ * so it never repaints on its own.
  */
 
 import { useState } from 'react';
@@ -16,18 +15,14 @@ const PAD = { left: 46, right: 8, top: 10, bottom: 26 };
 interface QuotaHistoryChartProps {
   label: string;
   history: readonly SeriesPoint[];
-  forecast?: readonly SeriesPoint[];
   fromMs: number;
   toMs: number;
   yMax: number;
   color: string;
-  nowMs?: number;
-  /** Label for the Now marker. */
-  nowLabel?: string;
   formatY: (value: number) => string;
   formatX: (tMs: number) => string;
   /** Text for the hover readout. */
-  formatHover: (point: SeriesPoint, projected: boolean) => string;
+  formatHover: (point: SeriesPoint) => string;
 }
 
 /** Splits a series into runs without gaps, so gaps are drawn as breaks. */
@@ -49,18 +44,15 @@ function runs(points: readonly SeriesPoint[]): SeriesPoint[][] {
 export function QuotaHistoryChart({
   label,
   history,
-  forecast = [],
   fromMs,
   toMs,
   yMax,
   color,
-  nowMs,
-  nowLabel,
   formatY,
   formatX,
   formatHover,
 }: QuotaHistoryChartProps) {
-  const [hover, setHover] = useState<{ point: SeriesPoint; projected: boolean } | null>(null);
+  const [hover, setHover] = useState<SeriesPoint | null>(null);
 
   const plotW = WIDTH - PAD.left - PAD.right;
   const plotH = HEIGHT - PAD.top - PAD.bottom;
@@ -74,19 +66,15 @@ export function QuotaHistoryChart({
   const yTicks = [0, 1, 2, 3, 4].map((i) => (yMax * i) / 4);
   const xTicks = [0, 1, 2, 3, 4].map((i) => fromMs + ((toMs - fromMs) * i) / 4);
 
-  const selectable = [
-    ...history.filter((p) => p.value !== null).map((point) => ({ point, projected: false })),
-    ...forecast.map((point) => ({ point, projected: true })),
-  ];
+  const selectable = history.filter((p) => p.value !== null);
   const onMove = (event: PointerEvent<SVGSVGElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     const tMs =
       fromMs +
       ((((event.clientX - box.left) / box.width) * WIDTH - PAD.left) / plotW) * (toMs - fromMs);
-    let best: (typeof selectable)[number] | null = null;
+    let best: SeriesPoint | null = null;
     for (const candidate of selectable) {
-      if (!best || Math.abs(candidate.point.tMs - tMs) < Math.abs(best.point.tMs - tMs))
-        best = candidate;
+      if (!best || Math.abs(candidate.tMs - tMs) < Math.abs(best.tMs - tMs)) best = candidate;
     }
     setHover(best);
   };
@@ -136,46 +124,21 @@ export function QuotaHistoryChart({
             <path d={path(run)} fill="none" stroke={color} strokeWidth={2} />
           </g>
         ))}
-        {forecast.length > 0 && (
-          <path
-            d={path(forecast)}
-            fill="none"
-            stroke={color}
-            strokeWidth={2}
-            strokeDasharray="6 5"
-          />
-        )}
-        {nowMs !== undefined && nowMs >= fromMs && nowMs <= toMs && (
-          <g>
-            <line
-              className={styles.now}
-              x1={x(nowMs)}
-              x2={x(nowMs)}
-              y1={PAD.top}
-              y2={PAD.top + plotH}
-            />
-            {nowLabel && (
-              <text className={styles.tick} x={x(nowMs) + 6} y={PAD.top + 12}>
-                {nowLabel}
-              </text>
-            )}
-          </g>
-        )}
-        {hover && hover.point.value !== null && (
+        {hover && hover.value !== null && (
           <g>
             <line
               className={styles.cursor}
-              x1={x(hover.point.tMs)}
-              x2={x(hover.point.tMs)}
+              x1={x(hover.tMs)}
+              x2={x(hover.tMs)}
               y1={PAD.top}
               y2={PAD.top + plotH}
               stroke={color}
             />
-            <circle cx={x(hover.point.tMs)} cy={y(hover.point.value)} r={4} fill={color} />
+            <circle cx={x(hover.tMs)} cy={y(hover.value)} r={4} fill={color} />
           </g>
         )}
       </svg>
-      {hover && <div className={styles.readout}>{formatHover(hover.point, hover.projected)}</div>}
+      {hover && <div className={styles.readout}>{formatHover(hover)}</div>}
     </div>
   );
 }

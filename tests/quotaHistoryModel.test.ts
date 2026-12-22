@@ -2,7 +2,9 @@ import { describe, expect, test } from 'bun:test';
 import {
   averageDrainPerHour,
   drainSeries,
-  forecastRemaining,
+  forecastPool,
+  remainingSeries,
+  valueAt,
   weeklyReadings,
   type QuotaHistorySample,
 } from '../src/features/quota/quotaHistoryModel';
@@ -10,6 +12,7 @@ import {
 const HOUR = 3_600_000;
 const T0 = 1_800_000_000; // unix seconds
 const RESET = T0 + 100 * 3600;
+const at = (minute: number) => (T0 + minute * 60) * 1000;
 
 const sample = (
   auth: string,
@@ -25,93 +28,101 @@ const sample = (
   reset_at: resetAt,
 });
 
+const ACCOUNTS = new Map([
+  ['a', 1],
+  ['b', 1],
+]);
+const read = (samples: QuotaHistorySample[], minute: number, accounts = ACCOUNTS) =>
+  weeklyReadings(samples, 'claude', accounts, at(minute));
+
 describe('quota history model', () => {
-  test('keeps only the weekly window of the chosen provider', () => {
-    const readings = weeklyReadings(
-      [
-        sample('a', 0, 10),
-        { ...sample('a', 0, 50), window: '5h' },
-        { ...sample('b', 0, 1), provider: 'codex' },
-      ],
-      'claude'
+  test('keeps the chosen weekly limit of fresh, listed accounts', () => {
+    const samples = [
+      sample('a', 0, 10),
+      { ...sample('a', 0, 50), window: '5h' },
+      { ...sample('a', 0, 30), window: '7d-fable' },
+      { ...sample('b', 0, 1), provider: 'codex' },
+      sample('removed', 0, 1),
+    ];
+    expect([...read(samples, 0)]).toEqual([
+      ['a', [{ tMs: at(0), remaining: 90, resetAtMs: RESET * 1000 }]],
+    ]);
+    const fable = weeklyReadings(samples, 'claude', ACCOUNTS, at(0), 'fable');
+    expect(fable.get('a')?.[0].remaining).toBe(70);
+    expect(read(samples, 61).size).toBe(0);
+  });
+
+  test('remaining adds up weighted accounts and ends at now', () => {
+    const readings = read(
+      [sample('a', 0, 10), sample('b', 0, 20)],
+      25,
+      new Map([
+        ['a', 2.5],
+        ['b', 1],
+      ])
     );
-    expect([...readings.keys()]).toEqual(['a']);
-    expect(readings.get('a')).toHaveLength(1);
+    const series = remainingSeries(readings, at(-10), at(25), 10 * 60_000);
+    expect(series[0]).toEqual({ tMs: at(-10), value: null });
+    expect(series[series.length - 1]).toEqual({ tMs: at(25), value: 305 });
+  });
+
+  test('remaining carries an account across missing readings', () => {
+    const readings = read([sample('a', 0, 10, T0 + 5 * 3600), sample('a', 600, 2)], 600);
+    const series = remainingSeries(readings, at(0), at(600), 2 * HOUR);
+    expect(series.map((p) => p.value)).toEqual([90, 90, 90, 98, 98, 98]);
   });
 
   test('drain skips resets and gaps', () => {
-    const readings = weeklyReadings(
+    const readings = read(
       [
         sample('a', 0, 10),
         sample('a', 10, 16), // 6% in 10 minutes
         sample('a', 20, 2, RESET + 168 * 3600), // reset: not drain
         sample('a', 120, 8), // gap of 100 minutes: not drain
       ],
-      'claude'
+      120
     );
-    const at = T0 * 1000 + 120 * 60_000;
-    const series = drainSeries(readings, at - 2 * HOUR, at, 10 * 60_000);
+    const series = drainSeries(readings, at(0), at(120), 10 * 60_000);
     const values = series.map((p) => p.value).filter((v) => v !== null);
     expect(values.length).toBeGreaterThan(0);
     expect(values.every((v) => v === 6)).toBe(true);
   });
 
-  test('forecast refills at the reset time', () => {
-    const readings = weeklyReadings([sample('a', 0, 90), sample('a', 30, 90)], 'claude');
-    const now = T0 * 1000 + 30 * 60_000;
-    const { points, nextReset } = forecastRemaining(readings, now, 120 * HOUR, 6 * HOUR);
-    expect(points[0].value).toBe(10);
-    expect(nextReset?.tMs).toBe(RESET * 1000);
-    expect(nextReset?.gain).toBe(90);
-    expect(points[points.length - 1].value).toBe(100);
-  });
-
-  test('average drain counts only covered time', () => {
-    const readings = weeklyReadings([sample('a', 0, 10), sample('a', 30, 13)], 'claude');
-    const now = T0 * 1000 + 30 * 60_000;
-    expect(averageDrainPerHour(readings, now, 24 * HOUR)).toBe(6);
-  });
-
-  test('adds the drain rates of all fresh accounts', () => {
-    const readings = weeklyReadings(
+  test('average drain adds accounts and counts only covered time', () => {
+    const readings = read(
       [sample('a', 0, 10), sample('a', 30, 15), sample('b', 0, 20), sample('b', 30, 25)],
-      'claude'
+      30
     );
-    expect(averageDrainPerHour(readings, T0 * 1000 + HOUR / 2, 24 * HOUR)).toBe(20);
-  });
-
-  test('excludes stale accounts from forecasts and current drain', () => {
-    const readings = weeklyReadings([sample('a', 0, 10), sample('a', 30, 15)], 'claude');
-    const now = T0 * 1000 + 2 * HOUR;
-    expect(forecastRemaining(readings, now, 7 * 24 * HOUR, HOUR)).toEqual({
-      points: [],
-      nextReset: null,
-    });
-    expect(averageDrainPerHour(readings, now, 24 * HOUR)).toBeNull();
-  });
-
-  test('projects consumption since the last reading and adds simultaneous resets', () => {
-    const reset = T0 + 3600;
-    const readings = weeklyReadings(
-      [
-        sample('a', 0, 10, reset),
-        sample('a', 30, 15, reset),
-        sample('b', 0, 10, reset),
-        sample('b', 30, 15, reset),
-      ],
-      'claude'
-    );
-    const forecast = forecastRemaining(readings, T0 * 1000 + 45 * 60_000, 2 * HOUR, HOUR / 4);
-    expect(forecast.points[0].value).toBe(165);
-    expect(forecast.nextReset).toEqual({ tMs: reset * 1000, gain: 40 });
-    expect(forecast.points[1].value).toBe(200);
+    expect(averageDrainPerHour(readings, at(30), 24 * HOUR)).toBe(20);
   });
 
   test('does not count drain across the recorded reset boundary', () => {
-    const readings = weeklyReadings(
-      [sample('a', 0, 10, T0 + 15 * 60), sample('a', 30, 20, T0 + 15 * 60)],
-      'claude'
-    );
-    expect(averageDrainPerHour(readings, T0 * 1000 + HOUR / 2, HOUR)).toBeNull();
+    const readings = read([sample('a', 0, 10, T0 + 900), sample('a', 30, 20, T0 + 900)], 30);
+    expect(averageDrainPerHour(readings, at(30), HOUR)).toBeNull();
+  });
+
+  test('forecast drains the account that resets first, then refills it', () => {
+    const readings = read([sample('a', 0, 50, T0 + 20 * 3600), sample('b', 0, 0)], 0);
+    const points = forecastPool(readings, ACCOUNTS, at(0), at(24 * 60), 2);
+    expect(points).toEqual([
+      { tMs: at(0), value: 150 },
+      { tMs: at(20 * 60), value: 110 },
+      { tMs: at(20 * 60), value: 200 },
+      { tMs: at(24 * 60), value: 192 },
+    ]);
+    expect(valueAt(points, at(10 * 60))).toBe(130);
+    expect(valueAt(points, at(20 * 60))).toBe(200);
+  });
+
+  test('forecast stays at zero until the next reset, and repeats weekly', () => {
+    const readings = read([sample('a', 0, 90, T0 + 10 * 3600)], 0);
+    const points = forecastPool(readings, ACCOUNTS, at(0), at(180 * 60), 5);
+    expect(points.slice(0, 4)).toEqual([
+      { tMs: at(0), value: 10 },
+      { tMs: at(2 * 60), value: 0 },
+      { tMs: at(10 * 60), value: 0 },
+      { tMs: at(10 * 60), value: 100 },
+    ]);
+    expect(valueAt(points, at(178 * 60))).toBe(100);
   });
 });
