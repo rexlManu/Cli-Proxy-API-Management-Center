@@ -23,9 +23,8 @@ interface ProviderPickerProps {
 const CUSTOM_BRANDS: ReadonlySet<ProviderBrand> = new Set(['openaiCompatibility']);
 
 /**
- * "Add provider" catalogue. Quick-connect partners lead as featured cards — every new
- * provider starts here, so this is where partners earn their exposure — followed by the
- * official APIs and the custom OpenAI-compatible entry as quiet tiles.
+ * "Add provider" catalogue: official APIs first, then the custom OpenAI-compatible entry,
+ * then quick-connect partners.
  */
 export function ProviderPicker({ groups, variant = 'sheet', onPick }: ProviderPickerProps) {
   const { t, i18n } = useTranslation();
@@ -99,6 +98,29 @@ export function ProviderPicker({ groups, variant = 'sheet', onPick }: ProviderPi
 
   return (
     <div className={`${styles.picker} ${variant === 'page' ? styles.pickerPage : ''}`}>
+      {official.length > 0 || available.has('kimi') ? (
+        <section className={styles.section}>
+          <h3 className={styles.heading}>{t('providersPage.picker.official')}</h3>
+          {available.has('kimi') ? (
+            <ul className={styles.features}>
+              {featuredCard(
+                'kimi',
+                null,
+                getKimiAffiliateUrl(i18n.resolvedLanguage ?? i18n.language ?? '')
+              )}
+            </ul>
+          ) : null}
+          <ul className={styles.tiles}>{official.map(tile)}</ul>
+        </section>
+      ) : null}
+
+      {custom.length > 0 ? (
+        <section className={styles.section}>
+          <h3 className={styles.heading}>{t('providersPage.picker.custom')}</h3>
+          <ul className={styles.tiles}>{custom.map(tile)}</ul>
+        </section>
+      ) : null}
+
       {featured.length > 0 ? (
         <section className={`${styles.section} ${styles.sectionFeatured}`}>
           <h3 className={styles.heading}>
@@ -128,29 +150,6 @@ export function ProviderPicker({ groups, variant = 'sheet', onPick }: ProviderPi
               );
             })}
           </ul>
-        </section>
-      ) : null}
-
-      {official.length > 0 || available.has('kimi') ? (
-        <section className={styles.section}>
-          <h3 className={styles.heading}>{t('providersPage.picker.official')}</h3>
-          {available.has('kimi') ? (
-            <ul className={styles.features}>
-              {featuredCard(
-                'kimi',
-                null,
-                getKimiAffiliateUrl(i18n.resolvedLanguage ?? i18n.language ?? '')
-              )}
-            </ul>
-          ) : null}
-          <ul className={styles.tiles}>{official.map(tile)}</ul>
-        </section>
-      ) : null}
-
-      {custom.length > 0 ? (
-        <section className={styles.section}>
-          <h3 className={styles.heading}>{t('providersPage.picker.custom')}</h3>
-          <ul className={styles.tiles}>{custom.map(tile)}</ul>
         </section>
       ) : null}
     </div>

@@ -183,8 +183,8 @@
 // 深色主题：墨色底 + 深普鲁士蓝
 [data-theme='dark'] {
   --bg-secondary: #000; // 页面背景
-  --bg-primary: #000; // 容器/卡片背景
-  --bg-tertiary: #1f2025; // hover/次级背景
+  --bg-primary: #0e0e10; // 容器/卡片背景
+  --bg-tertiary: #1c1c20; // hover/次级背景
   --bg-hover: #26272e;
   --bg-quinary: #121317;
   --bg-error-light: rgba(238, 106, 88, 0.14);
@@ -198,7 +198,7 @@
   --text-quaternary: #a49e96;
   --text-muted: var(--text-tertiary);
 
-  --border-color: #2a2b32;
+  --border-color: #26262b;
   --border-secondary: var(--border-color);
   --border-primary: #383a44;
   --border-hover: #4a4d59;

@@ -14,6 +14,13 @@
   background-color: var(--bg-secondary);
   color: var(--text-primary);
 
+  > span:not(.loading-spinner) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
   &.btn-primary {
     background-color: var(--primary-solid);
     color: var(--primary-contrast, #fff);
@@ -335,7 +342,7 @@ textarea {
   border: 1px solid var(--border-color);
   color: var(--text-secondary);
   cursor: pointer;
-  border-radius: $radius-full;
+  border-radius: $radius-md;
   display: inline-flex;
   align-items: center;
   justify-content: center;

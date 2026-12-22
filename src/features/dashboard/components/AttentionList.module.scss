@@ -1,0 +1,69 @@
+@use '../../../styles/mixins' as *;
+
+.panel {
+  padding: 14px 8px 8px;
+  border: 1px solid var(--warning-border);
+  border-radius: $radius-lg;
+  background: var(--warning-bg);
+}
+
+.title {
+  margin: 0;
+  padding: 0 12px 8px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 14px;
+  text-decoration: none;
+
+  &:hover {
+    background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+  }
+
+  img {
+    flex-shrink: 0;
+  }
+
+  @include mobile {
+    flex-wrap: wrap;
+  }
+}
+
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.reason {
+  @include text-ellipsis;
+
+  min-width: 0;
+  max-width: 60%;
+  margin-left: auto;
+  color: var(--warning-text);
+
+  @include mobile {
+    width: 100%;
+    max-width: none;
+    margin-left: 28px;
+  }
+}

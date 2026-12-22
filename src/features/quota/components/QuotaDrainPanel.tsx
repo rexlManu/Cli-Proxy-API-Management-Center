@@ -12,7 +12,7 @@ import {
   type AccountWeights,
   type QuotaHistorySample,
 } from '../quotaHistoryModel';
-import type { ForecastProvider } from './QuotaForecastCard';
+import type { ForecastProvider } from '../quotaForecast';
 import { QuotaHistoryChart } from './QuotaHistoryChart';
 import styles from './QuotaDrainPanel.module.scss';
 

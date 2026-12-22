@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { StackedColumns } from '@/components/ui/StackedColumns';
 import { readCardLayout, writeCardLayout, type CardLayout } from '@/components/ui/cardLayout';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useNow } from '@/hooks/useNow';
 import { useRevealGroup } from '@/hooks/motion';
 import { useAuthStore, useQuotaStore, useThemeStore } from '@/stores';
@@ -50,7 +51,7 @@ import {
   countCodexCreditOverageKeys,
 } from './providers/codex/creditOverage';
 import type { QuotaProviderType } from './providers/types';
-import { useDevinQuotaAutoLoad } from './providers/devin/useDevinQuotaAutoLoad';
+import { useQuotaAutoLoad } from './hooks/useQuotaAutoLoad';
 import { useQuotaActions } from './hooks/useQuotaActions';
 import { useQuotaBatchLoader } from './hooks/useQuotaBatchLoader';
 import { readQuotaUiState, writeQuotaUiState } from './uiState';
@@ -64,8 +65,8 @@ export function QuotaPage() {
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
   const resolvedTheme: ResolvedTheme = useThemeStore((state) => state.resolvedTheme);
 
-  const [view, setView] = useState<'ledger' | 'cards'>('ledger');
-  const [showEmails, setShowEmails] = useState(false);
+  const [view, setView] = useLocalStorage<'ledger' | 'cards'>('quotaPage.view', 'ledger');
+  const [showEmails, setShowEmails] = useLocalStorage('quotaPage.showEmails', false);
   const displayNameFor = useCallback(
     (name: string) => (showEmails ? name : maskQuotaEmail(name)),
     [showEmails]
@@ -307,8 +308,9 @@ export function QuotaPage() {
     }
   }, [disableControls, error, filesGeneration, loading, loadQuota, pageItems, sessionGeneration]);
 
-  useDevinQuotaAutoLoad(
+  useQuotaAutoLoad(
     pageItems,
+    getQuota,
     disableControls ||
       loading ||
       batchLoading ||

@@ -99,8 +99,9 @@ export function normalizeRoutingStrategy(value: unknown): RoutingStrategy {
     return 'weighted-round-robin';
   }
   if (['fill-first', 'fillfirst', 'ff'].includes(text)) return 'fill-first';
-  // CPA runs an unrecognised strategy as round-robin.
-  return 'round-robin';
+  if (['round-robin', 'roundrobin', 'rr'].includes(text)) return 'round-robin';
+  // The fork's proxy runs an empty or unrecognised strategy as earliest-reset.
+  return 'earliest-reset';
 }
 
 export function readRoutingSettings(raw: unknown): RoutingSettings {

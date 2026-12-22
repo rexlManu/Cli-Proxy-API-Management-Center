@@ -255,15 +255,15 @@ describe('provider picker', () => {
     group('modelGo'),
   ];
 
-  test('features quick-connect partners first with connect and register actions', () => {
+  test('lists quick-connect partners after official APIs with connect and register actions', () => {
     const html = render(createElement(ProviderPicker, { groups: catalogue, onPick: () => {} }));
     const featured = html.indexOf(en.providersPage.picker.featured);
     const official = html.indexOf(en.providersPage.picker.official);
     expect(featured).toBeGreaterThanOrEqual(0);
-    expect(featured).toBeLessThan(official);
+    expect(featured).toBeGreaterThan(official);
     for (const name of ['FennoAI', en.providersPage.providerNames.qiniuCloud, 'ModelGo']) {
       expect(html).toContain(`aria-label="${en.providersPage.picker.connect} ${name}"`);
-      expect(html.indexOf(name)).toBeLessThan(official);
+      expect(html.indexOf(name)).toBeGreaterThan(featured);
     }
     const links = [...html.matchAll(/<a[^>]*target="_blank"[^>]*>/g)];
     // Four partners plus the Kimi registration link.

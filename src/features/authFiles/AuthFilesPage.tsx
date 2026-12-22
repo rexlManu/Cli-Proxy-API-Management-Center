@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useInterval } from '@/hooks/useInterval';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useRevealOnScroll } from '@/hooks/motion';
@@ -89,6 +89,7 @@ export function AuthFilesPage() {
   const pageTransitionLayer = usePageTransitionLayer();
   const isCurrentLayer = pageTransitionLayer ? pageTransitionLayer.status === 'current' : true;
   const navigate = useNavigate();
+  const { pathname, search: locationSearch } = useLocation();
 
   const [recoveryTarget, setRecoveryTarget] = useState<{ key: string; revision: number } | null>(
     null
@@ -265,6 +266,17 @@ export function AuthFilesPage() {
     setLayout(readCardLayout(AUTH_FILES_CARD_LAYOUT_KEY, compactFallback ? 'compact' : 'even'));
     setUiStateHydrated(true);
   }, []);
+
+  // Links such as /auth-files?search=name show that account, whatever was filtered before.
+  useEffect(() => {
+    const requested = new URLSearchParams(locationSearch).get('search');
+    if (requested === null || pathname !== '/auth-files') return;
+    setSearch(requested);
+    setFilter('all');
+    setStatusFilterMode('all');
+    setPage(1);
+    void navigate('/auth-files', { replace: true });
+  }, [locationSearch, navigate, pathname]);
 
   useEffect(() => {
     if (!uiStateHydrated) return;

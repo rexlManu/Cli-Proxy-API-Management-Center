@@ -7,39 +7,15 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ResolvedTheme } from '@/types';
 import { getAuthFileIcon, getTypeLabel } from '@/features/authFiles/constants';
-import { HOUR_MS } from '@/utils/time/durations';
-import {
-  averageDrainPerHour,
-  forecastPool,
-  remainingSeries,
-  weeklyReadings,
-  type AccountWeights,
-  type QuotaHistorySample,
-  type QuotaScope,
-} from '../quotaHistoryModel';
+import { buildQuotaPool, type ForecastProvider } from '../quotaForecast';
+import type { AccountWeights, QuotaHistorySample, QuotaScope } from '../quotaHistoryModel';
 import { QuotaForecastChart } from './QuotaForecastChart';
 import styles from './QuotaForecastCard.module.scss';
-
-export type ForecastProvider = 'claude' | 'codex';
-
-/** The chart covers two weeks: three past days, today, and ten days ahead. */
-const PAST_DAYS = 3;
-const TOTAL_DAYS = 14;
-const STEP_MS = 10 * 60_000;
-const BURN_MS = 3 * HOUR_MS;
 
 const COLORS: Record<ForecastProvider, Record<'light' | 'dark', string>> = {
   claude: { light: '#c05621', dark: '#e8957a' },
   codex: { light: '#3a5fcd', dark: '#8aabf5' },
 };
-
-/** Midnights from three days ago on. Uses calendar days, so clock changes are safe. */
-function chartDays(nowMs: number): number[] {
-  const now = new Date(nowMs);
-  return Array.from({ length: TOTAL_DAYS + 1 }, (_, i) =>
-    new Date(now.getFullYear(), now.getMonth(), now.getDate() - PAST_DAYS + i).getTime()
-  );
-}
 
 type QuotaForecastCardProps = {
   provider: ForecastProvider;
@@ -60,28 +36,8 @@ export function QuotaForecastCard({
   const [selectedScope, setSelectedScope] = useState<QuotaScope>('all');
 
   const pools = useMemo(() => {
-    const days = chartDays(now);
     const scopes: QuotaScope[] = provider === 'claude' ? ['all', 'fable'] : ['all'];
-    return scopes.flatMap((scope) => {
-      const readings = weeklyReadings(samples, provider, accounts, now, scope);
-      if (readings.size === 0) return [];
-      const burn = averageDrainPerHour(readings, now, BURN_MS);
-      const history = remainingSeries(readings, days[0], now, STEP_MS);
-      const weights = [...readings.keys()].map((auth) => accounts.get(auth) ?? 1);
-      return [
-        {
-          scope,
-          days,
-          burn,
-          history,
-          remaining: history[history.length - 1].value ?? 0,
-          accountCount: readings.size,
-          capacity: weights.reduce((sum, weight) => sum + weight * 100, 0),
-          topWeight: Math.max(...weights),
-          forecast: forecastPool(readings, accounts, now, days[TOTAL_DAYS], burn ?? 0),
-        },
-      ];
-    });
+    return scopes.flatMap((scope) => buildQuotaPool(provider, samples, accounts, now, scope) ?? []);
   }, [samples, provider, accounts, now]);
 
   const pool = pools.find(({ scope }) => scope === selectedScope) ?? pools[0];
@@ -132,13 +88,21 @@ export function QuotaForecastCard({
             {t('quota_management.forecast_pro_max', { value: pool.topWeight })}
           </span>
         )}
-        <div className={styles.burn}>
-          <span className={styles.muted}>{t('quota_management.forecast_burn')}</span>
-          <span>
-            {pool.burn === null
-              ? '--'
-              : t('quota_management.forecast_burn_value', { value: pool.burn.toFixed(1) })}
-          </span>
+        <div className={styles.rates}>
+          {pool.runsOutMs !== null && (
+            <div>
+              <span className={styles.muted}>{t('quota_management.forecast_runs_out')}</span>
+              <span>{dayTime.format(pool.runsOutMs)}</span>
+            </div>
+          )}
+          <div>
+            <span className={styles.muted}>{t('quota_management.forecast_burn')}</span>
+            <span>
+              {pool.burn === null
+                ? '--'
+                : t('quota_management.forecast_burn_value', { value: pool.burn.toFixed(1) })}
+            </span>
+          </div>
         </div>
       </div>
 

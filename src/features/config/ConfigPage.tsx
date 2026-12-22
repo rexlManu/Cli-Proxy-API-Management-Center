@@ -207,12 +207,17 @@ export function ConfigPage() {
   });
 
   useEffect(() => {
-    if (!requestedFieldEntry || handledRequestedFieldRef.current === requestedFieldEntry.fieldId) {
+    if (!requestedFieldEntry) {
+      // The query is cleared after each jump, so the same field can be requested again.
+      handledRequestedFieldRef.current = null;
       return;
     }
+    if (handledRequestedFieldRef.current === requestedFieldEntry.fieldId) return;
 
     handledRequestedFieldRef.current = requestedFieldEntry.fieldId;
-    localStorage.setItem(CONFIG_MODE_STORAGE_KEY, 'visual');
+    // The handler saves the mode itself, unless unsaved source edits block the switch.
+    if (mode === 'visual') localStorage.setItem(CONFIG_MODE_STORAGE_KEY, 'visual');
+    else handleModeChange('visual');
     jumpToField(requestedFieldEntry);
 
     const nextSearchParams = new URLSearchParams(location.search);
@@ -227,10 +232,12 @@ export function ConfigPage() {
       { replace: true }
     );
   }, [
+    handleModeChange,
     jumpToField,
     location.hash,
     location.pathname,
     location.search,
+    mode,
     navigate,
     requestedFieldEntry,
   ]);

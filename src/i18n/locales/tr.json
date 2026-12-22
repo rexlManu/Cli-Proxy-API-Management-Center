@@ -123,9 +123,7 @@
     "system_info": "Sistem Bilgileri"
   },
   "nav_groups": {
-    "operate": "İşlet",
     "gateway": "Ağ Geçidi",
-    "observe": "Gözle",
     "plugin_pages": "Eklentiler",
     "control": "Denetim"
   },
@@ -143,50 +141,25 @@
     "system_info": "Çalışma Zamanı ve Tanılama"
   },
   "dashboard": {
-    "hero_verdict_good": "Tüm Sistemler Dengede",
-    "hero_verdict_warning": "Küçük Dalgalanma",
-    "hero_verdict_critical": "İlgi Gerekiyor",
-    "hero_verdict_idle": "Şimdilik Sessiz",
-    "hero_verdict_offline": "Bağlantı Bekleniyor",
-    "hero_verdict_connecting": "Bağlanıyor",
-    "hero_period": ".",
-    "hero_requests_label": "Karşılanan İstekler",
-    "hero_live": "Canlı",
-    "hero_window_meta": "Kayan {{window}} Penceresi · 10 Dakikalık Dilimler",
-    "hero_spark_label": "Son {{window}} İçindeki İstek Hacmi",
-    "cta_manage_providers": "Sağlayıcıları Yönet",
-    "cta_inspect_logs": "Günlükleri İncele",
     "stats_aria": "Temel Ölçüler",
     "success_rate": "Başarı Oranı",
     "stat_credentials": "Kimlik Bilgileri",
-    "stat_provider_keys": "Sağlayıcı Anahtarları",
-    "stat_provider_keys_hint": "Tüm Markalarda Yapılandırılmış API Anahtarları",
     "stat_models": "Modeller",
     "stat_models_hint": "Proxy Uç Noktası Üzerinden Sunuluyor",
-    "traffic_eyebrow": "Canlı Trafik",
-    "traffic_title": "Verim, On Dakikada Bir",
+    "traffic_title": "Trafik",
     "traffic_table": "Veri Tablosu",
     "traffic_table_window": "Pencere",
     "traffic_chart_summary": "Son {{minutes}} Dakikada {{total}} İstek: {{success}} Başarılı, {{failed}} Başarısız.",
     "traffic_unavailable": "Henüz Trafik Kaydı Yok",
     "traffic_unavailable_hint": "Sayaçlar, Proxy İlk İsteği Karşılayınca Görünür.",
-    "fleet_eyebrow": "Filo",
-    "fleet_title": "Her Sağlayıcı, Yan Yana",
+    "fleet_title": "Sağlayıcılar",
     "fleet_empty": "Henüz Sağlayıcı Trafiği Kaydı Yok.",
     "fleet_credentials": "Kimlik Bilgileri: {{value}}",
     "fleet_spark_label": "{{provider}} İstek Hacmi",
     "fleet_requests": "İstek",
     "provider_unknown": "Atanmamış",
-    "health_eyebrow": "Sağlık",
-    "health_title": "Kimlik Bilgisi Durumu",
-    "health_active": "Aktif",
     "health_unavailable": "Kullanılamaz",
-    "health_disabled": "Devre Dışı",
-    "health_by_type": "Sağlayıcıya Göre",
-    "health_empty": "Kimlik Dosyası Bulunamadı.",
-    "health_link": "Kimlik Dosyalarını Aç",
-    "runtime_eyebrow": "Çalışma Zamanı",
-    "runtime_title": "Yapılandırmaya Bir Bakış",
+    "runtime_title": "Yapılandırma",
     "runtime_routing": "Yönlendirme Stratejisi",
     "runtime_retry": "İstek Yeniden Denemesi",
     "runtime_management_keys": "Yönetim Anahtarları",
@@ -199,11 +172,12 @@
     "runtime_ws_auth": "WebSocket Kimlik Doğrulaması",
     "runtime_model_prefix": "Model Öneki",
     "runtime_link": "Yapılandırmayı Düzenle",
-    "cta_eyebrow": "Sonraki",
-    "cta_title": "Buradan Nereye",
     "window_m": "{{minutes}} dk",
     "window_h": "{{hours}} sa",
-    "window_hm": "{{hours}} sa {{minutes}} dk"
+    "window_hm": "{{hours}} sa {{minutes}} dk",
+    "requests_label": "Son {{window}} istekleri",
+    "attention_title_one": "{{count}} hesap ilgi bekliyor",
+    "attention_title_other": "{{count}} hesap ilgi bekliyor"
   },
   "basic_settings": {
     "debug_enable": "Hata Ayıklama Modunu Etkinleştir",
@@ -1782,7 +1756,8 @@
     "history_drain_note": "Sıfırlamalar hariç · Boşluklar eksik geçmiş demektir",
     "history_loading": "Kota geçmişi yükleniyor…",
     "history_empty": "Kota geçmişi dağıtımdan sonra toplanmaya başlar. Ölçümler 5 dakikada bir güncellenir.",
-    "history_error": "Kota geçmişi yüklenemedi. Sonraki yenilemede yeniden denenecek."
+    "history_error": "Kota geçmişi yüklenemedi. Sonraki yenilemede yeniden denenecek.",
+    "forecast_runs_out": "Tükenme"
   },
   "routing": {
     "title": "Yönlendirme",
@@ -1876,7 +1851,9 @@
     "unsaved_cancel": "Kal",
     "duration_seconds": "{{count}} sn",
     "duration_minutes": "{{count}} dk",
-    "duration_hours": "{{count}} sa"
+    "duration_hours": "{{count}} sa",
+    "strategy_earliest_reset": "En erken sıfırlama",
+    "strategy_earliest_reset_desc": "Haftalık kotası en erken sıfırlanacak kimlik bilgisini önce kullanır, böylece daha az kota boşa gider."
   },
   "plugin_management": {
     "title": "Eklentiler",
@@ -2677,5 +2654,17 @@
     "remove_pattern": "{{row}}. regex satırını sil",
     "move_up": "{{row}}. regex satırını yukarı taşı",
     "move_down": "{{row}}. regex satırını aşağı taşı"
+  },
+  "palette": {
+    "title": "Ara",
+    "placeholder": "Sayfa, hesap, ayar ve model ara",
+    "empty": "Sonuç yok",
+    "copy": "Adı kopyala",
+    "copied": "{{name}} kopyalandı",
+    "group_pages": "Sayfalar",
+    "group_actions": "İşlemler",
+    "group_accounts": "Hesaplar",
+    "group_settings": "Ayarlar",
+    "group_models": "Modeller"
   }
 }

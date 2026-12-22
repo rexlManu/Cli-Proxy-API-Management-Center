@@ -96,7 +96,11 @@ describe('routing board reading', () => {
       requestRetry: 3,
       maxRetryCredentials: 0,
     });
-    expect(readRoutingSettings({ routing: { strategy: 'bogus' } }).strategy).toBe('round-robin');
+    // The fork's proxy defaults to earliest-reset.
+    for (const strategy of ['earliest-reset', 'bogus', undefined]) {
+      expect(readRoutingSettings({ routing: { strategy } }).strategy).toBe('earliest-reset');
+    }
+    expect(readRoutingSettings({ routing: { strategy: 'rr' } }).strategy).toBe('round-robin');
   });
 
   test('expands groups with key overrides, compat providers and credentials', () => {
@@ -435,5 +439,9 @@ describe('route preview', () => {
     const preview = resolveRoute(current, draft, catalog, null, 0);
     expect(preview.tiers[0].state).toBe('active');
     expect(preview.tiers[0].members[0].share).toBeNull();
+
+    // Earliest-reset sends everything to one credential too, so it has no split either.
+    draft.settings = { ...draft.settings, strategy: 'earliest-reset' };
+    expect(resolveRoute(current, draft, catalog, null, 0).tiers[0].members[0].share).toBeNull();
   });
 });

@@ -123,9 +123,7 @@
     "system_info": "О системе"
   },
   "nav_groups": {
-    "operate": "Работа",
     "gateway": "Шлюз",
-    "observe": "Наблюдение",
     "control": "Управление",
     "plugin_pages": "Плагины"
   },
@@ -143,50 +141,25 @@
     "system_info": "Состояние и диагностика"
   },
   "dashboard": {
-    "hero_verdict_good": "Всё стабильно",
-    "hero_verdict_warning": "Небольшие сбои",
-    "hero_verdict_critical": "Требует внимания",
-    "hero_verdict_idle": "Пока тихо",
-    "hero_verdict_offline": "Ожидает подключения",
-    "hero_verdict_connecting": "Подключение",
-    "hero_period": ".",
-    "hero_requests_label": "Обработано запросов",
-    "hero_live": "Live",
-    "hero_window_meta": "Скользящее окно {{window}} · интервалы по 10 минут",
-    "hero_spark_label": "Объём запросов за последние {{window}}",
-    "cta_manage_providers": "Управлять провайдерами",
-    "cta_inspect_logs": "Смотреть логи",
     "stats_aria": "Ключевые метрики",
     "success_rate": "Доля успешных",
     "stat_credentials": "Учётные данные",
-    "stat_provider_keys": "Ключи провайдеров",
-    "stat_provider_keys_hint": "Всего настроенных API-ключей по всем брендам",
     "stat_models": "Модели",
     "stat_models_hint": "Доступны через эндпоинт прокси",
-    "traffic_eyebrow": "Живой трафик",
-    "traffic_title": "Пропускная способность по 10 минут",
+    "traffic_title": "Трафик",
     "traffic_table": "Таблица данных",
     "traffic_table_window": "Интервал",
     "traffic_chart_summary": "{{total}} запросов за последние {{minutes}} минут: успешно {{success}}, с ошибкой {{failed}}.",
     "traffic_unavailable": "Данных о трафике пока нет",
     "traffic_unavailable_hint": "Счётчики появятся после первого обработанного запроса.",
-    "fleet_eyebrow": "Провайдеры",
-    "fleet_title": "Все провайдеры рядом",
+    "fleet_title": "Провайдеры",
     "fleet_empty": "Трафик провайдеров пока не зафиксирован.",
     "fleet_credentials": "Учётных данных: {{value}}",
     "fleet_spark_label": "Объём запросов {{provider}}",
     "fleet_requests": "запросов",
     "provider_unknown": "Без привязки",
-    "health_eyebrow": "Состояние",
-    "health_title": "Статус учётных данных",
-    "health_active": "Активны",
     "health_unavailable": "Недоступны",
-    "health_disabled": "Отключены",
-    "health_by_type": "По провайдерам",
-    "health_empty": "Файлы учётных данных не найдены.",
-    "health_link": "Открыть файлы авторизации",
-    "runtime_eyebrow": "Среда",
-    "runtime_title": "Конфигурация целиком",
+    "runtime_title": "Конфигурация",
     "runtime_routing": "Стратегия маршрутизации",
     "runtime_retry": "Повторы запросов",
     "runtime_management_keys": "Ключи управления",
@@ -199,11 +172,14 @@
     "runtime_ws_auth": "Авторизация WebSocket",
     "runtime_model_prefix": "Префикс модели",
     "runtime_link": "Изменить конфигурацию",
-    "cta_eyebrow": "Далее",
-    "cta_title": "Куда двигаться дальше",
     "window_m": "{{minutes}} мин",
     "window_h": "{{hours}} ч",
-    "window_hm": "{{hours}} ч {{minutes}} мин"
+    "window_hm": "{{hours}} ч {{minutes}} мин",
+    "requests_label": "Запросы за {{window}}",
+    "attention_title_one": "{{count}} аккаунт требует внимания",
+    "attention_title_few": "{{count}} аккаунта требуют внимания",
+    "attention_title_many": "{{count}} аккаунтов требуют внимания",
+    "attention_title_other": "{{count}} аккаунта требуют внимания"
   },
   "basic_settings": {
     "debug_enable": "Включить режим отладки",
@@ -1798,7 +1774,8 @@
     "history_drain_note": "Сбросы исключены · Разрывы означают отсутствие данных",
     "history_loading": "Загрузка истории квоты…",
     "history_empty": "История квоты собирается после развёртывания. Обновление каждые 5 минут.",
-    "history_error": "Не удалось загрузить историю квоты. Повторная попытка при следующем обновлении."
+    "history_error": "Не удалось загрузить историю квоты. Повторная попытка при следующем обновлении.",
+    "forecast_runs_out": "Закончится"
   },
   "routing": {
     "title": "Маршрутизация",
@@ -1892,7 +1869,9 @@
     "unsaved_cancel": "Остаться",
     "duration_seconds": "{{count}} с",
     "duration_minutes": "{{count}} мин",
-    "duration_hours": "{{count}} ч"
+    "duration_hours": "{{count}} ч",
+    "strategy_earliest_reset": "Ближайший сброс",
+    "strategy_earliest_reset_desc": "Сначала используются учётные данные с ближайшим сбросом недельной квоты, чтобы меньше квоты сгорало."
   },
   "plugin_management": {
     "title": "Плагины",
@@ -2697,5 +2676,17 @@
     "remove_pattern": "Удалить правило regex {{row}}",
     "move_up": "Переместить правило regex {{row}} вверх",
     "move_down": "Переместить правило regex {{row}} вниз"
+  },
+  "palette": {
+    "title": "Поиск",
+    "placeholder": "Страницы, аккаунты, настройки, модели",
+    "empty": "Ничего не найдено",
+    "copy": "Копировать имя",
+    "copied": "Скопировано: {{name}}",
+    "group_pages": "Страницы",
+    "group_actions": "Действия",
+    "group_accounts": "Аккаунты",
+    "group_settings": "Настройки",
+    "group_models": "Модели"
   }
 }

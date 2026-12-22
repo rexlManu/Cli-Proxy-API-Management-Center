@@ -32,8 +32,7 @@ export type ModelRulesView = 'ledger' | 'graph';
  * 工作台的路由状态。
  *
  * 当前 provider / 视图以本地 state 为准，并**镜像**到 `?provider=&view=`（可深链、可刷新）。
- * 不能反过来只读 search：PageTransition 在 pathname 不变时会冻结该层的 location，
- * 页面内 useSearchParams 读到的始终是进入时的那份。镜像用 replace，不产生历史记录，
+ * 镜像用 replace，不产生历史记录，
  * 返回键始终回到认证文件页。
  */
 export function useModelRulesRoute(kind: ModelRulesKind, isDirty: boolean) {

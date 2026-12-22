@@ -199,7 +199,7 @@
   margin-left: auto;
   padding: 3px 11px;
   border: 1px solid var(--primary-30);
-  border-radius: $radius-full;
+  border-radius: $radius-md;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
@@ -255,11 +255,8 @@
 }
 
 .healthLabel {
-  font-family: $font-mono;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--text-tertiary);
 }
 
@@ -267,7 +264,6 @@
   display: inline-flex;
   align-items: baseline;
   gap: 8px;
-  font-family: $font-mono;
   font-size: 11.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -326,7 +322,6 @@
 }
 
 .statusRate {
-  font-family: $font-mono;
   font-size: 11.5px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -363,7 +358,6 @@
   border: 1px solid var(--border-color);
   box-shadow: var(--floating-shadow);
   pointer-events: none;
-  font-family: $font-mono;
   font-size: 11px;
   line-height: 1.5;
 }
@@ -410,7 +404,6 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 7px;
-  font-family: $font-mono;
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   color: var(--text-tertiary);
@@ -464,7 +457,6 @@
 }
 
 .siwcExpires {
-  font-family: $font-mono;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--text-tertiary);
