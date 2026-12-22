@@ -930,7 +930,8 @@
 
     &.main-content-plugin-resource {
       min-height: 0;
-      padding: 0;
+      // The fixed top bar must not cover the plugin's own controls.
+      padding: var(--header-height) 0 0;
       overflow: hidden;
     }
 
