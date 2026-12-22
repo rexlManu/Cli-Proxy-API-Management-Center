@@ -18,6 +18,20 @@ export const apiKeysApi = {
 
   replace: (keys: string[]) => apiClient.put(PATH, keys),
 
+  async add(value: string) {
+    const assertConnection = guardConfigConnection();
+    const keys = await apiKeysApi.list();
+    assertConnection();
+    if (!keys.includes(value)) await apiKeysApi.replace([...keys, value]);
+  },
+
+  async remove(value: string) {
+    const assertConnection = guardConfigConnection();
+    const keys = await apiKeysApi.list();
+    assertConnection();
+    await apiKeysApi.replace(keys.filter((key) => key !== value));
+  },
+
   async update(index: number, value: string) {
     const assertConnection = guardConfigConnection();
     const keys = await apiKeysApi.list();

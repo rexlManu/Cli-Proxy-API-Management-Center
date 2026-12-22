@@ -45,7 +45,6 @@ export interface AccountQuotaUsage {
   provider: string;
   window: KeyWindow;
   used: number;
-  reset_at: number;
 }
 
 /** An account from the provider settings, which the credentials list does not contain. */

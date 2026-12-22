@@ -12,9 +12,11 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { getTypeLabel } from '@/features/authFiles/constants';
 import { deriveAuthFileIdentity } from '@/features/authFiles/identity';
+import { saveApiKeyName } from '@/features/config/apiKeyNames';
 import { useNow } from '@/hooks/useNow';
 import { apiKeysApi, clientKeysApi } from '@/services/api';
 import type { KeyPolicy } from '@/services/api/clientKeys';
+import { guardConfigConnection } from '@/services/api/configValue';
 import { useAuthStore, useConfigStore, useNotificationStore } from '@/stores';
 import { copyToClipboard } from '@/utils/clipboard';
 import { getErrorMessage } from '@/utils/helpers';
@@ -26,10 +28,10 @@ import styles from './ApiKeysPage.module.scss';
 
 export function ApiKeysPage() {
   const apiBase = useAuthStore((state) => state.apiBase);
-  return <ScopedApiKeysPage key={apiBase} />;
+  return <ScopedApiKeysPage key={apiBase} apiBase={apiBase} />;
 }
 
-function ScopedApiKeysPage() {
+function ScopedApiKeysPage({ apiBase }: { apiBase: string }) {
   const { t } = useTranslation();
   const connected = useAuthStore((state) => state.connectionStatus === 'connected');
   const fetchConfig = useConfigStore((state) => state.fetchConfig);
@@ -100,11 +102,12 @@ function ScopedApiKeysPage() {
 
   const handleSave = async (value: string, policy: KeyPolicy) => {
     // Rules come first, so a new key never works without them.
+    const assertConnection = guardConfigConnection();
     await clientKeysApi.savePolicy(clientKeyId(value), policy);
-    if (editor.apiKey === null) {
-      const keys = await apiKeysApi.list();
-      if (!keys.includes(value)) await apiKeysApi.replace([...keys, value]);
-    }
+    assertConnection();
+    if (editor.apiKey === null) await apiKeysApi.add(value);
+    // The server has the label now, so the old browser name must not come back.
+    saveApiKeyName(apiBase, value, '');
     showNotification(t('client_keys.saved'), 'success');
     await afterChange();
   };
@@ -121,14 +124,13 @@ function ScopedApiKeysPage() {
     showConfirmation({
       title: t('client_keys.delete_title'),
       message: t('client_keys.delete_message', {
-        name: key.policy?.label || t('client_keys.unnamed'),
+        name: key.name || t('client_keys.unnamed'),
       }),
       confirmText: t('common.delete'),
       variant: 'danger',
       onConfirm: async () => {
         try {
-          const keys = await apiKeysApi.list();
-          await apiKeysApi.replace(keys.filter((value) => value !== key.value));
+          await apiKeysApi.remove(key.value);
         } catch (cause: unknown) {
           showNotification(getErrorMessage(cause, t('client_keys.error_save')), 'error');
         }
@@ -197,6 +199,7 @@ function ScopedApiKeysPage() {
           open={editorOpen}
           apiKey={editor.apiKey?.value ?? null}
           policy={editor.apiKey?.policy ?? null}
+          name={editor.apiKey?.name ?? ''}
           existingKeys={data.keys.map((key) => key.value)}
           accounts={accounts}
           onClose={() => setEditorOpen(false)}

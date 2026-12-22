@@ -34,6 +34,7 @@ interface KeyEditorProps {
   /** Null creates a new key. */
   apiKey: string | null;
   policy: KeyPolicy | null;
+  name: string;
   existingKeys: string[];
   accounts: KeyAccountOption[];
   onClose: () => void;
@@ -48,18 +49,20 @@ export function KeyEditor({
   open,
   apiKey,
   policy,
+  name,
   existingKeys,
   accounts,
   onClose,
   onSave,
 }: KeyEditorProps) {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState<PolicyDraft>(() =>
-    draftFromPolicy(
+  const [draft, setDraft] = useState<PolicyDraft>(() => ({
+    ...draftFromPolicy(
       policy,
       accounts.map((account) => account.id)
-    )
-  );
+    ),
+    label: name,
+  }));
   const [keyValue, setKeyValue] = useState(() => apiKey ?? generateSecureApiKey());
   const [openLimits, setOpenLimits] = useState<ReadonlySet<string>>(() => new Set());
   const [error, setError] = useState('');
@@ -203,7 +206,7 @@ export function KeyEditor({
               if (!values) return null;
               const usable = !draft.restrict || values.selected;
               const expanded = usable && openLimits.has(account.id);
-              const name = (
+              const title = (
                 <span className={styles.accountName}>
                   <span>{account.name}</span>
                   <small>
@@ -225,11 +228,11 @@ export function KeyEditor({
                         checked={values.selected}
                         disabled={saving}
                         ariaLabel={account.name}
-                        label={name}
+                        label={title}
                         onChange={(selected) => updateAccount(account.id, { selected })}
                       />
                     ) : (
-                      name
+                      title
                     )}
                     {usable && (
                       <span className={styles.accountControls}>

@@ -6,11 +6,7 @@ import type {
   ConfigAccount,
   KeyUsageRow,
 } from '@/services/api/clientKeys';
-import {
-  apiKeyNameFingerprint,
-  readApiKeyNames,
-  saveApiKeyName,
-} from '@/features/config/apiKeyNames';
+import { apiKeyNameFingerprint, readApiKeyNames } from '@/features/config/apiKeyNames';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useAuthStore } from '@/stores';
 import type { AuthFileItem } from '@/types';
@@ -24,6 +20,8 @@ const REFRESH_MS = 60_000;
 export interface ClientKey extends ClientKeyInfo {
   /** The key itself, from the server configuration. */
   value: string;
+  /** The label, or the name an older panel version kept in this browser. */
+  name: string;
 }
 
 interface ClientKeysData {
@@ -34,21 +32,6 @@ interface ClientKeysData {
   usage: KeyUsageRow[];
 }
 
-/** Older panels kept key names in the browser. Move them to the server once. */
-async function moveBrowserNames(apiBase: string, keys: ClientKey[]): Promise<void> {
-  const names = readApiKeyNames(apiBase);
-  for (const key of keys) {
-    const name = names[apiKeyNameFingerprint(apiBase, key.value)];
-    if (!name) continue;
-    if (!key.policy?.label) {
-      const policy = { ...(key.policy ?? { limits: {} }), label: name };
-      await clientKeysApi.savePolicy(key.id, policy);
-      key.policy = policy;
-    }
-    saveApiKeyName(apiBase, key.value, '');
-  }
-}
-
 async function loadClientKeys(apiBase: string): Promise<ClientKeysData> {
   const [values, info, files, usage] = await Promise.all([
     apiKeysApi.list(),
@@ -57,12 +40,12 @@ async function loadClientKeys(apiBase: string): Promise<ClientKeysData> {
     clientKeysApi.usage(utcDay(Date.now() - (USAGE_DAYS - 1) * DAY_MS)),
   ]);
   const infoById = new Map(info.keys.map((key) => [key.id, key]));
+  const browserNames = readApiKeyNames(apiBase);
   const keys = values.map((value): ClientKey => {
     const id = clientKeyId(value);
-    return { ...(infoById.get(id) ?? { id, policy: null, standings: [] }), value };
-  });
-  await moveBrowserNames(apiBase, keys).catch(() => {
-    // The names stay in the browser and move on the next load.
+    const entry = infoById.get(id) ?? { id, policy: null, standings: [] };
+    const name = entry.policy?.label || browserNames[apiKeyNameFingerprint(apiBase, value)] || '';
+    return { ...entry, value, name };
   });
   return {
     keys,

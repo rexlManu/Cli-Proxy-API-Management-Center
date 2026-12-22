@@ -101,7 +101,7 @@ export function KeyCard({
     <article className={styles.card} aria-labelledby={titleId}>
       <header className={styles.cardHead}>
         <div className={styles.cardTitle}>
-          <h2 id={titleId}>{policy?.label || t('client_keys.unnamed')}</h2>
+          <h2 id={titleId}>{apiKey.name || t('client_keys.unnamed')}</h2>
           <p>
             <code>{maskApiKey(apiKey.value)}</code>
             {facts.map((fact) => (
