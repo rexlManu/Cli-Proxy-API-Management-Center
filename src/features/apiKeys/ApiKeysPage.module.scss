@@ -441,6 +441,10 @@
   margin-left: auto;
 }
 
+.accountControls button[aria-haspopup='listbox'] {
+  min-width: 150px;
+}
+
 .weightField {
   display: flex;
   align-items: center;

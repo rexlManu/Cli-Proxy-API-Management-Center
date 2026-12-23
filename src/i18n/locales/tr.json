@@ -2727,7 +2727,11 @@
     "cached": "Önbellek",
     "output": "Çıktı",
     "external_hint": "Bir API anahtarı yalnızca burada seçtiğiniz harici proxy'leri kullanır. Ağırlık 0 yedek yapar. Sınırlar bunlara uygulanmaz.",
-    "external_names": "Harici: {{names}}"
+    "external_names": "Harici: {{names}}",
+    "external_scope": "Modeller",
+    "external_scope_all": "Claude ve Codex",
+    "external_scope_codex": "Yalnızca Codex",
+    "external_scope_claude": "Yalnızca Claude"
   },
   "external_proxies": {
     "intro": "Kendi hesaplarınızdan ayrı, diğer CLIProxyAPI sunucuları",

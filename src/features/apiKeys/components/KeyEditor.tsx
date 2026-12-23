@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
 import { Sheet } from '@/components/ui/Sheet';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
@@ -13,10 +14,12 @@ import { getErrorMessage } from '@/utils/helpers';
 import { isValidApiKeyCharset } from '@/utils/validation';
 import {
   draftFromPolicy,
+  EXTERNAL_SCOPES,
   isExternalAccount,
   LIMIT_FIELDS,
   policyFromDraft,
   type AccountDraft,
+  type ExternalScope,
   type PolicyDraft,
 } from '../model';
 import { LimitFields } from './LimitFields';
@@ -311,7 +314,7 @@ export function KeyEditor({
             <p>{t('client_keys.external_hint')}</p>
             <ul className={styles.accountList}>
               {externals.map((proxy) => {
-                const { selected } = draft.accounts[proxy.id];
+                const { selected, scope } = draft.accounts[proxy.id];
                 return (
                   <li key={proxy.id} className={selected ? undefined : styles.accountOff}>
                     <div className={styles.accountRow}>
@@ -329,6 +332,19 @@ export function KeyEditor({
                       />
                       {selected && (
                         <span className={styles.accountControls}>
+                          <Select
+                            size="sm"
+                            value={scope}
+                            disabled={saving}
+                            ariaLabel={`${proxy.name}: ${t('client_keys.external_scope')}`}
+                            options={EXTERNAL_SCOPES.map((value) => ({
+                              value,
+                              label: t(`client_keys.external_scope_${value}`),
+                            }))}
+                            onChange={(next) =>
+                              updateAccount(proxy.id, { scope: next as ExternalScope })
+                            }
+                          />
                           {weightField(proxy.id, proxy.name)}
                         </span>
                       )}

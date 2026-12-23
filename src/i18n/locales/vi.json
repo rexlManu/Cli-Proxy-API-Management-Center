@@ -2727,7 +2727,11 @@
     "cached": "Bộ nhớ đệm",
     "output": "Đầu ra",
     "external_hint": "Khóa API chỉ dùng các proxy ngoài được chọn ở đây. Trọng số 0 là dự phòng. Giới hạn không áp dụng cho chúng.",
-    "external_names": "Ngoài: {{names}}"
+    "external_names": "Ngoài: {{names}}",
+    "external_scope": "Mô hình",
+    "external_scope_all": "Claude và Codex",
+    "external_scope_codex": "Chỉ Codex",
+    "external_scope_claude": "Chỉ Claude"
   },
   "external_proxies": {
     "intro": "Các máy chủ CLIProxyAPI khác, tách biệt với tài khoản của bạn",

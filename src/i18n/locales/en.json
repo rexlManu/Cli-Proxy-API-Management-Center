@@ -2727,7 +2727,11 @@
     "cached": "Cached",
     "output": "Output",
     "external_hint": "An API key only uses the external proxies you select here. Weight 0 makes one a backup. Limits do not apply to them.",
-    "external_names": "External: {{names}}"
+    "external_names": "External: {{names}}",
+    "external_scope": "Models",
+    "external_scope_all": "Claude & Codex",
+    "external_scope_codex": "Only Codex",
+    "external_scope_claude": "Only Claude"
   },
   "external_proxies": {
     "intro": "Other CLIProxyAPI servers, separate from your own accounts",

@@ -2718,7 +2718,11 @@
     "cached": "快取",
     "output": "輸出",
     "external_hint": "API 金鑰只會使用在此選取的外部代理。權重 0 表示僅作備用。限額不適用於外部代理。",
-    "external_names": "外部：{{names}}"
+    "external_names": "外部：{{names}}",
+    "external_scope": "模型",
+    "external_scope_all": "Claude 和 Codex",
+    "external_scope_codex": "僅 Codex",
+    "external_scope_claude": "僅 Claude"
   },
   "external_proxies": {
     "intro": "其他 CLIProxyAPI 伺服器，與你自己的帳號分開",

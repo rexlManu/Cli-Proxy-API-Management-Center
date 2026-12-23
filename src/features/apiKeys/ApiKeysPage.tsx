@@ -22,7 +22,7 @@ import { copyToClipboard } from '@/utils/clipboard';
 import { getErrorMessage } from '@/utils/helpers';
 import { KeyCard } from './components/KeyCard';
 import { KeyEditor, type KeyAccountOption } from './components/KeyEditor';
-import { clientKeyId, summarizeUsage } from './model';
+import { clientKeyId, externalScope, summarizeUsage } from './model';
 import { USAGE_DAYS, useClientKeys, type ClientKey } from './useClientKeys';
 import styles from './ApiKeysPage.module.scss';
 
@@ -187,9 +187,13 @@ function ScopedApiKeysPage({ apiBase }: { apiBase: string }) {
                 nowMs={nowMs}
                 disabled={!connected}
                 accountName={accountName}
-                externalNames={data.externalProxies
-                  .filter((proxy) => key.policy?.accounts?.[proxy.account])
-                  .map((proxy) => proxy.name)}
+                externalNames={data.externalProxies.flatMap((proxy) => {
+                  const scope = externalScope(key.policy, proxy.account);
+                  if (scope === null) return [];
+                  return scope === 'all'
+                    ? proxy.name
+                    : `${proxy.name} (${t(`client_keys.external_scope_${scope}`)})`;
+                })}
                 providerName={(provider) => getTypeLabel(t, provider)}
                 onCopy={() => void handleCopy(key)}
                 onEdit={() => openEditor(key)}

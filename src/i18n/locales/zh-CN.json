@@ -2718,7 +2718,11 @@
     "cached": "缓存",
     "output": "输出",
     "external_hint": "API 密钥只会使用在此选中的外部代理。权重 0 表示仅作备用。限额不适用于外部代理。",
-    "external_names": "外部：{{names}}"
+    "external_names": "外部：{{names}}",
+    "external_scope": "模型",
+    "external_scope_all": "Claude 和 Codex",
+    "external_scope_codex": "仅 Codex",
+    "external_scope_claude": "仅 Claude"
   },
   "external_proxies": {
     "intro": "其他 CLIProxyAPI 服务器，与你自己的账号分开",

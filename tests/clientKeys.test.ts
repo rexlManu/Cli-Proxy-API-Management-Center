@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   clientKeyId,
   draftFromPolicy,
+  externalScope,
   isLimitReached,
   policyFromDraft,
   summarizeUsage,
@@ -44,6 +45,21 @@ describe('client key policies', () => {
     expect(Object.keys((policyFromDraft(draft) as KeyPolicy).accounts ?? {})).toEqual([
       'external:x',
     ]);
+  });
+
+  test('one part of an external proxy survives editing and can be widened', () => {
+    const policy: KeyPolicy = {
+      label: '',
+      restrict: false,
+      accounts: { 'external:x:codex': { weight: 0 } },
+      limits: {},
+    };
+    const draft = draftFromPolicy(policy, ['external:x']);
+    expect(policyFromDraft(draft)).toEqual(policy);
+    expect(externalScope(policy, 'external:x')).toBe('codex');
+    expect(externalScope(policy, 'external:y')).toBeNull();
+    draft.accounts['external:x'].scope = 'all';
+    expect(policyFromDraft(draft)).toMatchObject({ accounts: { 'external:x': { weight: 0 } } });
   });
 
   test('invalid drafts are refused', () => {
