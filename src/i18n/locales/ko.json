@@ -2727,7 +2727,11 @@
     "cached": "캐시",
     "output": "출력",
     "external_hint": "API 키는 여기서 선택한 외부 프록시만 사용합니다. 가중치 0은 예비용입니다. 한도는 외부 프록시에 적용되지 않습니다.",
-    "external_names": "외부: {{names}}"
+    "external_names": "외부: {{names}}",
+    "external_scope": "모델",
+    "external_scope_all": "Claude 및 Codex",
+    "external_scope_codex": "Codex만",
+    "external_scope_claude": "Claude만"
   },
   "external_proxies": {
     "intro": "내 계정과 분리된 다른 CLIProxyAPI 서버",

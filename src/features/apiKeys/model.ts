@@ -13,10 +13,16 @@ export const LIMIT_FIELDS = ['account_5h', 'account_weekly', 'own_5h', 'own_week
 export type LimitField = (typeof LIMIT_FIELDS)[number];
 type LimitsDraft = Record<LimitField, string>;
 
+/** "codex" covers every model that is not a Claude model. */
+export const EXTERNAL_SCOPES = ['all', 'codex', 'claude'] as const;
+export type ExternalScope = (typeof EXTERNAL_SCOPES)[number];
+
 export interface AccountDraft {
   selected: boolean;
   weight: string;
   limits: LimitsDraft;
+  /** Which models of an external proxy the key may use. Own accounts are always "all". */
+  scope: ExternalScope;
 }
 
 /** Form state of one policy. Numbers stay text until they are saved. */
@@ -31,6 +37,26 @@ export type DraftError = 'limit' | 'weight' | 'no_accounts';
 
 /** External proxies are closed to every key that does not list them, see the proxy. */
 export const isExternalAccount = (id: string): boolean => id.startsWith('external:');
+
+/** Policies list a whole proxy as "external:id", or one part of it as "external:id:codex". */
+function splitExternalAccount(id: string): { account: string; scope: ExternalScope } {
+  const [prefix, proxyId, part] = id.split(':');
+  return {
+    account: `${prefix}:${proxyId}`,
+    scope: part === 'codex' || part === 'claude' ? part : 'all',
+  };
+}
+
+/** What a policy allows on one external proxy, or null when it is closed. */
+export function externalScope(policy: KeyPolicy | null, account: string): ExternalScope | null {
+  const scopes = Object.keys(policy?.accounts ?? {})
+    .filter(isExternalAccount)
+    .map(splitExternalAccount)
+    .filter((entry) => entry.account === account)
+    .map((entry) => entry.scope);
+  if (scopes.length === 0) return null;
+  return scopes.length === 1 ? scopes[0] : 'all';
+}
 
 /** Must match KeyID in the proxy: SHA-256 of the trimmed key. */
 export const clientKeyId = (apiKey: string): string =>
@@ -48,7 +74,13 @@ const draftLimits = (limits: KeyLimits = {}): LimitsDraft => ({
 
 /** Accounts missing from accountIds stay in the draft, so a save never drops their rules. */
 export function draftFromPolicy(policy: KeyPolicy | null, accountIds: string[]): PolicyDraft {
-  const rules = policy?.accounts ?? {};
+  // The form has one row per external proxy, whatever part of it the policy lists.
+  const rules = Object.fromEntries(
+    Object.entries(policy?.accounts ?? {}).map(([id, rule]) => [
+      isExternalAccount(id) ? splitExternalAccount(id).account : id,
+      rule,
+    ])
+  );
   const ids = new Set([...accountIds, ...Object.keys(rules)]);
   return {
     label: policy?.label ?? '',
@@ -61,6 +93,7 @@ export function draftFromPolicy(policy: KeyPolicy | null, accountIds: string[]):
           selected: id in rules,
           weight: numberText(rules[id]?.weight),
           limits: draftLimits(rules[id]),
+          scope: externalScope(policy, id) ?? 'all',
         },
       ])
     ),
@@ -95,7 +128,9 @@ export function policyFromDraft(draft: PolicyDraft): KeyPolicy | DraftError {
       rule.weight = weight;
     }
     // An unrestricted key only stores accounts that differ from the default.
-    if (mustBeListed || Object.keys(rule).length > 0) accounts[id] = rule;
+    if (mustBeListed || Object.keys(rule).length > 0) {
+      accounts[account.scope === 'all' ? id : `${id}:${account.scope}`] = rule;
+    }
   }
   if (draft.restrict && Object.keys(accounts).length === 0) return 'no_accounts';
   return { label: draft.label.trim(), restrict: draft.restrict, accounts, limits };

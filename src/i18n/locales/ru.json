@@ -2749,7 +2749,11 @@
     "cached": "Кэш",
     "output": "Вывод",
     "external_hint": "API-ключ использует только выбранные здесь внешние прокси. Вес 0 делает прокси резервным. Лимиты на них не действуют.",
-    "external_names": "Внешние: {{names}}"
+    "external_names": "Внешние: {{names}}",
+    "external_scope": "Модели",
+    "external_scope_all": "Claude и Codex",
+    "external_scope_codex": "Только Codex",
+    "external_scope_claude": "Только Claude"
   },
   "external_proxies": {
     "intro": "Другие серверы CLIProxyAPI отдельно от ваших аккаунтов",

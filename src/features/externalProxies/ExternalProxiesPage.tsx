@@ -15,6 +15,7 @@ import type { ClientKeyInfo } from '@/services/api/clientKeys';
 import type { ExternalProxy, ExternalProxyInput } from '@/services/api/externalProxies';
 import { useAuthStore, useNotificationStore } from '@/stores';
 import { getErrorMessage } from '@/utils/helpers';
+import { externalScope } from '@/features/apiKeys/model';
 import { ProxyCard } from './components/ProxyCard';
 import { ProxyForm } from './components/ProxyForm';
 import styles from './ExternalProxiesPage.module.scss';
@@ -73,13 +74,13 @@ function ScopedExternalProxiesPage() {
 
   const usedBy = useMemo(() => {
     const names = new Map<string, string[]>();
-    for (const key of data?.keys ?? []) {
-      for (const account of Object.keys(key.policy?.accounts ?? {})) {
-        names.set(account, [
-          ...(names.get(account) ?? []),
-          key.policy?.label || t('client_keys.unnamed'),
-        ]);
-      }
+    for (const { account } of data?.proxies ?? []) {
+      names.set(
+        account,
+        (data?.keys ?? [])
+          .filter((key) => externalScope(key.policy, account) !== null)
+          .map((key) => key.policy?.label || t('client_keys.unnamed'))
+      );
     }
     return names;
   }, [data, t]);
