@@ -89,7 +89,11 @@ function ScopedApiKeysPage({ apiBase }: { apiBase: string }) {
     [data, nowMs]
   );
 
-  const accountName = (id: string) => accounts.find((account) => account.id === id)?.name ?? id;
+  const accountName = (id: string) =>
+    accounts.find((account) => account.id === id)?.name ??
+    // Usage of an external proxy is counted per protocol, such as "external:ab12:claude".
+    data?.externalProxies.find((proxy) => id.startsWith(proxy.account))?.name ??
+    id;
 
   const openEditor = (apiKey: ClientKey | null) => {
     setEditor((current) => ({ session: current.session + 1, apiKey }));
@@ -183,6 +187,9 @@ function ScopedApiKeysPage({ apiBase }: { apiBase: string }) {
                 nowMs={nowMs}
                 disabled={!connected}
                 accountName={accountName}
+                externalNames={data.externalProxies
+                  .filter((proxy) => key.policy?.accounts?.[proxy.account])
+                  .map((proxy) => proxy.name)}
                 providerName={(provider) => getTypeLabel(t, provider)}
                 onCopy={() => void handleCopy(key)}
                 onEdit={() => openEditor(key)}
@@ -202,6 +209,7 @@ function ScopedApiKeysPage({ apiBase }: { apiBase: string }) {
           name={editor.apiKey?.name ?? ''}
           existingKeys={data.keys.map((key) => key.value)}
           accounts={accounts}
+          externalProxies={data.externalProxies}
           onClose={() => setEditorOpen(false)}
           onSave={handleSave}
         />

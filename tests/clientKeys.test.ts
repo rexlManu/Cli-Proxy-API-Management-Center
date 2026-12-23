@@ -36,6 +36,16 @@ describe('client key policies', () => {
     });
   });
 
+  test('an external proxy is only stored when it is selected', () => {
+    const draft = draftFromPolicy(null, ['a', 'external:x', 'external:y']);
+    draft.accounts['external:x'].selected = true;
+    draft.accounts['external:y'].weight = '5';
+    expect(policyFromDraft(draft)).toMatchObject({ accounts: { 'external:x': {} } });
+    expect(Object.keys((policyFromDraft(draft) as KeyPolicy).accounts ?? {})).toEqual([
+      'external:x',
+    ]);
+  });
+
   test('invalid drafts are refused', () => {
     const limit = draftFromPolicy(null, ['a']);
     limit.limits.own_5h = '0';

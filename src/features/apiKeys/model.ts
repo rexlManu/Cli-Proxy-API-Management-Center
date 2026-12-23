@@ -29,6 +29,9 @@ export interface PolicyDraft {
 
 export type DraftError = 'limit' | 'weight' | 'no_accounts';
 
+/** External proxies are closed to every key that does not list them, see the proxy. */
+export const isExternalAccount = (id: string): boolean => id.startsWith('external:');
+
 /** Must match KeyID in the proxy: SHA-256 of the trimmed key. */
 export const clientKeyId = (apiKey: string): string =>
   bytesToHex(sha256(new TextEncoder().encode(apiKey.trim())));
@@ -81,7 +84,8 @@ export function policyFromDraft(draft: PolicyDraft): KeyPolicy | DraftError {
   if (!limits) return 'limit';
   const accounts: Record<string, KeyAccountRule> = {};
   for (const [id, account] of Object.entries(draft.accounts)) {
-    if (draft.restrict && !account.selected) continue;
+    const mustBeListed = draft.restrict || isExternalAccount(id);
+    if (mustBeListed && !account.selected) continue;
     const rule: KeyAccountRule | null = parseLimits(account.limits);
     if (!rule) return 'limit';
     const weightText = account.weight.trim();
@@ -91,7 +95,7 @@ export function policyFromDraft(draft: PolicyDraft): KeyPolicy | DraftError {
       rule.weight = weight;
     }
     // An unrestricted key only stores accounts that differ from the default.
-    if (draft.restrict || Object.keys(rule).length > 0) accounts[id] = rule;
+    if (mustBeListed || Object.keys(rule).length > 0) accounts[id] = rule;
   }
   if (draft.restrict && Object.keys(accounts).length === 0) return 'no_accounts';
   return { label: draft.label.trim(), restrict: draft.restrict, accounts, limits };

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { apiKeysApi, authFilesApi, clientKeysApi } from '@/services/api';
+import { apiKeysApi, authFilesApi, clientKeysApi, externalProxiesApi } from '@/services/api';
 import type {
   AccountQuotaUsage,
   ClientKeyInfo,
   ConfigAccount,
   KeyUsageRow,
 } from '@/services/api/clientKeys';
+import type { ExternalProxy } from '@/services/api/externalProxies';
 import { apiKeyNameFingerprint, readApiKeyNames } from '@/features/config/apiKeyNames';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useAuthStore } from '@/stores';
@@ -29,15 +30,17 @@ interface ClientKeysData {
   accounts: AccountQuotaUsage[];
   files: AuthFileItem[];
   configAccounts: ConfigAccount[];
+  externalProxies: ExternalProxy[];
   usage: KeyUsageRow[];
 }
 
 async function loadClientKeys(apiBase: string): Promise<ClientKeysData> {
-  const [values, info, files, usage] = await Promise.all([
+  const [values, info, files, usage, externalProxies] = await Promise.all([
     apiKeysApi.list(),
     clientKeysApi.list(),
     authFilesApi.list(),
     clientKeysApi.usage(utcDay(Date.now() - (USAGE_DAYS - 1) * DAY_MS)),
+    externalProxiesApi.list(),
   ]);
   const infoById = new Map(info.keys.map((key) => [key.id, key]));
   const browserNames = readApiKeyNames(apiBase);
@@ -53,6 +56,7 @@ async function loadClientKeys(apiBase: string): Promise<ClientKeysData> {
     files: files.files ?? [],
     configAccounts: info.config_accounts,
     usage,
+    externalProxies,
   };
 }
 

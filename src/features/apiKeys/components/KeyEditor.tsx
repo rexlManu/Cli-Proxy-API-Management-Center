@@ -7,11 +7,13 @@ import { Sheet } from '@/components/ui/Sheet';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { ApiKeyStrengthMeter } from '@/features/config/components/blocks/ApiKeyStrengthMeter';
 import type { KeyPolicy } from '@/services/api/clientKeys';
+import type { ExternalProxy } from '@/services/api/externalProxies';
 import { generateSecureApiKey } from '@/utils/apiKey';
 import { getErrorMessage } from '@/utils/helpers';
 import { isValidApiKeyCharset } from '@/utils/validation';
 import {
   draftFromPolicy,
+  isExternalAccount,
   LIMIT_FIELDS,
   policyFromDraft,
   type AccountDraft,
@@ -37,6 +39,7 @@ interface KeyEditorProps {
   name: string;
   existingKeys: string[];
   accounts: KeyAccountOption[];
+  externalProxies: ExternalProxy[];
   onClose: () => void;
   onSave: (apiKey: string, policy: KeyPolicy) => Promise<void>;
 }
@@ -52,15 +55,16 @@ export function KeyEditor({
   name,
   existingKeys,
   accounts,
+  externalProxies,
   onClose,
   onSave,
 }: KeyEditorProps) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<PolicyDraft>(() => ({
-    ...draftFromPolicy(
-      policy,
-      accounts.map((account) => account.id)
-    ),
+    ...draftFromPolicy(policy, [
+      ...accounts.map((account) => account.id),
+      ...externalProxies.map((proxy) => proxy.account),
+    ]),
     label: name,
   }));
   const [keyValue, setKeyValue] = useState(() => apiKey ?? generateSecureApiKey());
@@ -109,7 +113,7 @@ export function KeyEditor({
     ...accounts,
     // Rules of deleted accounts stay visible, so they can be removed on purpose.
     ...Object.keys(draft.accounts)
-      .filter((id) => !known.has(id))
+      .filter((id) => !known.has(id) && !isExternalAccount(id))
       .map((id): KeyAccountOption => ({
         id,
         name: id,
@@ -118,6 +122,40 @@ export function KeyEditor({
         usage: '',
       })),
   ];
+
+  // Access to a deleted proxy stays visible too, so it can be removed on purpose.
+  const externals = Object.keys(draft.accounts)
+    .filter(isExternalAccount)
+    .map((id) => {
+      const proxy = externalProxies.find((candidate) => candidate.account === id);
+      return {
+        id,
+        name: proxy?.name ?? id,
+        detail: proxy
+          ? [new URL(proxy.base_url).host, proxy.disabled ? t('client_keys.disabled') : '']
+              .filter(Boolean)
+              .join(' · ')
+          : t('client_keys.account_missing'),
+      };
+    });
+
+  const weightField = (id: string, name: string) => (
+    <label className={styles.weightField}>
+      {t('client_keys.weight')}
+      <input
+        className="input"
+        type="number"
+        min={0}
+        max={100}
+        step={1}
+        placeholder="1"
+        value={draft.accounts[id].weight}
+        disabled={saving}
+        aria-label={`${name}: ${t('client_keys.weight')}`}
+        onChange={(event) => updateAccount(id, { weight: event.target.value })}
+      />
+    </label>
+  );
 
   return (
     <Sheet
@@ -236,23 +274,7 @@ export function KeyEditor({
                     )}
                     {usable && (
                       <span className={styles.accountControls}>
-                        <label className={styles.weightField}>
-                          {t('client_keys.weight')}
-                          <input
-                            className="input"
-                            type="number"
-                            min={0}
-                            max={100}
-                            step={1}
-                            placeholder="1"
-                            value={values.weight}
-                            disabled={saving}
-                            aria-label={`${account.name}: ${t('client_keys.weight')}`}
-                            onChange={(event) =>
-                              updateAccount(account.id, { weight: event.target.value })
-                            }
-                          />
-                        </label>
+                        {weightField(account.id, account.name)}
                         <Button
                           variant="ghost"
                           size="sm"
@@ -282,6 +304,41 @@ export function KeyEditor({
             })}
           </ul>
         </section>
+
+        {externals.length > 0 && (
+          <section className={styles.editorSection}>
+            <h3>{t('nav.external_proxies')}</h3>
+            <p>{t('client_keys.external_hint')}</p>
+            <ul className={styles.accountList}>
+              {externals.map((proxy) => {
+                const { selected } = draft.accounts[proxy.id];
+                return (
+                  <li key={proxy.id} className={selected ? undefined : styles.accountOff}>
+                    <div className={styles.accountRow}>
+                      <SelectionCheckbox
+                        checked={selected}
+                        disabled={saving}
+                        ariaLabel={proxy.name}
+                        label={
+                          <span className={styles.accountName}>
+                            <span>{proxy.name}</span>
+                            <small>{proxy.detail}</small>
+                          </span>
+                        }
+                        onChange={(next) => updateAccount(proxy.id, { selected: next })}
+                      />
+                      {selected && (
+                        <span className={styles.accountControls}>
+                          {weightField(proxy.id, proxy.name)}
+                        </span>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
       </div>
     </Sheet>
   );

@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/Button';
 import type { KeyStanding } from '@/services/api/clientKeys';
 import { formatCompactNumber, maskApiKey } from '@/utils/format';
 import { formatRelativeInstant } from '@/utils/quota/relativeTime';
-import { isLimitReached, type KeyUsageSummary } from '../model';
+import { isExternalAccount, isLimitReached, type KeyUsageSummary } from '../model';
 import type { ClientKey } from '../useClientKeys';
 import styles from '../ApiKeysPage.module.scss';
 
@@ -14,6 +14,8 @@ interface KeyCardProps {
   nowMs: number;
   disabled: boolean;
   accountName: (id: string) => string;
+  /** External proxies this key may use. */
+  externalNames: string[];
   providerName: (provider: string) => string;
   onCopy: () => void;
   onEdit: () => void;
@@ -28,6 +30,7 @@ export function KeyCard({
   nowMs,
   disabled,
   accountName,
+  externalNames,
   providerName,
   onCopy,
   onEdit,
@@ -40,11 +43,16 @@ export function KeyCard({
   const accountRules = Object.values(policy?.accounts ?? {});
   const facts = [
     policy?.restrict
-      ? t('client_keys.access_some', { value: accountRules.length })
+      ? t('client_keys.access_some', {
+          value: Object.keys(policy.accounts ?? {}).filter((id) => !isExternalAccount(id)).length,
+        })
       : t('client_keys.access_all'),
     accountRules.some((rule) => rule.weight !== undefined) ? t('client_keys.has_weights') : '',
     accountRules.some((rule) => Object.keys(rule).some((field) => field !== 'weight'))
       ? t('client_keys.has_account_limits')
+      : '',
+    externalNames.length > 0
+      ? t('client_keys.external_names', { names: externalNames.join(', ') })
       : '',
   ].filter(Boolean);
 
