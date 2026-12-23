@@ -5,17 +5,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CodexQuotaState } from '@/types';
-import {
-  normalizePlanType,
-  BUSINESS_PREMIUM_CODEX_PLAN_TYPE,
-  PRO_CODEX_PLAN_TYPE,
-  PRO_LITE_CODEX_PLAN_TYPES,
-  PRO_MAX_CODEX_PLAN_TYPES,
-  buildResetDisplay,
-  formatInstantShort,
-  parseIsoToMs,
-  resolveResetMs,
-} from '@/utils/quota';
+import { buildResetDisplay, formatInstantShort, parseIsoToMs, resolveResetMs } from '@/utils/quota';
 import { resolveTimeZoneLabel } from '@/utils/time/timezone';
 import { formatDateTimeValue } from '@/utils/format';
 import { useNow } from '@/hooks/useNow';
@@ -24,12 +14,14 @@ import { QuotaResetLabel } from '../../components/QuotaResetLabel';
 import { collectQuotaRowInstants, pickUrgentRowId, resetCreditRowId } from '../../resetSchedule';
 import { planValueClassForTier, resolveCodexCardTier } from '../../cardTier';
 import type { QuotaBodyProps } from '../../types';
+import { codexPlanLabel } from './planLabel';
 
 export function CodexQuotaBody({
   quota,
   classes,
   planItems,
   afterPlan,
+  limitsOnly = false,
 }: QuotaBodyProps<CodexQuotaState>) {
   const { t, i18n } = useTranslation();
   const now = useNow();
@@ -49,22 +41,7 @@ export function CodexQuotaBody({
   const rateLimitResetCredits = quota.rateLimitResetCredits ?? [];
   const rateLimitResetCreditsError = quota.rateLimitResetCreditsError ?? '';
 
-  const getPlanLabel = (pt?: string | null): string | null => {
-    const normalized = normalizePlanType(pt);
-    if (!normalized) return null;
-    if (normalized === BUSINESS_PREMIUM_CODEX_PLAN_TYPE) {
-      return t('codex_quota.plan_business_premium');
-    }
-    if (PRO_MAX_CODEX_PLAN_TYPES.has(normalized)) return t('codex_quota.plan_promax');
-    if (normalized === PRO_CODEX_PLAN_TYPE) return t('codex_quota.plan_pro');
-    if (PRO_LITE_CODEX_PLAN_TYPES.has(normalized)) return t('codex_quota.plan_prolite');
-    if (normalized === 'plus') return t('codex_quota.plan_plus');
-    if (normalized === 'team') return t('codex_quota.plan_team');
-    if (normalized === 'free') return t('codex_quota.plan_free');
-    return pt || normalized;
-  };
-
-  const planLabel = getPlanLabel(planType);
+  const planLabel = codexPlanLabel(t, planType);
   const planValueClass = planValueClassForTier(resolveCodexCardTier(planType), classes);
 
   // Renewal was the one date on this card in a different shape (a full
@@ -82,51 +59,54 @@ export function CodexQuotaBody({
 
   return (
     <>
-      {(planLabel ||
-        expiryDisplay ||
-        creditsUnlimited ||
-        creditBalance !== null ||
-        rateLimitResetCreditsAvailableCount !== null ||
-        planItems) && (
-        <div className={classes.codexPlan}>
-          {planLabel && (
-            <span className={classes.codexPlanItem} data-quota-plan="">
-              <span className={classes.codexPlanLabel}>{t('codex_quota.plan_label')}</span>
-              <span className={planValueClass}>{planLabel}</span>
-            </span>
-          )}
-          {expiryDisplay && (
-            <span className={classes.codexPlanItem}>
-              <span className={classes.codexPlanLabel}>{t('codex_quota.expires_label')}</span>
-              <span className={classes.codexPlanValue}>{expiryDisplay.absolute}</span>
-              {expiryDisplay.relative && (
-                <span className={classes.quotaResetRelative}>{expiryDisplay.relative}</span>
-              )}
-            </span>
-          )}
-          {(creditsUnlimited || creditBalance !== null) && (
-            <span className={classes.codexPlanItem}>
-              <span className={classes.codexPlanLabel}>
-                {t('codex_quota.credit_balance_label')}
+      {!limitsOnly &&
+        (planLabel ||
+          expiryDisplay ||
+          creditsUnlimited ||
+          creditBalance !== null ||
+          rateLimitResetCreditsAvailableCount !== null ||
+          planItems) && (
+          <div className={classes.codexPlan}>
+            {planLabel && (
+              <span className={classes.codexPlanItem} data-quota-plan="">
+                <span className={classes.codexPlanLabel}>{t('codex_quota.plan_label')}</span>
+                <span className={planValueClass}>{planLabel}</span>
               </span>
-              <span className={classes.codexPlanValue}>
-                {creditsUnlimited ? t('codex_quota.credit_unlimited') : creditBalance}
+            )}
+            {expiryDisplay && (
+              <span className={classes.codexPlanItem}>
+                <span className={classes.codexPlanLabel}>{t('codex_quota.expires_label')}</span>
+                <span className={classes.codexPlanValue}>{expiryDisplay.absolute}</span>
+                {expiryDisplay.relative && (
+                  <span className={classes.quotaResetRelative}>{expiryDisplay.relative}</span>
+                )}
               </span>
-            </span>
-          )}
-          {rateLimitResetCreditsAvailableCount !== null && (
-            <span className={classes.codexPlanItem}>
-              <span className={classes.codexPlanLabel}>{t('codex_quota.reset_credits_label')}</span>
-              <span className={classes.codexPlanValue}>
-                {rateLimitResetCreditsAvailableCount.toString()}
+            )}
+            {(creditsUnlimited || creditBalance !== null) && (
+              <span className={classes.codexPlanItem}>
+                <span className={classes.codexPlanLabel}>
+                  {t('codex_quota.credit_balance_label')}
+                </span>
+                <span className={classes.codexPlanValue}>
+                  {creditsUnlimited ? t('codex_quota.credit_unlimited') : creditBalance}
+                </span>
               </span>
-            </span>
-          )}
-          {planItems}
-        </div>
-      )}
+            )}
+            {rateLimitResetCreditsAvailableCount !== null && (
+              <span className={classes.codexPlanItem}>
+                <span className={classes.codexPlanLabel}>
+                  {t('codex_quota.reset_credits_label')}
+                </span>
+                <span className={classes.codexPlanValue}>
+                  {rateLimitResetCreditsAvailableCount.toString()}
+                </span>
+              </span>
+            )}
+            {planItems}
+          </div>
+        )}
       {afterPlan}
-      {rateLimitResetCredits.length > 0 ? (
+      {limitsOnly ? null : rateLimitResetCredits.length > 0 ? (
         <div className={classes.codexResetCredits}>
           <div className={classes.codexResetCreditsTitle}>
             {t('codex_quota.reset_credits_expiry_label', { timezone: resolveTimeZoneLabel() })}
@@ -208,6 +188,38 @@ export function CodexQuotaBody({
           );
         })
       )}
+      {limitsOnly && (rateLimitResetCreditsAvailableCount ?? 0) > 0 && (
+        <CodexResetSummary quota={quota} classes={classes} />
+      )}
     </>
+  );
+}
+
+/** Manual resets as one list column: how many are left and when the next one expires. */
+function CodexResetSummary({ quota, classes }: QuotaBodyProps<CodexQuotaState>) {
+  const { t, i18n } = useTranslation();
+  const now = useNow();
+  const nextExpiry = (quota.rateLimitResetCredits ?? [])
+    .map((credit) => parseIsoToMs(credit.expiresAt))
+    .filter((expiresAt): expiresAt is number => expiresAt !== null && expiresAt > now)
+    .sort((a, b) => a - b)[0];
+  const display =
+    nextExpiry === undefined
+      ? null
+      : buildResetDisplay(formatInstantShort(nextExpiry), nextExpiry, now, i18n.resolvedLanguage);
+  return (
+    <div className={classes.quotaRow}>
+      <div className={classes.quotaRowHeader}>
+        <span className={classes.quotaModel}>{t('codex_quota.reset_credits_label')}</span>
+        <div className={classes.quotaMeta}>
+          <span className={classes.quotaPercent}>{quota.rateLimitResetCreditsAvailableCount}</span>
+          {display && (
+            <span className={classes.quotaResetRelative}>
+              {t('quota_management.expires', { time: display.relative ?? display.absolute })}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

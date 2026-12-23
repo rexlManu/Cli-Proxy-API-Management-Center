@@ -120,6 +120,11 @@ export function sortQuotaEntries(
     .map((decorated) => decorated.entry);
 }
 
+/** Bring accounts of one provider together and keep their order within it. */
+export function groupEntriesByProvider(entries: QuotaFileEntry[]): QuotaFileEntry[] {
+  return QUOTA_TAB_ORDER.flatMap((type) => entries.filter((entry) => entry.type === type));
+}
+
 export function buildTabCounts(entries: QuotaFileEntry[]): Record<string, number> {
   const counts: Record<string, number> = { all: entries.length };
   for (const type of QUOTA_TAB_ORDER) {

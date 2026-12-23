@@ -25,6 +25,7 @@ import {
 import { MainRoutes } from '@/router/MainRoutes';
 import { authFilesApi, pluginsApi } from '@/services/api';
 import {
+  IconExternalLink,
   IconKey,
   IconSidebarAuthFiles,
   IconSidebarConfig,
@@ -72,6 +73,7 @@ const sidebarIcons: Record<string, ReactNode> = {
   authFiles: <IconSidebarAuthFiles size={18} />,
   oauth: <IconSidebarOauth size={18} />,
   apiKeys: <IconKey size={18} />,
+  externalProxies: <IconExternalLink size={18} />,
   quota: <IconSidebarQuota size={18} />,
   routing: <IconSidebarRouting size={18} />,
   plugins: <IconSidebarPlugins size={18} />,
@@ -669,6 +671,12 @@ export function MainLayout() {
           labelKey: 'nav.ai_providers',
           metaKey: 'nav_meta.ai_providers',
           icon: sidebarIcons.aiProviders,
+        },
+        {
+          path: '/external-proxies',
+          labelKey: 'nav.external_proxies',
+          metaKey: 'nav_meta.external_proxies',
+          icon: sidebarIcons.externalProxies,
         },
         {
           path: '/api-keys',

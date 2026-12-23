@@ -25,7 +25,11 @@ import { ClaudeResetGrantDetails } from '../providers/claude/ClaudeResetGrantDet
 import { hasClaudeUsageData } from '../providers/claude/data';
 import { CodexCreditOverageDialog } from '../providers/codex/CodexCreditOverageDialog';
 import { CodexCreditOverageRow } from '../providers/codex/CodexCreditOverageRow';
+import { codexPlanLabel } from '../providers/codex/planLabel';
 import { useCodexCreditOverage } from '../providers/codex/useCodexCreditOverage';
+import { useNow } from '@/hooks/useNow';
+import { resolveResetMs } from '@/utils/quota';
+import { formatRelativeInstant } from '@/utils/quota/relativeTime';
 import bodyStyles from './QuotaBody.module.scss';
 import styles from './QuotaCard.module.scss';
 import ledgerStyles from './QuotaLedgerBody.module.scss';
@@ -76,7 +80,7 @@ export function QuotaCard(props: QuotaCardProps) {
     onRefresh,
     onReset,
   } = props;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const adapter = QUOTA_ADAPTERS[entry.type];
   const file = entry.file;
   const retainedClaudeUsage =
@@ -133,15 +137,37 @@ export function QuotaCard(props: QuotaCardProps) {
     entry.type === 'codex' ? (quota as CodexQuotaState | undefined) : undefined,
     !canRefresh || loading || resetting
   );
-  const codexAfterPlan = creditOverage.visible ? (
-    <CodexCreditOverageRow
-      entry={creditOverage.entry}
-      classes={quotaClasses}
-      disabled={creditOverage.blocked}
-      name={displayName}
-      onManage={creditOverage.openDialog}
-    />
-  ) : undefined;
+  const codexAfterPlan =
+    creditOverage.visible && layout !== 'ledger' ? (
+      <CodexCreditOverageRow
+        entry={creditOverage.entry}
+        classes={quotaClasses}
+        disabled={creditOverage.blocked}
+        name={displayName}
+        onManage={creditOverage.openDialog}
+      />
+    ) : undefined;
+  const isRow = layout === 'ledger';
+  const now = useNow(isRow);
+  // Rows carry the plan of the two subscription providers under the account name.
+  const rowPlan = (() => {
+    if (!isRow || !quota) return [];
+    if (entry.type === 'claude') {
+      const { planType } = quota as ClaudeQuotaState;
+      return planType ? [t(`claude_quota.${planType}`)] : [];
+    }
+    if (entry.type !== 'codex') return [];
+    const { planType, subscriptionActiveUntil } = quota as CodexQuotaState;
+    const renewal = resolveResetMs([subscriptionActiveUntil ?? null]);
+    return [
+      codexPlanLabel(t, planType),
+      renewal === null || renewal <= now
+        ? null
+        : t('quota_management.renews', {
+            time: formatRelativeInstant(renewal, now, i18n.resolvedLanguage),
+          }),
+    ].filter(Boolean);
+  })();
   const showReset =
     status === 'success' &&
     Boolean(adapter.resetQuota) &&
@@ -172,6 +198,7 @@ export function QuotaCard(props: QuotaCardProps) {
         </span>
         <span className={styles.fileName} title={displayName}>
           {displayName}
+          {rowPlan.length > 0 && <small className={styles.rowPlan}>{rowPlan.join(' · ')}</small>}
         </span>
         {glance !== undefined && (
           <button
@@ -216,6 +243,7 @@ export function QuotaCard(props: QuotaCardProps) {
           <adapter.Body
             quota={quota}
             classes={quotaClasses}
+            limitsOnly={isRow}
             planItems={claudePlanItems}
             afterPlan={entry.type === 'codex' ? codexAfterPlan : claudeAfterPlan}
           />
@@ -231,6 +259,7 @@ export function QuotaCard(props: QuotaCardProps) {
           <adapter.Body
             quota={quota}
             classes={quotaClasses}
+            limitsOnly={isRow}
             planItems={claudePlanItems}
             afterPlan={claudeAfterPlan}
           />
@@ -239,7 +268,8 @@ export function QuotaCard(props: QuotaCardProps) {
 
       {status !== 'idle' && !glance && (
         <footer className={styles.actionRow}>
-          {entry.type === 'claude' && (
+          {/* A row without banked resets needs no button. Unknown counts keep it for checking. */}
+          {entry.type === 'claude' && !(isRow && claudeReset.count === 0) && (
             <button
               type="button"
               className={styles.actionPill}

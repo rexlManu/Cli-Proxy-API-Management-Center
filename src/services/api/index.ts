@@ -6,6 +6,7 @@ export * from './config';
 export * from './configFile';
 export * from './apiKeys';
 export * from './clientKeys';
+export * from './externalProxies';
 export * from './providers';
 export * from './authFiles';
 export * from './quotaHistory';
