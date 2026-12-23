@@ -1666,7 +1666,7 @@
     "weekday_thu": "T5",
     "weekday_fri": "T6",
     "weekday_sat": "T7",
-    "view_ledger": "Sổ cái",
+    "view_ledger": "Danh sách",
     "view_cards": "Thẻ",
     "view_label": "Chế độ xem hạn mức",
     "show_emails": "Hiện email",
@@ -1699,7 +1699,13 @@
     "search_empty_title": "Không có tài khoản phù hợp",
     "search_empty_desc": "Hãy thử tên file hoặc email khác, hoặc xóa tìm kiếm.",
     "search_clear": "Xóa tìm kiếm",
-    "forecast_runs_out": "Dự kiến hết"
+    "forecast_runs_out": "Dự kiến hết",
+    "group_label": "Nhóm tài khoản",
+    "group_provider": "Theo nhà cung cấp",
+    "group_all": "Tất cả",
+    "no_reset": "Không có lần đặt lại nào",
+    "expires": "Hết hạn {{time}}",
+    "renews": "gia hạn {{time}}"
   },
   "routing": {
     "title": "Định tuyến",

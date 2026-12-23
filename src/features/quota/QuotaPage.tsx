@@ -23,14 +23,17 @@ import { QuotaOverview } from './components/QuotaOverview';
 import { getTypeLabel } from '@/features/authFiles/constants';
 import { QuotaCard } from './components/QuotaCard';
 import { QuotaTimeline } from './components/QuotaTimeline';
+import { ViewSwitch } from './components/ViewSwitch';
 import {
   CARD_ENTRANCE_BUDGET_MS,
   QUOTA_CARD_LAYOUT_KEY,
   QUOTA_COMPACT_COLUMNS,
+  QUOTA_GROUPINGS,
   QUOTA_PAGE_SIZE,
   QUOTA_STACKED_COLUMNS,
   QUOTA_SORT_MODES,
   QUOTA_TAB_ORDER,
+  type QuotaGrouping,
   type QuotaSortMode,
   type QuotaTabId,
 } from './constants';
@@ -40,6 +43,7 @@ import {
   classifyQuotaFiles,
   filterEntriesByTab,
   filterEntriesBySearch,
+  groupEntriesByProvider,
   paginate,
   sortQuotaEntries,
   type QuotaFileEntry,
@@ -66,6 +70,8 @@ export function QuotaPage() {
   const resolvedTheme: ResolvedTheme = useThemeStore((state) => state.resolvedTheme);
 
   const [view, setView] = useLocalStorage<'ledger' | 'cards'>('quotaPage.view', 'ledger');
+  const [grouping, setGrouping] = useLocalStorage<QuotaGrouping>('quotaPage.grouping', 'provider');
+  const grouped = view === 'ledger' && grouping === 'provider';
   const [showEmails, setShowEmails] = useLocalStorage('quotaPage.showEmails', false);
   const displayNameFor = useCallback(
     (name: string) => (showEmails ? name : maskQuotaEmail(name)),
@@ -199,10 +205,11 @@ export function QuotaPage() {
     [getQuota, sortNow]
   );
   // Sort before pagination so reset order applies to the whole list.
-  const sortedEntries = useMemo(
-    () => sortQuotaEntries(filteredEntries, sortMode, resolveNextRecovery),
-    [filteredEntries, sortMode, resolveNextRecovery]
-  );
+  const sortedEntries = useMemo(() => {
+    const sorted = sortQuotaEntries(filteredEntries, sortMode, resolveNextRecovery);
+    return grouped ? groupEntriesByProvider(sorted) : sorted;
+  }, [filteredEntries, grouped, sortMode, resolveNextRecovery]);
+  const groupCounts = useMemo(() => buildTabCounts(filteredEntries), [filteredEntries]);
 
   const { pageItems, currentPage, totalPages } = useMemo(
     () => paginate(sortedEntries, page, QUOTA_PAGE_SIZE),
@@ -386,15 +393,14 @@ export function QuotaPage() {
             resolvedTheme={resolvedTheme}
             onChange={handleTabChange}
           />
-          <Select
+          <ViewSwitch
+            label={t('quota_management.view_label')}
             value={view}
             options={[
               { value: 'ledger', label: t('quota_management.view_ledger') },
               { value: 'cards', label: t('quota_management.view_cards') },
             ]}
-            ariaLabel={t('quota_management.view_label')}
-            size="sm"
-            onChange={(next) => setView(next === 'cards' ? 'cards' : 'ledger')}
+            onChange={setView}
           />
         </div>
 
@@ -435,6 +441,17 @@ export function QuotaPage() {
                 size="sm"
               />
             </div>
+            {view === 'ledger' && tab === 'all' && (
+              <ViewSwitch
+                label={t('quota_management.group_label')}
+                value={grouping}
+                options={QUOTA_GROUPINGS.map((value) => ({
+                  value,
+                  label: t(`quota_management.group_${value}`),
+                }))}
+                onChange={setGrouping}
+              />
+            )}
             {view === 'cards' && <CardLayoutSwitch value={layout} onChange={handleLayoutChange} />}
           </div>
         </div>
@@ -493,9 +510,9 @@ export function QuotaPage() {
           <div className={styles.ledger}>
             {pageItems.map((entry, index) => (
               <div key={cardKey(entry)}>
-                {(index === 0 || pageItems[index - 1].type !== entry.type) && (
+                {grouped && (index === 0 || pageItems[index - 1].type !== entry.type) && (
                   <h2 className={styles.providerHeading}>
-                    {getTypeLabel(t, entry.type)} <span>{tabCounts[entry.type]}</span>
+                    {getTypeLabel(t, entry.type)} <span>{groupCounts[entry.type]}</span>
                   </h2>
                 )}
                 <QuotaCard

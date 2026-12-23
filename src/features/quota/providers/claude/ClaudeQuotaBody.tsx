@@ -18,6 +18,7 @@ export function ClaudeQuotaBody({
   classes,
   planItems,
   afterPlan,
+  limitsOnly = false,
 }: QuotaBodyProps<ClaudeQuotaState>) {
   const { t, i18n } = useTranslation();
   const now = useNow();
@@ -26,7 +27,9 @@ export function ClaudeQuotaBody({
     [quota, now]
   );
   const windows = quota.windows ?? [];
-  const extraUsage = quota.extraUsage ?? null;
+  // An unused extra-usage budget says nothing about the limits.
+  const extraUsage =
+    limitsOnly && quota.extraUsage?.isEnabled !== true ? null : (quota.extraUsage ?? null);
   const planType = quota.planType ?? null;
   const language = i18n.resolvedLanguage;
   const formatMoney = (value: number | null, currency = 'USD', divisor = 1): string => {
@@ -68,7 +71,7 @@ export function ClaudeQuotaBody({
           })}
         </div>
       )}
-      {(planType || planItems) && (
+      {!limitsOnly && (planType || planItems) && (
         <div className={classes.codexPlan}>
           {planType && (
             <span className={classes.codexPlanItem} data-quota-plan="">
@@ -190,6 +193,11 @@ export function ClaudeQuotaBody({
                   <span className={classes.quotaPercent}>{percentLabel}</span>
                   {resetDisplay && (
                     <QuotaResetLabel display={resetDisplay} classes={classes} soon={soon} />
+                  )}
+                  {limitsOnly && !resetDisplay && (
+                    <span className={classes.quotaResetRelative}>
+                      {t('quota_management.no_reset')}
+                    </span>
                   )}
                 </div>
               </div>

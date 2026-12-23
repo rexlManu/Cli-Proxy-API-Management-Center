@@ -1726,7 +1726,7 @@
     "weekday_thu": "목",
     "weekday_fri": "금",
     "weekday_sat": "토",
-    "view_ledger": "원장",
+    "view_ledger": "목록",
     "view_cards": "카드",
     "view_label": "할당량 보기",
     "show_emails": "이메일 표시",
@@ -1754,7 +1754,13 @@
     "history_loading": "할당량 기록을 불러오는 중…",
     "history_empty": "할당량 기록은 배포 후 수집됩니다. 측정값은 5분마다 갱신됩니다.",
     "history_error": "할당량 기록을 불러오지 못했습니다. 다음 새로 고침 때 다시 시도합니다.",
-    "forecast_runs_out": "소진 예상"
+    "forecast_runs_out": "소진 예상",
+    "group_label": "계정 그룹",
+    "group_provider": "제공업체별",
+    "group_all": "모두 함께",
+    "no_reset": "예정된 재설정 없음",
+    "expires": "{{time}} 만료",
+    "renews": "{{time}} 갱신"
   },
   "routing": {
     "title": "라우팅",

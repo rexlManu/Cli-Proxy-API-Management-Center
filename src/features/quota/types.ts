@@ -102,6 +102,8 @@ export function bindQuotaClasses(module: Record<string, string>, source: string)
 }
 
 export interface QuotaBodyProps<TState> {
+  /** List rows: only the limits. The row itself shows the plan, and cards keep the extras. */
+  limitsOnly?: boolean;
   quota: TState;
   classes: QuotaClassMap;
   /** Host-owned chips appended to the provider's plan row (`codexPlanItem` spans). */

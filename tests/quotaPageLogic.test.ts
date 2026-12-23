@@ -9,6 +9,7 @@ import {
   isQuotaRefreshDisabled,
   paginate,
   resolveQuotaProviderType,
+  groupEntriesByProvider,
   sortQuotaEntries,
   type QuotaFileEntry,
 } from '@/features/quota/logic';
@@ -187,6 +188,20 @@ describe('paginate', () => {
       totalPages: 1,
     });
   });
+});
+
+test('grouping keeps the sorted order within each provider', () => {
+  const entry = (type: QuotaFileEntry['type'], name: string): QuotaFileEntry => ({
+    type,
+    file: { name },
+  });
+  const grouped = groupEntriesByProvider([
+    entry('codex', 'c2'),
+    entry('claude', 'a2'),
+    entry('codex', 'c1'),
+    entry('claude', 'a1'),
+  ]);
+  expect(grouped.map(({ file }) => file.name)).toEqual(['a2', 'a1', 'c2', 'c1']);
 });
 
 describe('sortQuotaEntries', () => {

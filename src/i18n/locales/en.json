@@ -1726,7 +1726,7 @@
     "weekday_thu": "Thu",
     "weekday_fri": "Fri",
     "weekday_sat": "Sat",
-    "view_ledger": "Ledger",
+    "view_ledger": "List",
     "view_cards": "Cards",
     "view_label": "Quota view",
     "show_emails": "Show emails",
@@ -1754,7 +1754,13 @@
     "history_loading": "Loading quota history…",
     "history_empty": "Quota history starts collecting after deployment. Readings update every 5 minutes.",
     "history_error": "Could not load quota history. The next refresh will try again.",
-    "forecast_runs_out": "Runs out"
+    "forecast_runs_out": "Runs out",
+    "group_label": "Group accounts",
+    "group_provider": "By provider",
+    "group_all": "All together",
+    "no_reset": "No reset pending",
+    "expires": "Expires {{time}}",
+    "renews": "renews {{time}}"
   },
   "routing": {
     "title": "Routing",

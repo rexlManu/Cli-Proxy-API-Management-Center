@@ -345,13 +345,25 @@
   }
 }
 
-// Ledger rows keep quota values in aligned columns without card borders.
+// Second line under the account name in list rows.
+.rowPlan {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: $font-family;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+// List rows keep quota values in aligned columns without card borders.
 .ledgerRow {
   display: grid;
-  grid-template-columns: minmax(190px, 1.1fr) minmax(0, 2.7fr) minmax(110px, auto);
+  grid-template-columns: minmax(200px, 1fr) minmax(0, 2.9fr) 116px;
   align-items: center;
-  gap: 24px;
-  padding: 20px 0;
+  gap: 28px;
+  padding: 16px 0;
   border: 0;
   border-bottom: 1px solid var(--border-color);
   border-radius: 0;
@@ -371,7 +383,8 @@
   .body {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px 24px;
+    align-items: start;
+    gap: 14px 28px;
     padding: 0;
     min-width: 0;
   }

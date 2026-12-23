@@ -22,6 +22,11 @@ export const QUOTA_PAGE_SIZE = 20;
 /** 卡片排序：默认 = provider 分组序；soonest = 最快恢复优先。 */
 export const QUOTA_SORT_MODES = ['default', 'soonest'] as const;
 
+/** List view: one section per provider, or every account in a single list. */
+export const QUOTA_GROUPINGS = ['provider', 'all'] as const;
+
+export type QuotaGrouping = (typeof QUOTA_GROUPINGS)[number];
+
 export type QuotaSortMode = (typeof QUOTA_SORT_MODES)[number];
 
 /** Card layout (Even rows / Stacked / Compact), kept in localStorage across sessions. */

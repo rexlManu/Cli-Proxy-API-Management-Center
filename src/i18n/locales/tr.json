@@ -1726,7 +1726,7 @@
     "weekday_thu": "Per",
     "weekday_fri": "Cum",
     "weekday_sat": "Cmt",
-    "view_ledger": "Defter",
+    "view_ledger": "Liste",
     "view_cards": "Kartlar",
     "view_label": "Kota görünümü",
     "show_emails": "E-postaları göster",
@@ -1754,7 +1754,13 @@
     "history_loading": "Kota geçmişi yükleniyor…",
     "history_empty": "Kota geçmişi dağıtımdan sonra toplanmaya başlar. Ölçümler 5 dakikada bir güncellenir.",
     "history_error": "Kota geçmişi yüklenemedi. Sonraki yenilemede yeniden denenecek.",
-    "forecast_runs_out": "Tükenme"
+    "forecast_runs_out": "Tükenme",
+    "group_label": "Hesapları grupla",
+    "group_provider": "Sağlayıcıya göre",
+    "group_all": "Hepsi birlikte",
+    "no_reset": "Bekleyen sıfırlama yok",
+    "expires": "Bitiş: {{time}}",
+    "renews": "yenileme: {{time}}"
   },
   "routing": {
     "title": "Yönlendirme",
