@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { IconPlug } from '@/components/ui/icons';
-import { ActionMenu } from '@/features/logs/components/ActionMenu';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import type { PluginListEntry } from '@/types';
 import { getPluginTitle } from '../pluginResources';
 import { formatPluginVersion } from '../pluginStoreEntries';

@@ -45,6 +45,7 @@
   --warning-color: #b45309;
   --error-color: #c43a2c;
   --danger-color: var(--error-color);
+  --danger-solid: #b83426;
   --info-color: var(--primary-color);
 
   --warning-bg: rgba(180, 83, 9, 0.1);
@@ -180,6 +181,8 @@
 
 // 深色主题：墨色底 + 深普鲁士蓝
 [data-theme='dark'] {
+  color-scheme: dark;
+
   --bg-secondary: #141412;
   --bg-primary: #1e1e1b;
   --bg-tertiary: #292925;

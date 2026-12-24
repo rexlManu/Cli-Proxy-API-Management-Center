@@ -748,7 +748,7 @@ export function MainLayout() {
     const from = normalize(fromPathname);
     const to = normalize(toPathname);
     const isAuthFiles = (pathname: string) =>
-      pathname === '/auth-files' || pathname.startsWith('/auth-files/');
+      pathname === '/auth-files' || pathname === '/oauth' || pathname.startsWith('/auth-files/');
     if (isAuthFiles(from) && isAuthFiles(to)) return 'ios';
     return 'vertical';
   }, []);
@@ -931,7 +931,11 @@ export function MainLayout() {
       <NavLink
         key={item.path}
         to={item.path}
-        className={({ isActive }) => `${className} ${isActive ? 'active' : ''}`}
+        className={({ isActive }) => {
+          // Signing in is a step of adding an account.
+          const isSignIn = item.path === '/auth-files' && location.pathname === '/oauth';
+          return `${className} ${isActive || isSignIn ? 'active' : ''}`;
+        }}
         onClick={() => {
           focusedRailItemRef.current = null;
           setSidebarOpen(false);

@@ -6,7 +6,9 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  overflow: hidden;
+  // clip, not hidden: a page may keep a list in view with position: sticky.
+  overflow: clip;
+  overflow-clip-margin: 4px;
 
   &__layer {
     display: flex;

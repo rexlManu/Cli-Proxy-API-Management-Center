@@ -120,7 +120,7 @@ $quota-font-size: 13px;
 
 .quotaBarFill {
   height: 100%;
-  transition: width 260ms var(--ease-out-strong);
+  transition: transform 260ms var(--ease-out-strong);
 }
 
 .quotaBarFillHigh {

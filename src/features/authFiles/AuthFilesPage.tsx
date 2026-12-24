@@ -17,7 +17,7 @@ import {
   type ResolvedTheme,
 } from '@/features/authFiles/constants';
 import { apiClient } from '@/services/api/client';
-import { ActionMenu } from '@/features/authFiles/components/ActionMenu';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { AuthFileDetailsSheet } from '@/features/authFiles/components/AuthFileDetailsSheet';
 import { AuthFileModelsModal } from '@/features/authFiles/components/AuthFileModelsModal';
 import { AuthFileOverview } from '@/features/authFiles/components/AuthFileOverview';
@@ -335,19 +335,16 @@ export function AuthFilesPage() {
             }
             items={[
               {
-                key: 'upload',
                 label: t('auth_files.upload_button'),
                 onSelect: data.handleUploadClick,
                 disabled: disableControls || data.uploading,
               },
               {
-                key: 'reload',
                 label: t('auth_files.reload_button'),
                 onSelect: () => void reload(),
                 disabled: loading || reloading,
               },
               {
-                key: 'refresh',
                 label: t('auth_files.refresh_all_button'),
                 onSelect: data.handleRefreshAllCredentials,
                 disabled:
@@ -357,13 +354,11 @@ export function AuthFilesPage() {
                   Object.keys(data.manualRefreshing).length > 0,
               },
               {
-                key: 'sync',
                 label: t('auth_files.sync_catalog_button'),
                 onSelect: () => void syncModelCatalog(),
                 disabled: connectionStatus !== 'connected' || syncingModelCatalog,
               },
               {
-                key: 'delete',
                 label: t(
                   filtering
                     ? 'auth_files.delete_filtered_result_button'

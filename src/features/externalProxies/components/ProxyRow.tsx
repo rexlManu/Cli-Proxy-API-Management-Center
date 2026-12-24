@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import rows from '@/components/providers/RowList.module.scss';
-import { RowMenu } from '@/components/providers/RowMenu';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { getTypeLabel } from '@/features/authFiles/constants';
 import { externalProxiesApi } from '@/services/api';
@@ -105,7 +105,7 @@ export function ProxyRow({
             ariaLabel={t('row_list.enable', { name: proxy.name })}
             onChange={onToggle}
           />
-          <RowMenu
+          <ActionMenu
             label={t('row_list.actions', { name: proxy.name })}
             items={[
               { label: t('common.edit'), onSelect: onEdit },

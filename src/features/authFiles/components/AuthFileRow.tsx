@@ -36,7 +36,7 @@ import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { formatRelativeInstant } from '@/utils/quota/relativeTime';
 import { readAccountQuota, type AccountQuota } from '../accountQuota';
 import { needsRecoverySignIn, recoverySignInLabel } from '../recoveryValue';
-import { ActionMenu, type ActionMenuItem } from './ActionMenu';
+import { ActionMenu, type ActionMenuItem } from '@/components/ui/ActionMenu';
 import styles from './AuthFileRow.module.scss';
 
 export type AuthFileRowProps = {
@@ -79,7 +79,6 @@ export function AuthFileRow(props: AuthFileRowProps) {
   const items: ActionMenuItem[] = [];
   if (!runtimeOnly) {
     items.push({
-      key: 'details',
       label: t('auth_files.details_button'),
       onSelect: () => props.onOpen(file),
       disabled: locked,
@@ -87,7 +86,6 @@ export function AuthFileRow(props: AuthFileRowProps) {
   }
   if (!runtimeOnly || provider === 'aistudio') {
     items.push({
-      key: 'models',
       label: t('auth_files.models_button'),
       onSelect: () => props.onShowModels(file),
       disabled: disableControls,
@@ -96,7 +94,6 @@ export function AuthFileRow(props: AuthFileRowProps) {
   if (!runtimeOnly) {
     if (supportsAuthFileManualRefresh(provider)) {
       items.push({
-        key: 'refresh',
         label: t('auth_files.manual_refresh_button'),
         onSelect: () => props.onManualRefresh(file),
         disabled: locked || file.disabled,
@@ -104,7 +101,6 @@ export function AuthFileRow(props: AuthFileRowProps) {
     }
     if (supportsSiwcBinding(file)) {
       items.push({
-        key: 'siwc',
         label: t('siwc.bind'),
         onSelect: () => props.onBindSiwc(file),
         disabled: disableControls,
@@ -112,18 +108,15 @@ export function AuthFileRow(props: AuthFileRowProps) {
     }
     items.push(
       {
-        key: 'download',
         label: t('auth_files.download_button'),
         onSelect: () => props.onDownload(file.name),
         disabled: disableControls,
       },
       {
-        key: 'select',
         label: t(selected ? 'auth_files.batch_deselect' : 'auth_files.select_button'),
         onSelect: () => props.onToggleSelect(file.name),
       },
       {
-        key: 'delete',
         label: t('auth_files.delete_button'),
         onSelect: () => props.onDelete(file.name),
         disabled: locked,

@@ -27,7 +27,7 @@ import { copyToClipboard } from '@/utils/clipboard';
 import { getErrorMessage } from '@/utils/helpers';
 import { downloadBlob } from '@/utils/download';
 import { MANAGEMENT_API_PREFIX } from '@/utils/constants';
-import { ActionMenu } from './components/ActionMenu';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { ErrorLogList } from './components/ErrorLogList';
 import { LogFiltersDialog } from './components/LogFiltersDialog';
 import { LogRow } from './components/LogRow';

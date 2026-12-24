@@ -5,7 +5,7 @@ import { animate } from 'motion/mini';
 import { Button } from '@/components/ui/Button';
 import { prefersReducedMotion } from '@/hooks/motion';
 import { useActionBarHeightVar } from '@/hooks/useActionBarHeightVar';
-import { ActionMenu } from './ActionMenu';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import styles from './BatchActionBar.module.scss';
 
 const easeOut = (progress: number) => 1 - (1 - progress) ** 4;
@@ -166,7 +166,6 @@ export function BatchActionBar(props: BatchActionBarProps) {
             label={t('auth_files.more_actions')}
             items={[
               {
-                key: 'filtered',
                 label: t('auth_files.batch_select_all'),
                 onSelect: onSelectFiltered,
                 disabled: selectableFilteredCount === 0,
@@ -174,7 +173,6 @@ export function BatchActionBar(props: BatchActionBarProps) {
               ...(selectablePageCount < selectableFilteredCount
                 ? [
                     {
-                      key: 'page',
                       label: t('auth_files.batch_select_page'),
                       onSelect: onSelectPage,
                       disabled: selectablePageCount === 0,
@@ -182,19 +180,16 @@ export function BatchActionBar(props: BatchActionBarProps) {
                   ]
                 : []),
               {
-                key: 'invert',
                 label: t('auth_files.batch_invert_page'),
                 onSelect: onInvertPage,
                 disabled: selectablePageCount === 0,
               },
               {
-                key: 'download',
                 label: t('auth_files.batch_download'),
                 onSelect: onDownload,
                 disabled: disableControls || selectionCount === 0,
               },
               {
-                key: 'delete',
                 label: t('common.delete'),
                 onSelect: onDelete,
                 disabled: disableControls || selectionCount === 0,

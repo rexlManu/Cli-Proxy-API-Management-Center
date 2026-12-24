@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import rows from '@/components/providers/RowList.module.scss';
-import { RowMenu } from '@/components/providers/RowMenu';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { IconChevronDown } from '@/components/ui/icons';
 import { formatCompactNumber, maskApiKey } from '@/utils/format';
 import { formatRelativeInstant } from '@/utils/quota/relativeTime';
@@ -158,7 +158,7 @@ export function KeyRow({
           >
             <IconChevronDown size={18} aria-hidden="true" />
           </button>
-          <RowMenu
+          <ActionMenu
             label={t('row_list.actions', { name })}
             items={[
               { label: t('common.edit'), onSelect: onEdit, disabled },

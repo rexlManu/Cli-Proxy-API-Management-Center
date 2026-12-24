@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useId,
   useLayoutEffect,
@@ -8,7 +9,8 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { IconCheck, IconEllipsis } from '@/components/ui/icons';
+import { IconCheck, IconEllipsis } from './icons';
+import { LoadingSpinner } from './LoadingSpinner';
 import styles from './ActionMenu.module.scss';
 
 export type ActionMenuItem =
@@ -17,6 +19,8 @@ export type ActionMenuItem =
       onSelect: () => void;
       disabled?: boolean;
       danger?: boolean;
+      /** Draws a line above, to set a destructive action apart. */
+      separated?: boolean;
       /** Present on an option that is switched on or off instead of run. */
       checked?: boolean;
     }
@@ -29,6 +33,8 @@ export interface ActionMenuProps {
   label: string;
   items: readonly ActionMenuItem[];
   disabled?: boolean;
+  /** Shows a spinner while something started from the menu still runs. */
+  busy?: boolean;
   className?: string;
 }
 
@@ -41,7 +47,13 @@ const Z_INDEX = 2010;
  * "More" button with a menu for the rare and destructive actions of a page or row. The menu is
  * portalled, so scrolling and clipped containers cannot cut it off.
  */
-export function ActionMenu({ label, items, disabled = false, className }: ActionMenuProps) {
+export function ActionMenu({
+  label,
+  items,
+  disabled = false,
+  busy = false,
+  className,
+}: ActionMenuProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<CSSProperties | null>(null);
@@ -174,9 +186,8 @@ export function ActionMenu({ label, items, disabled = false, className }: Action
           );
         }
         const isOption = item.checked !== undefined;
-        return (
+        const button = (
           <button
-            key={index}
             type="button"
             role={isOption ? 'menuitemcheckbox' : 'menuitem'}
             aria-checked={isOption ? item.checked : undefined}
@@ -197,6 +208,12 @@ export function ActionMenu({ label, items, disabled = false, className }: Action
             ) : null}
           </button>
         );
+        return (
+          <Fragment key={index}>
+            {item.separated ? <div role="separator" className={styles.separator} /> : null}
+            {button}
+          </Fragment>
+        );
       })}
     </div>
   ) : null;
@@ -212,10 +229,11 @@ export function ActionMenu({ label, items, disabled = false, className }: Action
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-controls={isOpen ? `${id}-menu` : undefined}
+        aria-busy={busy || undefined}
         disabled={disabled}
         onClick={() => (isOpen ? close(false) : setOpen(true))}
       >
-        <IconEllipsis size={18} />
+        {busy ? <LoadingSpinner size={16} /> : <IconEllipsis size={18} />}
       </button>
       {menu && (typeof document === 'undefined' ? menu : createPortal(menu, document.body))}
     </>

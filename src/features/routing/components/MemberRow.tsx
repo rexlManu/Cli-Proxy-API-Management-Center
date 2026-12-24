@@ -5,7 +5,7 @@ import { IconGripVertical, IconLock } from '@/components/ui/icons';
 import { PROVIDER_LOGOS } from '@/features/providers/brandLogos';
 import type { ProviderBrand } from '@/features/providers/types';
 import { getAuthFileIcon, getTypeLabel } from '@/features/authFiles/constants';
-import { ActionMenu, type ActionMenuItem } from '@/features/logs/components/ActionMenu';
+import { ActionMenu, type ActionMenuItem } from '@/components/ui/ActionMenu';
 import type { ResolvedTheme } from '@/types';
 import type { RouteMember, RoutingMember, RoutingStrategy } from '@/types/routing';
 import { formatRoutingDuration } from '../format';

@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import rows from '@/components/providers/RowList.module.scss';
-import { RowMenu } from '@/components/providers/RowMenu';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import type { ProviderEntry } from '../resourceView';
 import { BrandLogo } from './BrandLogo';
@@ -97,7 +97,7 @@ export function ProviderRow({
           onChange={onToggle}
           ariaLabel={t('row_list.enable', { name: entry.title })}
         />
-        <RowMenu
+        <ActionMenu
           label={t('row_list.actions', { name: entry.title })}
           items={[
             {

@@ -57,12 +57,12 @@
   }
 
   &.btn-danger {
-    background-color: var(--danger-color);
-    border-color: var(--danger-color);
+    background-color: var(--danger-solid);
+    border-color: var(--danger-solid);
     color: #fff;
 
     &:hover {
-      background-color: color-mix(in srgb, var(--danger-color) 88%, #000);
+      background-color: color-mix(in srgb, var(--danger-solid) 88%, #000);
     }
   }
 
@@ -83,6 +83,10 @@
   &:disabled {
     opacity: 0.6;
     cursor: not-allowed;
+  }
+
+  @media (max-width: $breakpoint-mobile) {
+    min-height: 40px;
   }
 }
 
@@ -401,6 +405,11 @@ textarea {
 }
 
 @media (max-width: $breakpoint-mobile) {
+  .modal-close-floating {
+    width: 40px;
+    height: 40px;
+  }
+
   .modal-overlay {
     padding: $spacing-md;
   }

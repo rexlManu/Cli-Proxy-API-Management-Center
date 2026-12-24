@@ -1,4 +1,4 @@
-@use '../../../styles/mixins' as *;
+@use '../../styles/mixins' as *;
 
 .trigger {
   display: inline-grid;
@@ -19,6 +19,10 @@
   &[aria-expanded='true'] {
     background: var(--field-bg);
     color: var(--text-primary);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(1px);
   }
 
   &:disabled {

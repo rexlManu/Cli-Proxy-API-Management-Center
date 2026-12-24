@@ -9,9 +9,6 @@ export const KIMI_OPENAI_BASE_URL = `${KIMI_LEGACY_OPENAI_BASE_URL}/v1`;
 export const KIMI_DOMESTIC_OPENAI_BASE_URL = `${KIMI_DOMESTIC_BASE_URL}/v1`;
 export const KIMI_ANTHROPIC_BASE_URL = `${KIMI_LEGACY_OPENAI_BASE_URL}/anthropic`;
 export const KIMI_DOMESTIC_ANTHROPIC_BASE_URL = `${KIMI_DOMESTIC_BASE_URL}/anthropic`;
-// Plain sign-up pages for the OAuth screens. They carry no referral code.
-export const KIMI_CHINESE_AFFILIATE_URL = 'https://platform.kimi.com/';
-export const KIMI_INTERNATIONAL_AFFILIATE_URL = 'https://platform.kimi.ai/';
 
 /** Every protocol Kimi speaks, in form order. The first one is the default. */
 export const KIMI_PROTOCOLS: readonly KimiProtocol[] = ['openai', 'claude', 'codex'];
