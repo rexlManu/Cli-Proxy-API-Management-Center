@@ -220,6 +220,7 @@ export function PluginsPage() {
           onToggle={installed.togglePlugin}
           onConfigure={installed.openConfigSheet}
           onDelete={installed.deletePlugin}
+          onRetry={() => void installed.load()}
           onClearSearch={() => setFilter('')}
           onBrowseStore={() => setView('store')}
         />

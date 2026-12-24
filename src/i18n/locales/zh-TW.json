@@ -64,7 +64,8 @@
     "model_alias_placeholder": "模型別名（選填）",
     "invalid_provider_index": "找不到這個供應商，請重新整理頁面。",
     "unsaved_changes_title": "未儲存的變更",
-    "unsaved_changes_message": "你有未儲存的變更，離開後將遺失這些變更。確定要離開嗎？"
+    "unsaved_changes_message": "你有未儲存的變更，離開後將遺失這些變更。確定要離開嗎？",
+    "try_again": "重試"
   },
   "title": {
     "abbr": "CLI Proxy"
@@ -154,10 +155,9 @@
     "quota_resets": "{{time}} 重設",
     "quota_no_reading": "過去一小時沒有讀數",
     "load_failed": "無法載入帳號：{{message}}",
-    "retry": "重試",
     "empty_title": "尚未連接帳號",
     "empty_desc": "代理至少需要一個帳號或供應商金鑰才能處理請求。",
-    "empty_action": "連接帳號"
+    "empty_action": "新增帳號"
   },
   "basic_settings": {
     "proxy_url_label": "代理 URL:",
@@ -645,7 +645,6 @@
     "catalog_loading": "正在載入模型…",
     "catalog_unavailable": "無法取得模型清單，規則仍然生效。",
     "catalog_error": "模型載入失敗。",
-    "catalog_retry": "重試",
     "catalog_empty": "暫無可列出的模型。",
     "footer_count": "{{excluded}} / {{total}} 已排除",
     "select_all": "全部排除",
@@ -929,7 +928,7 @@
     "clear_application_confirm": "清空伺服器上的應用程式記錄？請求封包檔案不會被刪除，此操作無法復原。",
     "clear_search": "清除搜尋",
     "filter_load_more": "展開更多符合的記錄",
-    "title": "記錄檢視",
+    "title": "記錄",
     "refresh_button": "重新整理記錄",
     "clear_button": "清空記錄",
     "fullscreen_button": "全螢幕顯示",
@@ -1612,7 +1611,6 @@
     "renews": "{{time}}續訂",
     "meta_checking": "正在查詢額度…",
     "meta_failed": "{{total}} 個帳戶中有 {{failed}} 個查詢失敗",
-    "try_again": "重試",
     "account_actions": "{{name}} 的操作",
     "forecast_title": "預測",
     "empty_action": "新增帳戶",
@@ -1624,7 +1622,6 @@
     "refresh_discards": "重新整理會捨棄未儲存的路由調整。",
     "loading": "正在讀取路由…",
     "load_failed": "讀取路由失敗：{{message}}",
-    "retry": "重試",
     "empty_title": "尚無可調度的上游",
     "empty_desc": "新增帳號或 API 金鑰後，會顯示在這裡。",
     "model_placeholder": "全部模型",
@@ -1778,7 +1775,6 @@
     "source_name": "來源：{{source}}",
     "cli_proxy_api_source": "CLIProxyAPI 來源",
     "refresh": "重新整理",
-    "retry": "重試",
     "load_failed": "插件商店載入失敗",
     "unsupported_backend": "目前後端未提供插件商店 API。請使用包含插件商店介面的新後端建置，並重新啟動服務。",
     "registry_failed": "插件註冊表請求失敗",
@@ -1880,8 +1876,7 @@
     "link_docs": "使用教學",
     "clear_login_button": "清理登入資訊",
     "clear_login_confirm": "確認清理本地登入資訊並登出？",
-    "models_catalog_sources_link": "目錄來源",
-    "models_retry": "重試"
+    "models_catalog_sources_link": "目錄來源"
   },
   "notification": {
     "trusted_proxies_restart_required": "可信任代理設定已儲存，重新啟動後端後生效。",

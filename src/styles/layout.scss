@@ -764,12 +764,19 @@
     width: var(--sidebar-panel-width);
     height: auto;
     transform: translateX(calc(-100% - 24px));
+    // Hidden once it has left, so its links cannot be focused off-screen.
+    visibility: hidden;
+    transition:
+      transform $transition-normal,
+      visibility 0s 220ms;
     background: var(--bg-primary);
     border: 0;
     border-radius: 0;
     box-shadow: none;
 
     &.open {
+      visibility: visible;
+      transition: transform $transition-normal;
       transform: translateX(0);
     }
 

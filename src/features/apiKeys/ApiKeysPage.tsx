@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { useRowTravel } from '@/components/providers/hooks/useRowTravel';
 import rows from '@/components/providers/RowList.module.scss';
 import { Button } from '@/components/ui/Button';
+import { LoadError } from '@/components/ui/LoadError';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { getTypeLabel } from '@/features/authFiles/constants';
@@ -176,12 +177,10 @@ function ScopedApiKeysPage({ apiBase }: { apiBase: string }) {
       </header>
 
       {error && (
-        <div className={rows.error} role="alert">
-          <span>{t('client_keys.load_failed', { message: error })}</span>
-          <Button variant="secondary" size="sm" onClick={() => void reload()}>
-            {t('common.refresh')}
-          </Button>
-        </div>
+        <LoadError
+          message={t('client_keys.load_failed', { message: error })}
+          onRetry={() => void reload()}
+        />
       )}
 
       {!data && !error && connected && <Skeleton height={236} />}

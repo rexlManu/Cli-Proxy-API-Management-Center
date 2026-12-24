@@ -71,7 +71,8 @@ export function QuotaGlance({ files, accountName, resolvedTheme }: QuotaGlancePr
 
   const dayTime = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
     weekday: 'short',
-    hour: 'numeric',
+    hour: '2-digit',
+    hourCycle: 'h23',
     minute: '2-digit',
   });
 

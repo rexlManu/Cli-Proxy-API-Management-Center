@@ -64,7 +64,8 @@
     "model_alias_placeholder": "Model Takma Adı (İsteğe Bağlı)",
     "invalid_provider_index": "Geçersiz Sağlayıcı Dizini.",
     "unsaved_changes_title": "Kaydedilmemiş Değişiklikler",
-    "unsaved_changes_message": "Kaydedilmemiş Değişiklikler Var. Şimdi Ayrılırsan Bunlar Silinir. Ayrılmak İstiyor Musun?"
+    "unsaved_changes_message": "Kaydedilmemiş Değişiklikler Var. Şimdi Ayrılırsan Bunlar Silinir. Ayrılmak İstiyor Musun?",
+    "try_again": "Yeniden dene"
   },
   "title": {
     "abbr": "CLI Proxy"
@@ -154,10 +155,9 @@
     "quota_resets": "sıfırlanma: {{time}}",
     "quota_no_reading": "Son bir saatte okuma yok",
     "load_failed": "Hesaplar yüklenemedi: {{message}}",
-    "retry": "Yeniden dene",
     "empty_title": "Henüz bağlı hesap yok",
     "empty_desc": "Vekil sunucunun isteklere yanıt verebilmesi için en az bir hesap veya sağlayıcı anahtarı gerekir.",
-    "empty_action": "Hesap bağla"
+    "empty_action": "Hesap Ekle"
   },
   "basic_settings": {
     "proxy_url_label": "Proxy URL:",
@@ -647,7 +647,6 @@
     "catalog_loading": "Modeller Yükleniyor…",
     "catalog_unavailable": "Model Listesi Kullanılamaz. Kurallar Yine de Uygulanır.",
     "catalog_error": "Modeller Yüklenemedi.",
-    "catalog_retry": "Yeniden Dene",
     "catalog_empty": "Listelenecek Model Yok.",
     "footer_count": "{{excluded}} / {{total}} Hariç",
     "select_all": "Tümünü Hariç Tut",
@@ -1618,7 +1617,6 @@
     "renews": "yenileme: {{time}}",
     "meta_checking": "Kotalar denetleniyor…",
     "meta_failed": "{{total}} hesaptan {{failed}} tanesi denetlenemedi",
-    "try_again": "Yeniden dene",
     "account_actions": "{{name}} için işlemler",
     "forecast_title": "Tahmin",
     "empty_action": "Hesap ekle",
@@ -1630,7 +1628,6 @@
     "refresh_discards": "Yenilemek kaydedilmemiş düzeni siler.",
     "loading": "Yönlendirme yükleniyor…",
     "load_failed": "Yönlendirme yüklenemedi: {{message}}",
-    "retry": "Yeniden dene",
     "empty_title": "Henüz yönlendirilecek bir şey yok",
     "empty_desc": "Bir hesap veya API anahtarı ekleyin, burada görünür.",
     "model_placeholder": "Tüm modeller",
@@ -1712,7 +1709,7 @@
     "strategy_earliest_reset_desc": "Haftalık kotası en erken sıfırlanan hesap. Eşleşen arka uç çatalı gerekir.",
     "order_hint": "Tüm istekleri ilk katman karşılar. Yedek, yalnızca üstündekilerin hiçbiri kullanılamadığında devreye girer.",
     "model_label": "Bir modelin rotasını önizle",
-    "empty_action": "Hesap ekle"
+    "empty_action": "Hesap Ekle"
   },
   "plugin_management": {
     "title": "Eklentiler",
@@ -1784,7 +1781,6 @@
     "source_name": "Kaynak: {{source}}",
     "cli_proxy_api_source": "CLIProxyAPI Kaynağı",
     "refresh": "Yenile",
-    "retry": "Yeniden Dene",
     "load_failed": "Eklenti Mağazası Yüklenemedi",
     "unsupported_backend": "Geçerli Arka Uç Eklenti Mağazası API Değerini Açmıyor. Eklenti Mağazası Uç Noktalarını İçeren Daha Yeni Bir Arka Uç Derlemesi Kullan, Sonra Hizmeti Yeniden Başlat.",
     "registry_failed": "Eklenti Kaydına Ulaşılamadı",
@@ -1886,8 +1882,7 @@
     "link_docs": "Belgeler",
     "clear_login_button": "Giriş Verisini Temizle",
     "clear_login_confirm": "Yerel Giriş Verisi Temizlensin ve Oturum Şimdi Kapatılsın Mı?",
-    "models_catalog_sources_link": "Katalog kaynakları",
-    "models_retry": "Yeniden dene"
+    "models_catalog_sources_link": "Katalog kaynakları"
   },
   "notification": {
     "trusted_proxies_restart_required": "Güvenilen Proxy Ayarları Kaydedildi. Uygulamak için Arka Ucu Yeniden Başlat.",

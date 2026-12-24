@@ -23,7 +23,7 @@ export function DashboardPage() {
   const apiBase = useAuthStore((state) => state.apiBase);
   const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
   // The choice made on the quota page.
-  const [showEmails] = useLocalStorage('quotaPage.showEmails', false);
+  const [showEmails] = useLocalStorage('quotaPage.showEmails', true);
   const accountName = useCallback(
     (file: AuthFileItem) => {
       const name = deriveAuthFileIdentity(file).primary;
@@ -73,7 +73,7 @@ export function DashboardPage() {
         <section className={styles.panel} role="alert">
           <p>{t('dashboard.load_failed', { message: loadError })}</p>
           <Button variant="secondary" size="sm" onClick={() => void refresh()}>
-            {t('dashboard.retry')}
+            {t('common.try_again')}
           </Button>
         </section>
       )}

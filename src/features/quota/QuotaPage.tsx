@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { authFilesApi } from '@/services/api';
 import { Button } from '@/components/ui/Button';
+import { LoadError } from '@/components/ui/LoadError';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconRefreshCw, IconSearch, IconSlidersHorizontal, IconX } from '@/components/ui/icons';
 import { StackedColumns } from '@/components/ui/StackedColumns';
@@ -76,7 +77,7 @@ export function QuotaPage() {
   const [view, setView] = useLocalStorage<'ledger' | 'cards'>('quotaPage.view', 'ledger');
   const [grouping, setGrouping] = useLocalStorage<QuotaGrouping>('quotaPage.grouping', 'provider');
   const grouped = view === 'ledger' && grouping === 'provider';
-  const [showEmails, setShowEmails] = useLocalStorage('quotaPage.showEmails', false);
+  const [showEmails, setShowEmails] = useLocalStorage('quotaPage.showEmails', true);
   const displayNameFor = useCallback(
     (name: string) => (showEmails ? name : maskQuotaEmail(name)),
     [showEmails]
@@ -524,14 +525,7 @@ export function QuotaPage() {
         </div>
       )}
 
-      {error && (
-        <div className={styles.error} role="alert">
-          <p>{error}</p>
-          <Button variant="secondary" size="sm" onClick={handleRefreshPage} disabled={refreshing}>
-            {t('quota_management.try_again')}
-          </Button>
-        </div>
-      )}
+      {error && <LoadError message={error} onRetry={handleRefreshPage} disabled={refreshing} />}
 
       {initialLoading ? (
         <div role="status" aria-label={t('common.loading')}>

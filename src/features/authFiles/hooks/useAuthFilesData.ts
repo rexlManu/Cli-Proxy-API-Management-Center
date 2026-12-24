@@ -327,7 +327,7 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
         title: t('common.delete'),
         message: t('auth_files.delete_confirm', { name }),
         variant: 'danger',
-        confirmText: t('common.confirm'),
+        confirmText: t('common.delete'),
         onConfirm: async () => {
           if (revision !== apiClient.getConnectionRevision()) return;
           setDeleting(name);
@@ -538,7 +538,7 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
         title: t('common.delete'),
         message: t('auth_files.batch_delete_confirm', { count: uniqueNames.length }),
         variant: 'danger',
-        confirmText: t('common.confirm'),
+        confirmText: t('common.delete'),
         onConfirm: async () => {
           if (revision !== apiClient.getConnectionRevision()) return;
           setDeletingAll(true);

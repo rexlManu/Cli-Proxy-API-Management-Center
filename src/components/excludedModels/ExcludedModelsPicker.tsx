@@ -238,7 +238,7 @@ export function ExcludedModelsPicker({
               </span>
               {onRetryCatalog && catalogState !== 'loading' ? (
                 <Button type="button" variant="ghost" size="sm" onClick={onRetryCatalog}>
-                  {t('excluded_models.catalog_retry')}
+                  {t('common.try_again')}
                 </Button>
               ) : null}
             </div>

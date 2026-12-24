@@ -11,6 +11,7 @@ import {
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
+import { LoadError } from '@/components/ui/LoadError';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
@@ -432,7 +433,11 @@ export function LogsPage() {
     ),
     t('logs.buffer_scope', { count: logBuffer.buffer.length, matched: filteredLines.length }),
     ...(lastUpdated
-      ? [t('logs.last_updated', { time: new Date(lastUpdated).toLocaleTimeString() })]
+      ? [
+          t('logs.last_updated', {
+            time: new Date(lastUpdated).toLocaleTimeString(undefined, { hourCycle: 'h23' }),
+          }),
+        ]
       : []),
   ].join(' · ');
 
@@ -672,17 +677,11 @@ export function LogsPage() {
             </p>
           ) : null}
           {error ? (
-            <div className={`error-box ${styles.alert}`} role="alert">
-              <span>{error}</span>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void loadLogs(false)}
-                disabled={refreshDisabled}
-              >
-                {t('common.refresh')}
-              </Button>
-            </div>
+            <LoadError
+              message={error}
+              onRetry={() => void loadLogs(false)}
+              disabled={refreshDisabled}
+            />
           ) : null}
 
           {/* Everything that appears while reading floats over the log, so its height never changes. */}

@@ -107,15 +107,6 @@
   }
 }
 
-.alert {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex: none;
-  gap: 8px 16px;
-  margin-bottom: 12px;
-}
-
 /* ---------- Log ---------- */
 
 .viewer {
@@ -183,7 +174,7 @@
 }
 
 .levelWarn {
-  color: var(--warning-color);
+  color: var(--warning-text);
 }
 
 .levelError {

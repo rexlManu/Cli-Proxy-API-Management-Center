@@ -45,6 +45,10 @@ export function LimitFields({
             const fieldInvalid = !isValidLimit(values[field]);
             return (
               <span key={field} className={styles.percentField}>
+                {/* On phones the column heads are gone, so each field names its window. */}
+                <span className={styles.fieldWindow} aria-hidden="true">
+                  {t(`client_keys.window_${field.endsWith('5h') ? '5h' : 'weekly'}`)}
+                </span>
                 <input
                   className="input"
                   inputMode="decimal"
@@ -61,7 +65,11 @@ export function LimitFields({
                   disabled={disabled}
                   onChange={(event) => onChange(field, event.target.value)}
                 />
-                {values[field] && <span aria-hidden="true">%</span>}
+                {values[field] && (
+                  <span className={styles.percentSign} aria-hidden="true">
+                    %
+                  </span>
+                )}
               </span>
             );
           })}

@@ -63,14 +63,13 @@
 
 .segmented {
   display: inline-flex;
-  gap: 2px;
-  padding: 2px;
+  padding: 3px;
   background: var(--field-bg);
 }
 
 .segment {
   @include button-reset;
-  min-height: 32px;
+  min-height: 34px;
   padding: 0 14px;
   font-size: 13px;
   font-weight: 550;
@@ -90,7 +89,7 @@
 }
 
 .segmentActive {
-  background: var(--bg-secondary);
+  background: color-mix(in srgb, var(--text-primary) 14%, transparent);
   color: var(--text-primary);
 }
 

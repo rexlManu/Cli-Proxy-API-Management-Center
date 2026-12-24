@@ -64,7 +64,8 @@
     "model_alias_placeholder": "模型别名 (可选)",
     "invalid_provider_index": "找不到这个提供商，请刷新页面。",
     "unsaved_changes_title": "未保存的更改",
-    "unsaved_changes_message": "你有未保存的更改，离开后将丢失这些更改。确定要离开吗？"
+    "unsaved_changes_message": "你有未保存的更改，离开后将丢失这些更改。确定要离开吗？",
+    "try_again": "重试"
   },
   "title": {
     "abbr": "CLI Proxy"
@@ -154,10 +155,9 @@
     "quota_resets": "{{time}} 重置",
     "quota_no_reading": "过去一小时没有读数",
     "load_failed": "无法加载账号：{{message}}",
-    "retry": "重试",
     "empty_title": "尚未连接账号",
     "empty_desc": "代理至少需要一个账号或提供商密钥才能处理请求。",
-    "empty_action": "连接账号"
+    "empty_action": "添加账号"
   },
   "basic_settings": {
     "proxy_url_label": "代理 URL:",
@@ -645,7 +645,6 @@
     "catalog_loading": "正在加载模型…",
     "catalog_unavailable": "无法获取模型列表，规则仍然生效。",
     "catalog_error": "模型加载失败。",
-    "catalog_retry": "重试",
     "catalog_empty": "暂无可列出的模型。",
     "footer_count": "{{excluded}} / {{total}} 已排除",
     "select_all": "全部排除",
@@ -929,7 +928,7 @@
     "clear_application_confirm": "清空服务器上的应用日志？请求报文文件不会被删除，此操作不可撤销。",
     "clear_search": "清除搜索",
     "filter_load_more": "展开更多匹配日志",
-    "title": "日志查看",
+    "title": "日志",
     "refresh_button": "刷新日志",
     "clear_button": "清空日志",
     "fullscreen_button": "全屏显示",
@@ -1612,7 +1611,6 @@
     "renews": "{{time}}续订",
     "meta_checking": "正在查询额度…",
     "meta_failed": "{{total}} 个账户中有 {{failed}} 个查询失败",
-    "try_again": "重试",
     "account_actions": "{{name}} 的操作",
     "forecast_title": "预测",
     "empty_action": "添加账户",
@@ -1624,7 +1622,6 @@
     "refresh_discards": "刷新会丢弃未保存的路由调整。",
     "loading": "正在读取路由…",
     "load_failed": "读取路由失败：{{message}}",
-    "retry": "重试",
     "empty_title": "还没有可调度的上游",
     "empty_desc": "添加账号或 API 密钥后，会显示在这里。",
     "model_placeholder": "全部模型",
@@ -1778,7 +1775,6 @@
     "source_name": "来源：{{source}}",
     "cli_proxy_api_source": "CLIProxyAPI 源",
     "refresh": "刷新",
-    "retry": "重试",
     "load_failed": "插件商店加载失败",
     "unsupported_backend": "当前后端未暴露插件商店 API。请使用包含插件商店接口的新后端构建，并重启服务。",
     "registry_failed": "插件注册表请求失败",
@@ -1880,8 +1876,7 @@
     "link_docs": "使用教程",
     "clear_login_button": "清理登录信息",
     "clear_login_confirm": "确认清理本地登录信息并退出登录？",
-    "models_catalog_sources_link": "目录来源",
-    "models_retry": "重试"
+    "models_catalog_sources_link": "目录来源"
   },
   "notification": {
     "trusted_proxies_restart_required": "可信代理配置已保存，重启后端后生效。",

@@ -52,6 +52,8 @@
 // Every page starts with the same title and status line.
 @mixin page-title {
   margin: 0;
+  // 40px with one line, like a header with buttons, so titles stay in place between pages.
+  padding-block: 3px;
   font-size: 28px;
   line-height: 1.2;
   font-weight: 700;

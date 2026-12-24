@@ -11,6 +11,7 @@
 .header {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 12px 16px;
 }
@@ -137,23 +138,6 @@
   &:focus-visible {
     outline: 2px solid var(--primary-color);
     outline-offset: -2px;
-  }
-}
-
-.error {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 12px 20px;
-  background: var(--bg-error-light);
-
-  p {
-    margin: 0;
-    color: var(--danger-color);
-    font-size: 14px;
-    overflow-wrap: anywhere;
   }
 }
 

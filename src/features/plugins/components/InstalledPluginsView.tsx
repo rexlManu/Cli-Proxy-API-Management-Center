@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
+import { LoadError } from '@/components/ui/LoadError';
 import { EmptyState } from '@/components/ui/EmptyState';
 import type { PluginListEntry, PluginListResponse } from '@/types';
 import type { PluginRowStatus } from '../pluginStatus';
@@ -22,6 +23,7 @@ interface InstalledPluginsViewProps {
   onToggle: (plugin: PluginListEntry, enabled: boolean) => void;
   onConfigure: (plugin: PluginListEntry) => void;
   onDelete: (plugin: PluginListEntry) => void;
+  onRetry: () => void;
   onClearSearch: () => void;
   onBrowseStore: () => void;
 }
@@ -40,6 +42,7 @@ export function InstalledPluginsView({
   onToggle,
   onConfigure,
   onDelete,
+  onRetry,
   onClearSearch,
   onBrowseStore,
 }: InstalledPluginsViewProps) {
@@ -95,11 +98,7 @@ export function InstalledPluginsView({
 
   return (
     <>
-      {error ? (
-        <div className={`error-box ${styles.errorBox}`} role="alert">
-          <span>{error}</span>
-        </div>
-      ) : null}
+      {error ? <LoadError message={error} onRetry={onRetry} disabled={loading} /> : null}
 
       {data ? (
         renderList(data)

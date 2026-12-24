@@ -466,6 +466,7 @@ textarea {
 .empty-state {
   padding: $spacing-xl 0;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: $spacing-md;
   align-items: center;
@@ -485,6 +486,10 @@ textarea {
   .empty-desc {
     color: var(--text-secondary);
     margin-top: 4px;
+  }
+
+  .empty-action .btn {
+    white-space: nowrap;
   }
 
   .empty-action .btn > span {
@@ -546,6 +551,19 @@ textarea {
   border-radius: $radius-md;
   padding: $spacing-sm $spacing-md;
   color: var(--failure-badge-text);
+}
+
+.load-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+
+  > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 }
 
 .stack {

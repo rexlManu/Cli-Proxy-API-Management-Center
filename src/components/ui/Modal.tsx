@@ -103,6 +103,14 @@ export function Modal({
     };
   }, []);
 
+  // A parent may drop the dialog at once, without the closing animation.
+  useEffect(
+    () => () => {
+      previouslyFocusedRef.current?.focus();
+    },
+    []
+  );
+
   const shouldLockScroll = open || isVisible;
 
   useEffect(() => {

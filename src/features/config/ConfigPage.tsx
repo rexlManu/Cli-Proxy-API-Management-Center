@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/Button';
+import { LoadError } from '@/components/ui/LoadError';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -117,7 +117,7 @@ export function ConfigPage() {
     () => ({
       title: t('common.unsaved_changes_title'),
       message: t('common.unsaved_changes_message'),
-      confirmText: t('common.confirm'),
+      confirmText: t('common.leave'),
       cancelText: t('common.cancel'),
     }),
     [t]
@@ -310,12 +310,6 @@ export function ConfigPage() {
   };
 
   const loadingFirst = doc.loading && !doc.content;
-  const reloadButton = (
-    <Button variant="secondary" size="sm" onClick={doc.handleReload} loading={doc.loading}>
-      {t('config_management.reload')}
-    </Button>
-  );
-
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -333,58 +327,62 @@ export function ConfigPage() {
         </p>
       ) : null}
       {doc.error || blockingParseError ? (
-        <div className={`error-box ${styles.error}`} role="alert">
-          <span>
-            {doc.error ||
-              t('config_management.visual_mode_unavailable_detail', {
-                message: blockingParseError,
-              })}
-          </span>
-          {doc.error ? reloadButton : null}
-        </div>
+        <LoadError
+          message={
+            doc.error ||
+            t('config_management.visual_mode_unavailable_detail', { message: blockingParseError })
+          }
+          onRetry={doc.error ? doc.handleReload : undefined}
+          disabled={doc.loading}
+        />
       ) : null}
 
-      {mode === 'visual' ? (
-        <ConfigSearch disabled={disableControls || doc.loading} onJump={jumpToField} />
-      ) : (
-        <SourceSearchBar search={sourceSearch} disabled={disableControls || doc.loading} />
-      )}
+      {/* Without the file there is nothing to edit, and saving would write defaults. */}
+      {doc.error && !doc.content ? null : (
+        <>
+          {mode === 'visual' ? (
+            <ConfigSearch disabled={disableControls || doc.loading} onJump={jumpToField} />
+          ) : (
+            <SourceSearchBar search={sourceSearch} disabled={disableControls || doc.loading} />
+          )}
 
-      {mode === 'visual' ? (
-        <div className={styles.layout}>
-          <SectionNav
-            active={activeSection}
-            errorCounts={errorCounts}
-            dirtyTabs={dirtyTabs}
-            compact={isMobile}
-            disabled={doc.saving || doc.loading}
-            onChange={handleSectionChange}
-          />
-          <div
-            className={styles.panel}
-            role={isMobile ? undefined : 'tabpanel'}
-            id={configPanelDomId(activeSection)}
-            aria-labelledby={isMobile ? undefined : configTabDomId(activeSection)}
-            aria-busy={loadingFirst || undefined}
-          >
-            {loadingFirst
-              ? Array.from({ length: SKELETON_ROWS }, (_, index) => (
-                  <div key={index} className={styles.skeleton} aria-hidden="true">
-                    <Skeleton width="28%" height={14} />
-                    <Skeleton width="32%" height={36} />
-                  </div>
-                ))
-              : renderActiveSection()}
-          </div>
-        </div>
-      ) : (
-        <SourcePanel
-          search={sourceSearch}
-          value={doc.content}
-          onChange={doc.handleChange}
-          theme={resolvedTheme}
-          editable={!disableControls && !doc.loading && !doc.saving && !doc.diffModalOpen}
-        />
+          {mode === 'visual' ? (
+            <div className={styles.layout}>
+              <SectionNav
+                active={activeSection}
+                errorCounts={errorCounts}
+                dirtyTabs={dirtyTabs}
+                compact={isMobile}
+                disabled={doc.saving || doc.loading}
+                onChange={handleSectionChange}
+              />
+              <div
+                className={styles.panel}
+                role={isMobile ? undefined : 'tabpanel'}
+                id={configPanelDomId(activeSection)}
+                aria-labelledby={isMobile ? undefined : configTabDomId(activeSection)}
+                aria-busy={loadingFirst || undefined}
+              >
+                {loadingFirst
+                  ? Array.from({ length: SKELETON_ROWS }, (_, index) => (
+                      <div key={index} className={styles.skeleton} aria-hidden="true">
+                        <Skeleton width="28%" height={14} />
+                        <Skeleton width="32%" height={36} />
+                      </div>
+                    ))
+                  : renderActiveSection()}
+              </div>
+            </div>
+          ) : (
+            <SourcePanel
+              search={sourceSearch}
+              value={doc.content}
+              onChange={doc.handleChange}
+              theme={resolvedTheme}
+              editable={!disableControls && !doc.loading && !doc.saving && !doc.diffModalOpen}
+            />
+          )}
+        </>
       )}
 
       <FloatingSaveBar

@@ -5,6 +5,7 @@ import { useInterval } from '@/hooks/useInterval';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
 import { Button } from '@/components/ui/Button';
+import { LoadError } from '@/components/ui/LoadError';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { copyToClipboard } from '@/utils/clipboard';
@@ -403,14 +404,7 @@ export function AuthFilesPage() {
         />
       )}
 
-      {error && (
-        <div className={styles.error} role="alert">
-          <span>{error}</span>
-          <Button variant="secondary" size="sm" onClick={() => void reload()}>
-            {t('auth_files.reload_button')}
-          </Button>
-        </div>
-      )}
+      {error && <LoadError message={error} onRetry={() => void reload()} />}
 
       {loading ? (
         <div className={styles.panel} aria-busy="true" aria-label={t('common.loading')}>

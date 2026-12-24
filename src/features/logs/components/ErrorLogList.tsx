@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
+import { LoadError } from '@/components/ui/LoadError';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import type { ErrorLogFile } from '@/services/api/logs';
@@ -31,14 +32,7 @@ export function ErrorLogList({
   const { t } = useTranslation();
 
   if (error) {
-    return (
-      <div className={`error-box ${styles.alert}`} role="alert">
-        <span>{error}</span>
-        <Button variant="secondary" size="sm" onClick={onReload} disabled={disabled}>
-          {t('common.refresh')}
-        </Button>
-      </div>
-    );
+    return <LoadError message={error} onRetry={onReload} disabled={disabled} />;
   }
   if (loading && files.length === 0) {
     return (

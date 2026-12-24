@@ -528,7 +528,7 @@ export function SystemPage() {
             {modelStatus.message}
             {modelStatus.type === 'error' && (
               <Button variant="secondary" size="sm" onClick={() => void fetchModels(true)}>
-                {t('system_info.models_retry')}
+                {t('common.try_again')}
               </Button>
             )}
           </p>

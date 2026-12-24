@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useTranslation } from 'react-i18next';
 import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
 import { AutocompleteInput } from '@/components/ui/AutocompleteInput';
-import { Button } from '@/components/ui/Button';
+import { LoadError } from '@/components/ui/LoadError';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -340,13 +340,9 @@ export function RoutingPage() {
     }
     if (error !== null && !board) {
       return (
-        <EmptyState
-          title={t('routing.load_failed', { message: error || t('common.unknown_error') })}
-          action={
-            <Button variant="secondary" onClick={() => void load()}>
-              {t('routing.retry')}
-            </Button>
-          }
+        <LoadError
+          message={t('routing.load_failed', { message: error || t('common.unknown_error') })}
+          onRetry={() => void load()}
         />
       );
     }

@@ -841,6 +841,15 @@ export function MainLayout() {
   const shortcutText = getSidebarShortcutLabel(isMac);
   const paletteShortcut = isMac ? '⌘K' : 'Ctrl K';
 
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) setSidebarOpen(false);
+    };
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [sidebarOpen]);
+
   const openPalette = () => {
     setSidebarOpen(false);
     hideRailTooltip();

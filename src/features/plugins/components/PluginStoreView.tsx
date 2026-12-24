@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
+import { LoadError } from '@/components/ui/LoadError';
 import { EmptyState } from '@/components/ui/EmptyState';
 import type { PluginStoreEntry, PluginStoreResponse } from '@/types';
 import type { StoreLoadError } from '../hooks/usePluginStore';
@@ -101,14 +102,11 @@ export function PluginStoreView({
       </p>
 
       {error ? (
-        <div className={`error-box ${styles.errorBox}`} role="alert">
-          <span>{error.message}</span>
-          {error.kind !== 'unsupported' ? (
-            <Button variant="secondary" onClick={onRetry} disabled={loading}>
-              {t('plugin_store.retry')}
-            </Button>
-          ) : null}
-        </div>
+        <LoadError
+          message={error.message}
+          onRetry={error.kind !== 'unsupported' ? onRetry : undefined}
+          disabled={loading}
+        />
       ) : null}
 
       {data?.sourceErrors.length ? (

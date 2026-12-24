@@ -64,7 +64,8 @@
     "model_alias_placeholder": "Bí danh model (tùy chọn)",
     "invalid_provider_index": "Chỉ mục provider không hợp lệ.",
     "unsaved_changes_title": "Thay đổi chưa lưu",
-    "unsaved_changes_message": "Bạn có thay đổi chưa lưu. Rời đi bây giờ sẽ mất các thay đổi đó. Bạn có muốn rời đi không?"
+    "unsaved_changes_message": "Bạn có thay đổi chưa lưu. Rời đi bây giờ sẽ mất các thay đổi đó. Bạn có muốn rời đi không?",
+    "try_again": "Thử lại"
   },
   "title": {
     "abbr": "CLI Proxy"
@@ -154,10 +155,9 @@
     "quota_resets": "đặt lại {{time}}",
     "quota_no_reading": "Không có số liệu trong một giờ qua",
     "load_failed": "Không tải được tài khoản: {{message}}",
-    "retry": "Thử lại",
     "empty_title": "Chưa kết nối tài khoản nào",
     "empty_desc": "Proxy cần ít nhất một tài khoản hoặc khóa nhà cung cấp để xử lý yêu cầu.",
-    "empty_action": "Kết nối tài khoản"
+    "empty_action": "Thêm tài khoản"
   },
   "basic_settings": {
     "proxy_url_label": "URL Proxy:",
@@ -600,7 +600,6 @@
     "catalog_loading": "Đang tải model…",
     "catalog_unavailable": "Không lấy được danh sách model — các quy tắc vẫn được áp dụng.",
     "catalog_error": "Không thể tải danh sách model.",
-    "catalog_retry": "Thử lại",
     "catalog_empty": "Không có model nào để liệt kê.",
     "footer_count": "{{excluded}} / {{total}} bị loại trừ",
     "select_all": "Loại trừ tất cả",
@@ -1571,7 +1570,6 @@
     "renews": "gia hạn {{time}}",
     "meta_checking": "Đang kiểm tra hạn mức…",
     "meta_failed": "Không kiểm tra được {{failed}} trên {{total}} tài khoản",
-    "try_again": "Thử lại",
     "account_actions": "Thao tác cho {{name}}",
     "forecast_title": "Dự báo",
     "empty_action": "Thêm tài khoản",
@@ -1583,7 +1581,6 @@
     "refresh_discards": "Làm mới sẽ bỏ cách sắp xếp chưa lưu.",
     "loading": "Đang tải định tuyến…",
     "load_failed": "Không tải được định tuyến: {{message}}",
-    "retry": "Thử lại",
     "empty_title": "Chưa có gì để định tuyến",
     "empty_desc": "Thêm tài khoản hoặc API key, nó sẽ xuất hiện ở đây.",
     "model_placeholder": "Tất cả model",
@@ -1737,7 +1734,6 @@
     "source_name": "Nguồn: {{source}}",
     "cli_proxy_api_source": "Nguồn CLIProxyAPI",
     "refresh": "Làm mới",
-    "retry": "Thử lại",
     "load_failed": "Không thể tải cửa hàng plugin",
     "unsupported_backend": "Backend hiện tại không cung cấp API plugin store. Hãy dùng bản backend mới hơn có endpoint plugin store, sau đó khởi động lại dịch vụ.",
     "registry_failed": "Không thể kết nối registry plugin",
@@ -1839,8 +1835,7 @@
     "link_docs": "Tài liệu",
     "clear_login_button": "Xóa dữ liệu đăng nhập",
     "clear_login_confirm": "Xóa dữ liệu đăng nhập cục bộ và đăng xuất ngay?",
-    "models_catalog_sources_link": "Nguồn danh mục",
-    "models_retry": "Thử lại"
+    "models_catalog_sources_link": "Nguồn danh mục"
   },
   "notification": {
     "request_log_updated": "Đã cập nhật cài đặt ghi log yêu cầu",

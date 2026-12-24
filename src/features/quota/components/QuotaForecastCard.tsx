@@ -44,7 +44,8 @@ export function QuotaForecastCard({
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
   const dayTime = new Intl.DateTimeFormat(locale, {
     weekday: 'short',
-    hour: 'numeric',
+    hour: '2-digit',
+    hourCycle: 'h23',
     minute: '2-digit',
   });
   const { days } = pool;

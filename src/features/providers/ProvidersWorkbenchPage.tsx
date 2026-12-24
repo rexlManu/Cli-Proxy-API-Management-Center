@@ -5,6 +5,7 @@ import { useProviderRecentRequests } from '@/components/providers/hooks/useProvi
 import { useRowTravel } from '@/components/providers/hooks/useRowTravel';
 import rows from '@/components/providers/RowList.module.scss';
 import { Button } from '@/components/ui/Button';
+import { LoadError } from '@/components/ui/LoadError';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
@@ -160,12 +161,10 @@ export function ProvidersWorkbenchPage() {
       </header>
 
       {workbench.errorMessage && (
-        <div className={rows.error} role="alert">
-          <span>{t('providersPage.loadFailed', { message: workbench.errorMessage })}</span>
-          <Button variant="secondary" size="sm" onClick={() => void refresh()}>
-            {t('common.refresh')}
-          </Button>
-        </div>
+        <LoadError
+          message={t('providersPage.loadFailed', { message: workbench.errorMessage })}
+          onRetry={() => void refresh()}
+        />
       )}
 
       {loading && <Skeleton height={136} />}

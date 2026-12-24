@@ -18,6 +18,7 @@ import { useNow } from '@/hooks/useNow';
 import type { AnthropicResetGrant } from '@/services/api/claudeResetGrants';
 import type { ClaudeQuotaState, CodexQuotaState, ResolvedTheme } from '@/types';
 import { formatInstantShort, parseIsoToMs, resolveResetMs } from '@/utils/quota';
+import { deriveAuthFileIdentity } from '@/features/authFiles/identity';
 import { getQuotaDisplayName } from '@/utils/quota/identity';
 import { formatRelativeInstant } from '@/utils/quota/relativeTime';
 import { maskQuotaEmail, quotaAccountName } from '../ledger';
@@ -104,9 +105,13 @@ export function QuotaCard({
         )
       : entry.type;
   const typeLabel = getTypeLabel(t, providerType);
+  // The account as every other page names it. The full file name stays in the tooltip.
   const fullName = getQuotaDisplayName(file);
+  const identity = deriveAuthFileIdentity(file);
+  const accountName =
+    identity.kind === 'fileName' ? quotaAccountName(fullName, providerType) : identity.primary;
   const visibleName = showEmails ? fullName : maskQuotaEmail(fullName);
-  const name = quotaAccountName(visibleName, providerType);
+  const name = showEmails ? accountName : maskQuotaEmail(accountName);
 
   const claudeReset = useClaudeResetGrants(
     file,
@@ -286,7 +291,7 @@ export function QuotaCard({
               )}
             </p>
             <Button variant="secondary" size="sm" onClick={onRefresh} disabled={!canRefresh}>
-              {t('quota_management.try_again')}
+              {t('common.try_again')}
             </Button>
           </div>
         )}

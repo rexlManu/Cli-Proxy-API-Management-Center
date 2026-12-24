@@ -156,16 +156,3 @@
     color: var(--text-primary);
   }
 }
-
-.error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  padding: 10px 18px;
-  background: var(--failure-badge-bg);
-  color: var(--failure-badge-text);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
