@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 const palette = await Bun.file('src/pages/login/_palette.scss').text();
+const themes = await Bun.file('src/styles/themes.scss').text();
 const veil = await Bun.file('src/components/common/LoginRevealVeil.scss').text();
 
 /** 取出某个 mixin 的 --login-* 变量表 */
@@ -38,7 +39,41 @@ const backgrounds = {
   dark: [dark['login-bg']],
 };
 
+/** Value of a theme token in the block that starts with `selector`. */
+const themeToken = (selector: string, name: string) => {
+  const block = themes.slice(themes.indexOf(`\n${selector} {`));
+  return block.match(new RegExp(`--${name}: ([^;]+);`))?.[1];
+};
+
 describe('login palette', () => {
+  test('uses the colours of the app theme', () => {
+    for (const [set, selector] of [
+      [light, ':root'],
+      [dark, "[data-theme='dark']"],
+    ] as const) {
+      expect(set['login-bg']).toBe(themeToken(selector, 'bg-secondary')!);
+      expect(set['login-text']).toBe(themeToken(selector, 'text-primary')!);
+      expect(set['login-text-muted']).toBe(themeToken(selector, 'text-secondary')!);
+      expect(set['login-text-faint']).toBe(themeToken(selector, 'text-tertiary')!);
+      expect(set['login-error']).toBe(themeToken(selector, 'error-color')!);
+    }
+    expect(themeToken("[data-theme='white']", 'bg-secondary')).toBe('#ffffff');
+  });
+
+  test('text stays legible on the form panel too', () => {
+    for (const [set, selector] of [
+      [light, ':root'],
+      [light, "[data-theme='white']"],
+      [dark, "[data-theme='dark']"],
+    ] as const) {
+      const panel = themeToken(selector, 'bg-primary')!;
+      for (const name of ['login-text', 'login-text-muted', 'login-title', 'login-error']) {
+        expect(contrast(set[name], panel)).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(contrast(set['login-text-faint'], panel)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   test('light and dark define the same set of tokens', () => {
     expect(Object.keys(light).sort()).toEqual(Object.keys(dark).sort());
   });
@@ -76,15 +111,15 @@ describe('login palette', () => {
     );
   });
 
-  test('login styles carry no hard-coded dark-only colors', async () => {
+  test('login styles carry no hard-coded colors', async () => {
     for (const path of [
       'src/pages/LoginPage.module.scss',
       'src/pages/login/LoginForm.module.scss',
-      'src/pages/login/DotMatrixHero.module.scss',
+      'src/pages/login/PixelCat.module.scss',
     ]) {
       const css = (await Bun.file(path).text()).replace(/\/\/.*$/gm, '');
       expect(css).not.toMatch(/rgba\(255, 255, 255/);
-      expect(css).not.toMatch(/#(?:000000|ffffff|f5f5f4|0a0a0a|111111)\b/i);
+      expect(css).not.toMatch(/#[\da-f]{3,8}\b/i);
     }
   });
 });

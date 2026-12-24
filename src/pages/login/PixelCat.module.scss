@@ -1,0 +1,104 @@
+.cat {
+  // A multiple of the 40 columns keeps every pixel the same size.
+  --cat-width: min(36vw, 84vh, 640px);
+
+  display: block;
+  width: var(--cat-width);
+  width: #{'round(down, var(--cat-width), 40px)'};
+  height: auto;
+  overflow: visible;
+  fill: var(--primary-solid);
+
+  @media (max-width: $breakpoint-mobile) {
+    --cat-width: 160px;
+  }
+}
+
+.eyes {
+  fill: var(--login-bg);
+}
+
+.eyes rect,
+.star {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.glint {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cat[data-assemble] {
+    .pixel {
+      animation: assemble 560ms var(--ease-out-strong) var(--delay) backwards;
+    }
+
+    .star {
+      animation: appear 180ms var(--ease-out-strong) 740ms backwards;
+    }
+
+    .eyes rect {
+      animation: open 140ms var(--ease-out-strong) 800ms backwards;
+    }
+  }
+
+  .eyes rect {
+    transition:
+      translate 160ms var(--ease-out-strong),
+      scale var(--dur-press) ease-out;
+  }
+
+  .cat[data-gaze='url'] .eyes rect {
+    translate: 1px 0;
+  }
+
+  .cat[data-gaze='key'] .eyes rect {
+    translate: 1px 1px;
+  }
+
+  // On a phone the form is below the cat.
+  @media (max-width: $breakpoint-mobile) {
+    .cat[data-gaze] .eyes rect {
+      translate: 0 1px;
+    }
+  }
+
+  .cat[data-eyes='closed'] .eyes rect {
+    scale: 1 0.2;
+  }
+
+  .cat[data-sparkle] {
+    .star {
+      animation: sparkle 260ms var(--ease-out-strong);
+    }
+
+    .glint {
+      opacity: 1;
+    }
+  }
+}
+
+@keyframes assemble {
+  from {
+    translate: var(--from);
+  }
+}
+
+@keyframes appear {
+  from {
+    scale: 0;
+  }
+}
+
+@keyframes open {
+  from {
+    scale: 1 0;
+  }
+}
+
+@keyframes sparkle {
+  40% {
+    scale: 1.5;
+  }
+}

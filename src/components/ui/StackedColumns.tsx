@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -113,6 +114,16 @@ export function StackedColumns({
   );
 
   const positioned = stacked && width > 0;
+  // Cards travel to a new place only once the first layout has been painted.
+  const [painted, setPainted] = useState(false);
+  useEffect(() => {
+    if (!positioned) {
+      setPainted(false);
+      return;
+    }
+    const frame = requestAnimationFrame(() => setPainted(true));
+    return () => cancelAnimationFrame(frame);
+  }, [positioned]);
   const columnCount = positioned ? stackedColumnCount(width, minColumnWidth, gap) : 1;
   const columnWidth = (width - gap * (columnCount - 1)) / columnCount;
   const known = items
@@ -140,6 +151,7 @@ export function StackedColumns({
           : undefined
       }
       data-positioned={positioned ? '' : undefined}
+      data-moves={positioned && painted ? '' : undefined}
     >
       {items.map((item, index) => {
         const { column, top } = packed.positions[index];

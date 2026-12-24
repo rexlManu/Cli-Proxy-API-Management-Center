@@ -74,7 +74,7 @@ function NotificationCard({
   return (
     <div
       ref={cardRef}
-      className={`${styles.notification} ${styles[type]}`}
+      className={`${styles.notification} ${styles[type] ?? ''}`}
       data-exiting={isExiting || undefined}
       aria-hidden={isExiting || undefined}
       inert={isExiting || undefined}
@@ -102,7 +102,7 @@ function NotificationCard({
         role={type === 'error' ? 'alert' : 'status'}
         aria-atomic="true"
       >
-        <span className={styles.srOnly}>{t(`notification.type_${type}`)}: </span>
+        <span className="visually-hidden">{t(`notification.type_${type}`)}: </span>
         {message}
       </div>
       <button

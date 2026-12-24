@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback, type FocusEvent } from 'react';
 import { Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Select } from '@/components/ui/Select';
-import { useAuthStore, useLanguageStore, useNotificationStore } from '@/stores';
+import { useAuthStore, useLanguageStore } from '@/stores';
 import {
   getLoginTransitionTimings,
   useLoginTransitionStore,
@@ -11,18 +11,14 @@ import { prefersReducedMotion } from '@/hooks/motion';
 import { detectApiBaseFromLocation, normalizeApiBase } from '@/utils/connection';
 import { LANGUAGE_LABEL_KEYS, LANGUAGE_ORDER } from '@/utils/constants';
 import { isSupportedLanguage } from '@/utils/language';
-import { INLINE_LOGO } from '@/assets/logoInline';
 import type { ApiError } from '@/types';
 import { LegacyBackendError } from '@/services/api/legacyBackendProbe';
-import { DotMatrixHero } from './login/DotMatrixHero';
 import { LoginForm } from './login/LoginForm';
+import { PixelCat, type CatGaze } from './login/PixelCat';
 import { resolveLoginRedirect } from '@/router/loginRedirect';
 import styles from './LoginPage.module.scss';
 
 export type LoginPhase = 'idle' | 'connecting' | 'success' | 'exiting';
-
-/** 左上角品牌名：产品全称，所有语言下保持英文，不走 i18n */
-export const LOGIN_BRAND_NAME = 'CLI Proxy API Management Center';
 
 /** 语言下拉层最小宽度：最长的语言名（繁體中文（台灣））单行显示 */
 const LANGUAGE_DROPDOWN_MIN_WIDTH = 180;
@@ -97,7 +93,6 @@ export function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const showNotification = useNotificationStore((state) => state.showNotification);
   const language = useLanguageStore((state) => state.language);
   const setLanguage = useLanguageStore((state) => state.setLanguage);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -123,6 +118,9 @@ export function LoginPage() {
   );
   const [autoLoginSuccess, setAutoLoginSuccess] = useState(false);
   const [error, setError] = useState('');
+  // Opening the panel with a saved session is routine, so the cat is already there.
+  const [assembleCat] = useState(!autoLoading);
+  const [gaze, setGaze] = useState<CatGaze>(null);
 
   const startReveal = useLoginTransitionStore((state) => state.startReveal);
   const exitTimersRef = useRef<number[]>([]);
@@ -217,10 +215,8 @@ export function LoginPage() {
         rememberPassword,
       });
     } catch (err: unknown) {
-      const message = getLocalizedErrorMessage(err, t);
       setPhase('idle');
-      setError(message);
-      showNotification(`${t('notification.login_failed')}: ${message}`, 'error');
+      setError(getLocalizedErrorMessage(err, t));
       return;
     }
     setPhase('success');
@@ -234,7 +230,6 @@ export function LoginPage() {
     phase,
     redirectTarget,
     rememberPassword,
-    showNotification,
     t,
   ]);
 
@@ -244,51 +239,46 @@ export function LoginPage() {
 
   const showSplash = autoLoading || autoLoginSuccess;
 
+  const followFocus = (event: FocusEvent) => {
+    const { target } = event;
+    if (!(target instanceof HTMLInputElement)) setGaze(null);
+    else if (target.type === 'url') setGaze('url');
+    else setGaze(target.name === 'cpa-management-key' ? 'key' : null);
+  };
+
   return (
     <div className={styles.container} data-phase={phase === 'exiting' ? 'exiting' : undefined}>
       <div className={styles.brandPanel}>
-        <DotMatrixHero />
+        <PixelCat
+          assemble={assembleCat}
+          gaze={gaze}
+          eyesClosed={phase === 'idle' && gaze === 'key' && managementKey !== '' && !showKey}
+          sparkle={phase === 'success' || phase === 'exiting' || autoLoginSuccess}
+        />
       </div>
 
       <div className={styles.formPanel}>
-        {/* 自动登录启动页自带大徽标与品牌名，此时不再渲染顶栏，避免重复 */}
-        {!showSplash && (
-          <header className={styles.topBar}>
-            <div className={styles.brandMark}>
-              <img src={INLINE_LOGO} alt="" className={styles.brandLogo} />
-              <span className={styles.brandName} title={LOGIN_BRAND_NAME}>
-                {LOGIN_BRAND_NAME}
-              </span>
+        {showSplash ? (
+          <main className={`${styles.main} ${styles.splash}`}>
+            <h1 className={styles.title}>{t('title.abbr')}</h1>
+            <p role="status">{t(autoLoginSuccess ? 'common.connected' : 'login.submitting')}</p>
+            <div className={styles.splashLoader} aria-hidden="true">
+              <div className={styles.splashLoaderBar} />
             </div>
+          </main>
+        ) : (
+          <>
             <Select
               className={styles.languageSelect}
-              dropdownClassName={styles.languageDropdown}
               dropdownMinWidth={LANGUAGE_DROPDOWN_MIN_WIDTH}
               value={language}
               options={languageOptions}
               onChange={handleLanguageChange}
               fullWidth={false}
-              size="sm"
               ariaLabel={t('language.switch')}
             />
-          </header>
-        )}
-
-        <main className={styles.main}>
-          {showSplash ? (
-            <div className={styles.splash} role="status" aria-live="polite">
-              <img src={INLINE_LOGO} alt="" className={styles.splashLogo} />
-              <div className={styles.splashText}>
-                <h1 className={styles.splashTitle}>{t('splash.title')}</h1>
-                <p className={styles.splashSubtitle}>{t('splash.subtitle')}</p>
-              </div>
-              <div className={styles.splashLoader} aria-hidden="true">
-                <div className={styles.splashLoaderBar} />
-              </div>
-            </div>
-          ) : (
-            <div className={styles.column}>
-              <h1 className={styles.title}>{t('splash.subtitle')}</h1>
+            <main className={styles.main} onFocus={followFocus} onBlur={() => setGaze(null)}>
+              <h1 className={styles.title}>{t('title.abbr')}</h1>
               <LoginForm
                 apiBase={apiBase}
                 detectedBase={detectedBase}
@@ -306,9 +296,9 @@ export function LoginPage() {
                 onRememberPasswordChange={setRememberPassword}
                 onSubmit={handleSubmit}
               />
-            </div>
-          )}
-        </main>
+            </main>
+          </>
+        )}
       </div>
     </div>
   );
