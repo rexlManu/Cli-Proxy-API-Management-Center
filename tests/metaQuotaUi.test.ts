@@ -41,8 +41,6 @@ describe('Muse quota UI integration', () => {
     const translations = JSON.parse(readFileSync('src/i18n/locales/en.json', 'utf8'));
     for (const key of [
       'title',
-      'empty_title',
-      'empty_desc',
       'idle',
       'loading',
       'load_failed',
@@ -63,7 +61,6 @@ describe('Muse quota UI integration', () => {
       'window_duration_hours',
       'weekly',
       'unknown',
-      'remaining',
     ]) {
       expect(translations.meta_quota[key]).toBeTruthy();
     }
@@ -89,8 +86,8 @@ describe('Muse quota UI integration', () => {
     expect(markup.match(/role="meter"/g)).toHaveLength(2);
     expect(markup).toContain('aria-valuenow="100"');
     expect(markup).toContain('aria-valuenow="99"');
-    expect(markup).toContain('width:100%');
-    expect(markup).toContain('width:99%');
+    expect(markup).toContain('scaleX(1)');
+    expect(markup).toContain('scaleX(0.99)');
   });
 
   test.each([true, false])('hides subscription status %s without an empty plan row', (active) => {
@@ -143,7 +140,7 @@ describe('Muse quota UI integration', () => {
     expect(markup).toContain(i18n.t('meta_quota.weekly'));
     expect(markup).toContain(i18n.t('meta_quota.unknown'));
     expect(markup).not.toContain('role="meter"');
-    expect(markup).not.toContain('width:100%');
+    expect(markup).not.toContain('scaleX(');
     expect(markup).not.toContain('LLM|');
   });
 

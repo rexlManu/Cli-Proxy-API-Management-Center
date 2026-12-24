@@ -187,7 +187,7 @@ describe('CardLayoutSwitch', () => {
   });
 });
 
-describe('plan chip marker (kept on Compact glance cards)', () => {
+describe('plan chip marker', () => {
   const planItems = (markup: string) =>
     [
       ...markup.matchAll(
@@ -211,21 +211,16 @@ describe('plan chip marker (kept on Compact glance cards)', () => {
     expect(items.filter((item) => !item.plan).length).toBeGreaterThan(0);
   });
 
-  test('Claude marks the plan but not host-added chips', () => {
+  test('Claude marks the plan, and compact cards leave it to the host', () => {
     const quota = {
       status: 'success',
       planType: 'pro',
       windows: [],
     } as unknown as ClaudeQuotaState;
-    const markup = renderToStaticMarkup(
-      createElement(ClaudeQuotaBody, {
-        quota,
-        classes,
-        planItems: createElement('span', { className: 'codexPlanItem' }, 'host chip'),
-      })
-    );
-    expect(markup.match(/data-quota-plan=""/g)).toHaveLength(1);
-    expect(markup).toContain('<span class="codexPlanItem">host chip</span>');
+    const render = (limitsOnly: boolean) =>
+      renderToStaticMarkup(createElement(ClaudeQuotaBody, { quota, classes, limitsOnly }));
+    expect(render(false).match(/data-quota-plan=""/g)).toHaveLength(1);
+    expect(render(true)).not.toContain('codexPlan');
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { QUOTA_PAGE_SIZE } from '@/features/quota/constants';
+import { QUOTA_PAGE_SIZE, QUOTA_TAB_ORDER } from '@/features/quota/constants';
 import {
   buildTabCounts,
   canRefreshQuotaAfterList,
@@ -7,11 +7,13 @@ import {
   filterEntriesByTab,
   filterEntriesBySearch,
   isQuotaRefreshDisabled,
+  keepLastReadings,
   paginate,
   resolveQuotaProviderType,
   groupEntriesByProvider,
   sortQuotaEntries,
   type QuotaFileEntry,
+  type QuotaStates,
 } from '@/features/quota/logic';
 import type { AuthFileItem } from '@/types';
 
@@ -276,5 +278,27 @@ describe('sortQuotaEntries', () => {
     const last = entries[entries.length - 1].file.name;
     const sorted = sortQuotaEntries(entries, 'soonest', resolver({ [last]: 1 }));
     expect(paginate(sorted, 1, 2).pageItems[0].file.name).toBe(last);
+  });
+});
+
+describe('keepLastReadings', () => {
+  const states = (claude: QuotaStates['claude']): QuotaStates => ({
+    ...(Object.fromEntries(QUOTA_TAB_ORDER.map((type) => [type, {}])) as QuotaStates),
+    claude,
+  });
+  const reading = { status: 'success' as const };
+
+  test('keeps a reading while the account is checked again, then takes the result', () => {
+    const kept = keepLastReadings(states({ a: reading }), states({ a: { status: 'loading' } }));
+    expect(kept.claude.a).toBe(reading);
+    const failed = { status: 'error' as const, error: 'no' };
+    expect(keepLastReadings(kept, states({ a: failed })).claude.a).toBe(failed);
+  });
+
+  test('does not bring back an account whose cache was cleared', () => {
+    const cleared = keepLastReadings(states({ a: reading }), states({}));
+    expect(cleared.claude).toEqual({});
+    const loading = { status: 'loading' as const };
+    expect(keepLastReadings(cleared, states({ a: loading })).claude.a).toBe(loading);
   });
 });

@@ -9,7 +9,8 @@ import { buildResetDisplay, formatInstantShort, parseIsoToMs, resolveResetMs } f
 import { resolveTimeZoneLabel } from '@/utils/time/timezone';
 import { formatDateTimeValue } from '@/utils/format';
 import { useNow } from '@/hooks/useNow';
-import { QuotaMeter } from '../../components/QuotaMeter';
+import { QuotaLimitRow } from '../../components/QuotaLimitRow';
+import { QuotaResetCount } from '../../components/QuotaResetCount';
 import { QuotaResetLabel } from '../../components/QuotaResetLabel';
 import { collectQuotaRowInstants, pickUrgentRowId, resetCreditRowId } from '../../resetSchedule';
 import { planValueClassForTier, resolveCodexCardTier } from '../../cardTier';
@@ -19,8 +20,7 @@ import { codexPlanLabel } from './planLabel';
 export function CodexQuotaBody({
   quota,
   classes,
-  planItems,
-  afterPlan,
+  afterLimits,
   limitsOnly = false,
 }: QuotaBodyProps<CodexQuotaState>) {
   const { t, i18n } = useTranslation();
@@ -64,8 +64,7 @@ export function CodexQuotaBody({
           expiryDisplay ||
           creditsUnlimited ||
           creditBalance !== null ||
-          rateLimitResetCreditsAvailableCount !== null ||
-          planItems) && (
+          (rateLimitResetCreditsAvailableCount ?? 0) > 0) && (
           <div className={classes.codexPlan}>
             {planLabel && (
               <span className={classes.codexPlanItem} data-quota-plan="">
@@ -92,20 +91,48 @@ export function CodexQuotaBody({
                 </span>
               </span>
             )}
-            {rateLimitResetCreditsAvailableCount !== null && (
+            {(rateLimitResetCreditsAvailableCount ?? 0) > 0 && (
               <span className={classes.codexPlanItem}>
                 <span className={classes.codexPlanLabel}>
                   {t('codex_quota.reset_credits_label')}
                 </span>
                 <span className={classes.codexPlanValue}>
-                  {rateLimitResetCreditsAvailableCount.toString()}
+                  {rateLimitResetCreditsAvailableCount}
                 </span>
               </span>
             )}
-            {planItems}
           </div>
         )}
-      {afterPlan}
+      {windows.length === 0 && (
+        <div className={classes.quotaMessage}>{t('codex_quota.empty_windows')}</div>
+      )}
+      {windows.map((window) => (
+        <QuotaLimitRow
+          key={window.id}
+          classes={classes}
+          label={
+            window.labelKey
+              ? t(window.labelKey, window.labelParams as Record<string, string | number>)
+              : window.label
+          }
+          percent={
+            window.usedPercent === null
+              ? null
+              : Math.min(100, Math.max(0, 100 - window.usedPercent))
+          }
+          reset={buildResetDisplay(window.resetLabel, window.resetAtMs, now, locale)}
+          soon={window.id === soonestRowId}
+        />
+      ))}
+      {limitsOnly && (rateLimitResetCreditsAvailableCount ?? 0) > 0 && (
+        <QuotaResetCount
+          label={t('codex_quota.reset_credits_label')}
+          count={rateLimitResetCreditsAvailableCount ?? 0}
+          expiries={rateLimitResetCredits.map((credit) => credit.expiresAt)}
+          classes={classes}
+        />
+      )}
+      {afterLimits}
       {limitsOnly ? null : rateLimitResetCredits.length > 0 ? (
         <div className={classes.codexResetCredits}>
           <div className={classes.codexResetCreditsTitle}>
@@ -152,74 +179,6 @@ export function CodexQuotaBody({
           })}
         </div>
       ) : null}
-      {windows.length === 0 ? (
-        <div className={classes.quotaMessage}>{t('codex_quota.empty_windows')}</div>
-      ) : (
-        windows.map((window, index) => {
-          const used = window.usedPercent;
-          const clampedUsed = used === null ? null : Math.max(0, Math.min(100, used));
-          const remaining =
-            clampedUsed === null ? null : Math.max(0, Math.min(100, 100 - clampedUsed));
-          const percentLabel = remaining === null ? '--' : `${Math.round(remaining)}%`;
-          const windowLabel = window.labelKey
-            ? t(window.labelKey, window.labelParams as Record<string, string | number>)
-            : window.label;
-          const resetDisplay = buildResetDisplay(window.resetLabel, window.resetAtMs, now, locale);
-
-          const soon = window.id === soonestRowId;
-
-          return (
-            <div
-              key={window.id}
-              className={classes.quotaRow}
-              title={soon ? t('quota_management.soonest_row_hint') : undefined}
-            >
-              <div className={classes.quotaRowHeader}>
-                <span className={classes.quotaModel}>{windowLabel}</span>
-                <div className={classes.quotaMeta}>
-                  <span className={classes.quotaPercent}>{percentLabel}</span>
-                  {resetDisplay && (
-                    <QuotaResetLabel display={resetDisplay} classes={classes} soon={soon} />
-                  )}
-                </div>
-              </div>
-              <QuotaMeter percent={remaining} classes={classes} index={index} />
-            </div>
-          );
-        })
-      )}
-      {limitsOnly && (rateLimitResetCreditsAvailableCount ?? 0) > 0 && (
-        <CodexResetSummary quota={quota} classes={classes} />
-      )}
     </>
-  );
-}
-
-/** Manual resets as one list column: how many are left and when the next one expires. */
-function CodexResetSummary({ quota, classes }: QuotaBodyProps<CodexQuotaState>) {
-  const { t, i18n } = useTranslation();
-  const now = useNow();
-  const nextExpiry = (quota.rateLimitResetCredits ?? [])
-    .map((credit) => parseIsoToMs(credit.expiresAt))
-    .filter((expiresAt): expiresAt is number => expiresAt !== null && expiresAt > now)
-    .sort((a, b) => a - b)[0];
-  const display =
-    nextExpiry === undefined
-      ? null
-      : buildResetDisplay(formatInstantShort(nextExpiry), nextExpiry, now, i18n.resolvedLanguage);
-  return (
-    <div className={classes.quotaRow}>
-      <div className={classes.quotaRowHeader}>
-        <span className={classes.quotaModel}>{t('codex_quota.reset_credits_label')}</span>
-        <div className={classes.quotaMeta}>
-          <span className={classes.quotaPercent}>{quota.rateLimitResetCreditsAvailableCount}</span>
-          {display && (
-            <span className={classes.quotaResetRelative}>
-              {t('quota_management.expires', { time: display.relative ?? display.absolute })}
-            </span>
-          )}
-        </div>
-      </div>
-    </div>
   );
 }

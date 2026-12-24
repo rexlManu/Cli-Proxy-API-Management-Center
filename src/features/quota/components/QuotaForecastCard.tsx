@@ -1,23 +1,16 @@
-/**
- * One provider's weekly quota as a single pool: what is left now, how fast it
- * goes, and a forecast with every upcoming reset.
- */
+/** One provider's weekly quota as a single pool: what is left and when it comes back. */
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getTypeLabel } from '@/features/authFiles/constants';
 import type { ResolvedTheme } from '@/types';
-import { getAuthFileIcon, getTypeLabel } from '@/features/authFiles/constants';
-import { buildQuotaPool, type ForecastProvider } from '../quotaForecast';
+import { buildQuotaPool, providerLineColor, type ForecastProvider } from '../quotaForecast';
 import type { AccountWeights, QuotaHistorySample, QuotaScope } from '../quotaHistoryModel';
-import { QuotaForecastChart } from './QuotaForecastChart';
-import styles from './QuotaForecastCard.module.scss';
+import { QuotaChart } from './QuotaChart';
+import { QuotaPanelHead } from './QuotaPanelHead';
+import styles from './QuotaForecast.module.scss';
 
-const COLORS: Record<ForecastProvider, Record<'light' | 'dark', string>> = {
-  claude: { light: '#c05621', dark: '#e8957a' },
-  codex: { light: '#3a5fcd', dark: '#8aabf5' },
-};
-
-type QuotaForecastCardProps = {
+export type QuotaPanelProps = {
   provider: ForecastProvider;
   samples: readonly QuotaHistorySample[];
   accounts: AccountWeights;
@@ -31,7 +24,11 @@ export function QuotaForecastCard({
   accounts,
   now,
   resolvedTheme,
-}: QuotaForecastCardProps) {
+  showTotal,
+}: QuotaPanelProps & {
+  /** Off when the heading above the accounts already gives the total of all models. */
+  showTotal: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const [selectedScope, setSelectedScope] = useState<QuotaScope>('all');
 
@@ -50,20 +47,15 @@ export function QuotaForecastCard({
     hour: 'numeric',
     minute: '2-digit',
   });
-  const icon = getAuthFileIcon(provider, resolvedTheme);
+  const { days } = pool;
   const name = getTypeLabel(t, provider);
 
   return (
-    <section className={styles.card}>
-      <header className={styles.header}>
-        {icon && <img src={icon} alt="" width={20} height={20} />}
-        <h2>{name}</h2>
-        <span className={styles.muted}>
-          {t('quota_management.forecast_accounts', { count: pool.accountCount })}
-        </span>
+    <section className={styles.panel}>
+      <QuotaPanelHead provider={provider} resolvedTheme={resolvedTheme}>
         {pools.length > 1 && (
           <div className={styles.scopes}>
-            {pools.map(({ scope, remaining }) => (
+            {pools.map(({ scope }) => (
               <button
                 key={scope}
                 type="button"
@@ -71,51 +63,55 @@ export function QuotaForecastCard({
                 onClick={() => setSelectedScope(scope)}
               >
                 {scope === 'fable' ? 'Fable' : t('quota_management.forecast_all_models')}
-                <span>{Math.round(remaining)}%</span>
               </button>
             ))}
           </div>
         )}
-      </header>
+      </QuotaPanelHead>
 
-      <div className={styles.totals}>
-        <strong>{Math.round(pool.remaining)}%</strong>
-        <span className={styles.muted}>
-          {t('quota_management.summary_total', { total: pool.capacity })}
-        </span>
-        {pool.topWeight > 1 && (
-          <span className={styles.muted}>
-            {t('quota_management.forecast_pro_max', { value: pool.topWeight })}
+      <p className={styles.facts}>
+        {(showTotal || pool.scope !== 'all') && (
+          <span>
+            <strong>{Math.round(pool.remaining)}%</strong>{' '}
+            {t('quota_management.summary_total', { total: pool.capacity })}
           </span>
         )}
-        <div className={styles.rates}>
-          {pool.runsOutMs !== null && (
-            <div>
-              <span className={styles.muted}>{t('quota_management.forecast_runs_out')}</span>
-              <span>{dayTime.format(pool.runsOutMs)}</span>
-            </div>
-          )}
-          <div>
-            <span className={styles.muted}>{t('quota_management.forecast_burn')}</span>
-            <span>
-              {pool.burn === null
-                ? '--'
-                : t('quota_management.forecast_burn_value', { value: pool.burn.toFixed(1) })}
-            </span>
-          </div>
-        </div>
-      </div>
+        {/* Accounts without a recent reading are not part of the pool. */}
+        {pool.accountCount < accounts.size && (
+          <span>{t('quota_management.forecast_accounts', { count: pool.accountCount })}</span>
+        )}
+        {pool.topWeight > 1 && (
+          <span>{t('quota_management.forecast_pro_max', { value: pool.topWeight })}</span>
+        )}
+        {pool.runsOutMs !== null && (
+          <span>
+            {t('quota_management.forecast_runs_out')}{' '}
+            <strong>{dayTime.format(pool.runsOutMs)}</strong>
+          </span>
+        )}
+        {pool.burn !== null && (
+          <span>
+            {t('quota_management.forecast_burn')}{' '}
+            <strong>
+              {t('quota_management.forecast_burn_value', { value: pool.burn.toFixed(1) })}
+            </strong>
+          </span>
+        )}
+      </p>
 
-      <QuotaForecastChart
+      <QuotaChart
         label={`${name}: ${t('quota_management.weekly_limit')}`}
-        history={pool.history}
-        forecast={pool.forecast}
-        days={pool.days}
+        recorded={pool.history}
+        projected={pool.forecast}
+        fromMs={days[0]}
+        toMs={days[days.length - 1]}
         nowMs={now}
         nowLabel={t('quota_management.history_now')}
-        capacity={pool.capacity}
-        color={COLORS[provider][resolvedTheme === 'dark' ? 'dark' : 'light']}
-        formatDay={(dayMs) => `${weekday.format(dayMs)} ${new Date(dayMs).getDate()}`}
+        yMax={pool.capacity}
+        color={providerLineColor(provider, resolvedTheme)}
+        ticks={days.slice(0, -1).map((day, i) => (day + days[i + 1]) / 2)}
+        formatX={(tMs) => `${weekday.format(tMs)} ${new Date(tMs).getDate()}`}
+        formatY={(value) => `${Math.round(value)}%`}
         formatHover={(tMs, value, projected) =>
           t(
             projected

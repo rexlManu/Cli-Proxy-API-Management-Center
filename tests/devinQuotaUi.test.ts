@@ -68,8 +68,8 @@ describe('Devin quota UI integration', () => {
     expect(markup.match(/role="meter"/g)).toHaveLength(2);
     expect(markup).toContain('aria-valuenow="0"');
     expect(markup).toContain('aria-valuenow="80"');
-    expect(markup).toContain('width:0%');
-    expect(markup).toContain('width:80%');
+    expect(markup).toContain('scaleX(0)');
+    expect(markup).toContain('scaleX(0.8)');
     expect(markup).toContain('Pro');
     expect(markup).toContain('01/02');
     expect(markup).toContain('01/08');
