@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { VisualConfigValues } from '@/types/visualConfig';
-import { CONFIG_TAB_ICONS, SECTION_INDEX_LABELS } from '../../constants';
 import type { ConfigSectionProps } from '../../types';
-import { SectionCard } from '../SectionCard';
+import { SettingsSection } from '../SettingsSection';
 import {
   BlockSetting,
   SelectSetting,
@@ -14,18 +13,15 @@ import { ProxyUrlField } from '../fields/sharedFields';
 import { getValidationMessage } from '../blocks/shared';
 import { StringListEditor } from '../blocks/StringListEditor';
 
-const Icon = CONFIG_TAB_ICONS.network;
-
 type RoutingStrategy = VisualConfigValues['routingStrategy'];
 type DisableImageGeneration = VisualConfigValues['disableImageGeneration'];
 type RebindOn = VisualConfigValues['routingSessionAffinityRebindOn'];
 
-/** 02 网络配置：代理、重试、路由策略、图像生成开关与网络行为开关。 */
+/** Network: connection, then routing, retries and media, each under its own heading. */
 export function SectionNetwork({
   values,
   validationErrors,
   disabled,
-  animateIn,
   onChange,
 }: ConfigSectionProps) {
   const { t } = useTranslation();
@@ -91,14 +87,133 @@ export function SectionNetwork({
   ];
 
   return (
-    <SectionCard
-      indexLabel={SECTION_INDEX_LABELS.network}
-      icon={<Icon size={16} />}
-      title={t('config_management.visual.sections.network.title')}
-      animateIn={animateIn}
-    >
+    <SettingsSection id="network">
       <SettingList>
-        <ProxyUrlField values={values} disabled={disabled} onChange={onChange} wide />
+        <ProxyUrlField values={values} disabled={disabled} onChange={onChange} />
+        <TextSetting
+          fieldId="tlsHandshakeTimeoutSeconds"
+          size="sm"
+          label={t('config_management.visual.additions.tlsHandshakeTimeoutSeconds.label')}
+          description={t('config_management.visual.additions.tlsHandshakeTimeoutSeconds.hint')}
+          type="number"
+          placeholder="0"
+          value={values.tlsHandshakeTimeoutSeconds}
+          onChange={(tlsHandshakeTimeoutSeconds) => onChange({ tlsHandshakeTimeoutSeconds })}
+          disabled={disabled}
+          error={tlsHandshakeTimeoutError}
+          adornment={
+            isTlsHandshakeTimeoutOff
+              ? t('config_management.visual.sections.streaming.disabled')
+              : undefined
+          }
+        />
+        <TextSetting
+          fieldId="authAutoRefreshWorkers"
+          size="sm"
+          label={t('config_management.visual.sections.network.auth_auto_refresh_workers')}
+          description={t(
+            'config_management.visual.sections.network.auth_auto_refresh_workers_hint'
+          )}
+          type="number"
+          placeholder="16"
+          value={values.authAutoRefreshWorkers}
+          onChange={(authAutoRefreshWorkers) => onChange({ authAutoRefreshWorkers })}
+          disabled={disabled}
+          error={getValidationMessage(t, validationErrors?.authAutoRefreshWorkers)}
+        />
+        <ToggleSetting
+          fieldId="passthroughHeaders"
+          label={t('config_management.visual.sections.network.passthrough_headers')}
+          checked={values.passthroughHeaders}
+          disabled={disabled}
+          onChange={(passthroughHeaders) => onChange({ passthroughHeaders })}
+        />
+        <ToggleSetting
+          fieldId="wsAuth"
+          label={t('config_management.visual.sections.network.ws_auth')}
+          description={t('config_management.visual.sections.network.ws_auth_desc')}
+          checked={values.wsAuth}
+          disabled={disabled}
+          onChange={(wsAuth) => onChange({ wsAuth })}
+        />
+      </SettingList>
+
+      <SettingList title={t('routing.title')}>
+        <SelectSetting
+          fieldId="routingStrategy"
+          label={t('config_management.visual.sections.network.routing_strategy')}
+          value={values.routingStrategy}
+          options={routingStrategyOptions}
+          disabled={disabled}
+          onChange={(routingStrategy) => onChange({ routingStrategy })}
+        />
+        <ToggleSetting
+          fieldId="routingSessionAffinity"
+          label={t('config_management.visual.sections.network.session_affinity')}
+          checked={values.routingSessionAffinity}
+          disabled={disabled}
+          onChange={(routingSessionAffinity) => onChange({ routingSessionAffinity })}
+        />
+        <TextSetting
+          fieldId="routingSessionAffinityTTL"
+          size="sm"
+          label={t('config_management.visual.sections.network.session_affinity_ttl')}
+          placeholder="1h"
+          value={values.routingSessionAffinityTTL}
+          onChange={(routingSessionAffinityTTL) => onChange({ routingSessionAffinityTTL })}
+          disabled={disabled}
+        />
+        <ToggleSetting
+          fieldId="routingSessionAffinitySubagents"
+          label={t('config_management.visual.additions.routingSessionAffinitySubagents.label')}
+          description={t('config_management.visual.additions.routingSessionAffinitySubagents.hint')}
+          checked={values.routingSessionAffinitySubagents}
+          disabled={disabled}
+          onChange={(routingSessionAffinitySubagents) =>
+            onChange({ routingSessionAffinitySubagents })
+          }
+        />
+        <SelectSetting
+          fieldId="routingSessionAffinityRebindOn"
+          label={t('config_management.visual.additions.routingSessionAffinityRebindOn.label')}
+          description={t('config_management.visual.additions.routingSessionAffinityRebindOn.hint')}
+          value={values.routingSessionAffinityRebindOn}
+          options={rebindOnOptions}
+          disabled={disabled}
+          onChange={(routingSessionAffinityRebindOn) =>
+            onChange({ routingSessionAffinityRebindOn })
+          }
+        />
+        <BlockSetting
+          fieldId="routingSessionAffinityRebindOnModels"
+          label={t('config_management.visual.additions.routingSessionAffinityRebindOnModels.label')}
+          description={t(
+            'config_management.visual.additions.routingSessionAffinityRebindOnModels.hint'
+          )}
+        >
+          <StringListEditor
+            value={values.routingSessionAffinityRebindOnModels}
+            disabled={disabled}
+            placeholder="claude-opus-4-1"
+            inputAriaLabel={t(
+              'config_management.visual.additions.routingSessionAffinityRebindOnModels.label'
+            )}
+            onChange={(routingSessionAffinityRebindOnModels) =>
+              onChange({ routingSessionAffinityRebindOnModels })
+            }
+          />
+        </BlockSetting>
+        <ToggleSetting
+          fieldId="forceModelPrefix"
+          label={t('config_management.visual.sections.network.force_model_prefix')}
+          description={t('config_management.visual.sections.network.force_model_prefix_desc')}
+          checked={values.forceModelPrefix}
+          disabled={disabled}
+          onChange={(forceModelPrefix) => onChange({ forceModelPrefix })}
+        />
+      </SettingList>
+
+      <SettingList title={t('config_management.visual.sections.network.retry_title')}>
         <TextSetting
           fieldId="requestRetry"
           size="sm"
@@ -135,44 +250,35 @@ export function SectionNetwork({
           error={getValidationMessage(t, validationErrors?.maxRetryInterval)}
         />
         <TextSetting
-          fieldId="tlsHandshakeTimeoutSeconds"
+          fieldId="transientErrorCooldownSeconds"
           size="sm"
-          label={t('config_management.visual.additions.tlsHandshakeTimeoutSeconds.label')}
-          description={t('config_management.visual.additions.tlsHandshakeTimeoutSeconds.hint')}
+          label={t('config_management.visual.additions.transientErrorCooldownSeconds.label')}
+          description={t('config_management.visual.additions.transientErrorCooldownSeconds.hint')}
           type="number"
-          placeholder="0"
-          value={values.tlsHandshakeTimeoutSeconds}
-          onChange={(tlsHandshakeTimeoutSeconds) => onChange({ tlsHandshakeTimeoutSeconds })}
+          value={values.transientErrorCooldownSeconds}
+          onChange={(transientErrorCooldownSeconds) => onChange({ transientErrorCooldownSeconds })}
           disabled={disabled}
-          error={tlsHandshakeTimeoutError}
-          adornment={
-            isTlsHandshakeTimeoutOff
-              ? t('config_management.visual.sections.streaming.disabled')
-              : undefined
-          }
+          error={getValidationMessage(t, validationErrors?.transientErrorCooldownSeconds)}
         />
-        <TextSetting
-          fieldId="authAutoRefreshWorkers"
-          size="sm"
-          label={t('config_management.visual.sections.network.auth_auto_refresh_workers')}
-          description={t(
-            'config_management.visual.sections.network.auth_auto_refresh_workers_hint'
-          )}
-          type="number"
-          placeholder="16"
-          value={values.authAutoRefreshWorkers}
-          onChange={(authAutoRefreshWorkers) => onChange({ authAutoRefreshWorkers })}
+        <ToggleSetting
+          fieldId="saveCooldownStatus"
+          label={t('config_management.visual.additions.saveCooldownStatus.label')}
+          description={t('config_management.visual.additions.saveCooldownStatus.hint')}
+          checked={values.saveCooldownStatus}
           disabled={disabled}
-          error={getValidationMessage(t, validationErrors?.authAutoRefreshWorkers)}
+          onChange={(saveCooldownStatus) => onChange({ saveCooldownStatus })}
         />
-        <SelectSetting
-          fieldId="routingStrategy"
-          label={t('config_management.visual.sections.network.routing_strategy')}
-          value={values.routingStrategy}
-          options={routingStrategyOptions}
+        <ToggleSetting
+          fieldId="disableCooling"
+          label={t('config_management.visual.sections.network.disable_cooling')}
+          description={t('config_management.visual.sections.network.disable_cooling_desc')}
+          checked={values.disableCooling}
           disabled={disabled}
-          onChange={(routingStrategy) => onChange({ routingStrategy })}
+          onChange={(disableCooling) => onChange({ disableCooling })}
         />
+      </SettingList>
+
+      <SettingList title={t('config_management.visual.sections.network.media_title')}>
         <SelectSetting
           fieldId="disableImageGeneration"
           label={t('config_management.visual.sections.network.disable_image_generation')}
@@ -191,77 +297,6 @@ export function SectionNetwork({
           disabled={disabled}
         />
         <TextSetting
-          fieldId="routingSessionAffinityTTL"
-          size="sm"
-          label={t('config_management.visual.sections.network.session_affinity_ttl')}
-          placeholder="1h"
-          value={values.routingSessionAffinityTTL}
-          onChange={(routingSessionAffinityTTL) => onChange({ routingSessionAffinityTTL })}
-          disabled={disabled}
-        />
-        <SelectSetting
-          fieldId="routingSessionAffinityRebindOn"
-          label={t('config_management.visual.additions.routingSessionAffinityRebindOn.label')}
-          description={t('config_management.visual.additions.routingSessionAffinityRebindOn.hint')}
-          value={values.routingSessionAffinityRebindOn}
-          options={rebindOnOptions}
-          disabled={disabled}
-          onChange={(routingSessionAffinityRebindOn) =>
-            onChange({ routingSessionAffinityRebindOn })
-          }
-        />
-        <BlockSetting
-          fieldId="routingSessionAffinityRebindOnModels"
-          label={t('config_management.visual.additions.routingSessionAffinityRebindOnModels.label')}
-          description={t(
-            'config_management.visual.additions.routingSessionAffinityRebindOnModels.hint'
-          )}
-        >
-          <StringListEditor
-            value={values.routingSessionAffinityRebindOnModels}
-            disabled={disabled}
-            placeholder="claude-opus-4-1"
-            inputAriaLabel={t(
-              'config_management.visual.additions.routingSessionAffinityRebindOnModels.label'
-            )}
-            onChange={(routingSessionAffinityRebindOnModels) =>
-              onChange({ routingSessionAffinityRebindOnModels })
-            }
-          />
-        </BlockSetting>
-      </SettingList>
-
-      <SettingList>
-        <ToggleSetting
-          fieldId="routingSessionAffinitySubagents"
-          label={t('config_management.visual.additions.routingSessionAffinitySubagents.label')}
-          description={t('config_management.visual.additions.routingSessionAffinitySubagents.hint')}
-          checked={values.routingSessionAffinitySubagents}
-          disabled={disabled}
-          onChange={(routingSessionAffinitySubagents) =>
-            onChange({ routingSessionAffinitySubagents })
-          }
-        />
-        <ToggleSetting
-          fieldId="saveCooldownStatus"
-          label={t('config_management.visual.additions.saveCooldownStatus.label')}
-          description={t('config_management.visual.additions.saveCooldownStatus.hint')}
-          checked={values.saveCooldownStatus}
-          disabled={disabled}
-          onChange={(saveCooldownStatus) => onChange({ saveCooldownStatus })}
-        />
-        <TextSetting
-          fieldId="transientErrorCooldownSeconds"
-          size="sm"
-          label={t('config_management.visual.additions.transientErrorCooldownSeconds.label')}
-          description={t('config_management.visual.additions.transientErrorCooldownSeconds.hint')}
-          type="number"
-          value={values.transientErrorCooldownSeconds}
-          onChange={(transientErrorCooldownSeconds) => onChange({ transientErrorCooldownSeconds })}
-          disabled={disabled}
-          error={getValidationMessage(t, validationErrors?.transientErrorCooldownSeconds)}
-        />
-        <TextSetting
           fieldId="videoResultAuthCacheTTL"
           size="sm"
           label={t('config_management.visual.additions.videoResultAuthCacheTTL.label')}
@@ -271,45 +306,7 @@ export function SectionNetwork({
           disabled={disabled}
           error={getValidationMessage(t, validationErrors?.videoResultAuthCacheTTL)}
         />
-        <ToggleSetting
-          fieldId="forceModelPrefix"
-          label={t('config_management.visual.sections.network.force_model_prefix')}
-          description={t('config_management.visual.sections.network.force_model_prefix_desc')}
-          checked={values.forceModelPrefix}
-          disabled={disabled}
-          onChange={(forceModelPrefix) => onChange({ forceModelPrefix })}
-        />
-        <ToggleSetting
-          fieldId="passthroughHeaders"
-          label={t('config_management.visual.sections.network.passthrough_headers')}
-          checked={values.passthroughHeaders}
-          disabled={disabled}
-          onChange={(passthroughHeaders) => onChange({ passthroughHeaders })}
-        />
-        <ToggleSetting
-          fieldId="disableCooling"
-          label={t('config_management.visual.sections.network.disable_cooling')}
-          description={t('config_management.visual.sections.network.disable_cooling_desc')}
-          checked={values.disableCooling}
-          disabled={disabled}
-          onChange={(disableCooling) => onChange({ disableCooling })}
-        />
-        <ToggleSetting
-          fieldId="routingSessionAffinity"
-          label={t('config_management.visual.sections.network.session_affinity')}
-          checked={values.routingSessionAffinity}
-          disabled={disabled}
-          onChange={(routingSessionAffinity) => onChange({ routingSessionAffinity })}
-        />
-        <ToggleSetting
-          fieldId="wsAuth"
-          label={t('config_management.visual.sections.network.ws_auth')}
-          description={t('config_management.visual.sections.network.ws_auth_desc')}
-          checked={values.wsAuth}
-          disabled={disabled}
-          onChange={(wsAuth) => onChange({ wsAuth })}
-        />
       </SettingList>
-    </SectionCard>
+    </SettingsSection>
   );
 }

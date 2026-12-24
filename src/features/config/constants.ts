@@ -1,21 +1,10 @@
-import type { ComponentType } from 'react';
-import {
-  IconCode,
-  IconKey,
-  IconNetwork,
-  IconSatellite,
-  IconScrollText,
-  IconShield,
-  IconSlidersHorizontal,
-  type IconProps,
-} from '@/components/ui/icons';
 import type { VisualConfigFieldPath } from '@/types/visualConfig';
 import type { VisualSectionId } from './searchIndex';
 
 /** 编辑模式：可视化表单 or YAML 源码。 */
 export type ConfigEditorMode = 'visual' | 'source';
 
-/** 顶部 tabs：'common'（常用，原简单模式的继任者）+ 6 个正典分区。 */
+/** 分区列表：'common'（常用，原简单模式的继任者）+ 6 个正典分区。 */
 export type ConfigTabId = 'common' | VisualSectionId;
 
 export const CONFIG_SECTION_IDS = [
@@ -29,35 +18,8 @@ export const CONFIG_SECTION_IDS = [
 
 export const CONFIG_TAB_IDS: readonly ConfigTabId[] = ['common', ...CONFIG_SECTION_IDS];
 
-/** 分区序号（01–06）。常用 tab 是别名视图，不占序号。 */
-export const SECTION_INDEX_LABELS: Record<VisualSectionId, string> = {
-  connectivity: '01',
-  network: '02',
-  logging: '03',
-  streaming: '04',
-  advanced: '05',
-  payload: '06',
-};
-
-export const CONFIG_TAB_ICONS: Record<ConfigTabId, ComponentType<IconProps>> = {
-  common: IconSlidersHorizontal,
-  connectivity: IconKey,
-  network: IconNetwork,
-  logging: IconScrollText,
-  streaming: IconSatellite,
-  advanced: IconShield,
-  payload: IconCode,
-};
-
-/** 常用 tab 的 6 个字段（原简单模式），渲染源与正典分区共享（fields/sharedFields.tsx）。 */
-export const COMMON_FIELD_IDS = [
-  'host',
-  'port',
-  'apiKeys',
-  'proxyUrl',
-  'debug',
-  'loggingToFile',
-] as const;
+/** 常用分区的字段，渲染源与正典分区共享（fields/sharedFields.tsx）。 */
+export const COMMON_FIELD_IDS = ['host', 'port', 'proxyUrl', 'debug', 'loggingToFile'] as const;
 
 /**
  * 每个分区承载的校验字段路径（tab 错误徽章的分桶依据）。

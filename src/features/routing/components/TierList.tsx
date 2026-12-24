@@ -1,6 +1,5 @@
-import { Fragment, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { InfoTip } from '@/components/ui/Tooltip';
 import type { ResolvedTheme } from '@/types';
 import type {
   RoutePreview,
@@ -11,18 +10,11 @@ import type {
 } from '@/types/routing';
 import { activeCooldownSeconds, canStepMember, tierIndexOf } from '../logic';
 import { useDragAutoScroll } from '../useDragAutoScroll';
-import { MemberCard } from './MemberCard';
+import { useReorderMotion } from '../useReorderMotion';
+import { MemberRow } from './MemberRow';
 import styles from '../RoutingPage.module.scss';
 
-const TIER_STATE_CLASS: Record<RouteTierState, string> = {
-  active: styles.tierActive,
-  standby: styles.tierStandby,
-  skipped: styles.tierSkipped,
-  cooling: styles.tierCooling,
-  unknown: styles.tierUnknown,
-};
-
-export interface TierLadderProps {
+export interface TierListProps {
   members: ReadonlyMap<string, RoutingMember>;
   draft: RoutingDraft;
   preview: RoutePreview;
@@ -30,7 +22,6 @@ export interface TierLadderProps {
   model: string | null;
   nowMs: number;
   theme: ResolvedTheme;
-  entryControl: ReactNode;
   onMove: (key: string, target: RoutingDropTarget) => void;
   onStep: (key: string, direction: 'up' | 'down') => void;
   onEditWeights: (key: string) => void;
@@ -43,7 +34,10 @@ const sameTarget = (left: RoutingDropTarget | null, right: RoutingDropTarget) =>
     ? left.tierId === (right as { tierId: string }).tierId
     : left.index === (right as { index: number }).index);
 
-export function TierLadder({
+const memberKeyOf = (row: HTMLElement) => row.dataset.memberKey;
+
+/** The tiers in the order they are tried. Drag, menu and arrow keys all rearrange them. */
+export function TierList({
   members,
   draft,
   preview,
@@ -51,17 +45,22 @@ export function TierLadder({
   model,
   nowMs,
   theme,
-  entryControl,
   onMove,
   onStep,
   onEditWeights,
-}: TierLadderProps) {
+}: TierListProps) {
   const { t } = useTranslation();
   const [dragKey, setDragKey] = useState<string | null>(null);
   const [hover, setHover] = useState<RoutingDropTarget | null>(null);
-  const ladderRef = useRef<HTMLOListElement>(null);
-  useDragAutoScroll(dragKey !== null, ladderRef);
+  const listRef = useRef<HTMLOListElement>(null);
   const tiers = draft.tiers;
+  useDragAutoScroll(dragKey !== null, listRef);
+  useReorderMotion(
+    listRef,
+    '[data-member-key]',
+    memberKeyOf,
+    tiers.map((tier) => tier.memberKeys.join()).join('|')
+  );
   const routeByTier = new Map(preview.tiers.map((tier) => [tier.tierId, tier]));
 
   const isValidTarget = (target: RoutingDropTarget): boolean => {
@@ -97,12 +96,13 @@ export function TierLadder({
     setHover(null);
   };
 
-  const tierStateText = (state: RouteTierState | undefined): string => {
+  /** The order already says who serves and who waits; only what departs from it needs words. */
+  const tierNote = (state: RouteTierState | undefined, index: number): string | null => {
     switch (state) {
       case 'active':
-        return t('routing.tier_state_active');
+        return index > 0 || model ? t('routing.tier_state_active') : null;
       case 'standby':
-        return t('routing.tier_state_standby');
+        return null;
       case 'cooling':
         return t('routing.tier_state_cooling');
       case 'unknown':
@@ -112,108 +112,86 @@ export function TierLadder({
     }
   };
 
+  // The gap keeps its height while dragging, so no row moves away from under the pointer.
   const renderGap = (index: number) => {
     const target: RoutingDropTarget = { kind: 'gap', index };
-    const valid = isValidTarget(target);
-    const hovered = sameTarget(hover, target);
-    const between = index > 0;
     const className = [
       styles.gap,
-      dragKey && valid ? styles.gapOpen : '',
-      hovered ? styles.gapHover : '',
+      isValidTarget(target) ? styles.gapOpen : '',
+      sameTarget(hover, target) ? styles.gapHover : '',
     ]
       .filter(Boolean)
       .join(' ');
     return (
-      <li className={className} {...dropHandlers(target)} aria-hidden={!between || undefined}>
-        <span className={styles.rail} aria-hidden="true" />
-        {dragKey && valid ? (
-          <span className={styles.gapDrop}>{t('routing.drop_new_tier')}</span>
-        ) : between ? (
-          // The rail already draws the fall-through; the sentence is for assistive tech only.
-          <span className={styles.srOnly}>{t('routing.connector')}</span>
-        ) : null}
+      <li className={className} aria-hidden="true" {...dropHandlers(target)}>
+        {isValidTarget(target) ? t('routing.drop_new_tier') : null}
       </li>
     );
   };
 
   return (
-    <ol ref={ladderRef} className={styles.ladder}>
-      <li className={styles.entry}>
-        <span className={styles.entryDot} aria-hidden="true" />
-        <span className={styles.entryLabel}>
-          {t('routing.entry')}
-          {/* What the preview below leaves out (the preview caveat). */}
-          <InfoTip content={t('routing.footnote')} label={t('routing.entry')} />
-        </span>
-        <div className={styles.entryControl}>{entryControl}</div>
-      </li>
+    <ol ref={listRef} className={styles.tiers} aria-label={t('routing.title')}>
       {tiers.map((tier, index) => {
         const route = routeByTier.get(tier.id);
         const routeMembers = new Map(route?.members.map((member) => [member.key, member]));
+        // Equal shares say the same number on every row; only a real split is worth showing.
+        const uneven = new Set(route?.members.map((member) => member.share)).size > 1;
         const target: RoutingDropTarget = { kind: 'tier', tierId: tier.id };
         const tierMembers = tier.memberKeys.flatMap((key) => members.get(key) ?? []);
         const priority = priorities[tier.memberKeys[0]] ?? 0;
         const originals = new Set(tierMembers.map((member) => member.priority));
         const original = originals.size === 1 ? [...originals][0] : null;
         const changed = tierMembers.some((member) => priorities[member.key] !== member.priority);
-        const className = [
-          styles.tier,
-          route ? TIER_STATE_CLASS[route.state] : '',
-          sameTarget(hover, target) ? styles.tierHover : '',
-        ]
-          .filter(Boolean)
-          .join(' ');
         const label = index === 0 ? t('routing.tier_primary') : t('routing.tier_backup', { index });
+        const note = tierNote(route?.state, index);
         return (
           <Fragment key={tier.id}>
             {renderGap(index)}
-            <li className={className} {...dropHandlers(target)} aria-label={label}>
+            <li
+              className={
+                sameTarget(hover, target) ? `${styles.tier} ${styles.tierHover}` : styles.tier
+              }
+              data-state={route?.state}
+              {...dropHandlers(target)}
+            >
               <div className={styles.tierHead}>
-                <span className={styles.tierIndex} aria-hidden="true">
-                  {index + 1}
-                </span>
-                <span className={styles.tierName}>{label}</span>
+                <h2 className={styles.tierName}>{label}</h2>
+                {note ? <span className={styles.tierNote}>{note}</span> : null}
                 <span className={changed ? styles.tierPriorityChanged : styles.tierPriority}>
-                  {changed && original !== null
+                  {changed && original !== null && original !== priority
                     ? t('routing.tier_priority_changed', { from: original, to: priority })
                     : t('routing.tier_priority', { priority })}
                 </span>
-                <span className={styles.tierState}>{tierStateText(route?.state)}</span>
               </div>
-              <div className={styles.tierMembers}>
-                {tierMembers.map((member) => (
-                  <MemberCard
-                    key={member.key}
-                    member={member}
-                    route={routeMembers.get(member.key)}
-                    strategy={draft.settings.strategy}
-                    weights={draft.weights[member.key] ?? []}
-                    cooldownSeconds={activeCooldownSeconds(member, model, nowMs)}
-                    theme={theme}
-                    canMoveUp={!member.locked && canStepMember(tiers, member.key, 'up')}
-                    canMoveDown={!member.locked && canStepMember(tiers, member.key, 'down')}
-                    dragging={dragKey === member.key}
-                    onDragStart={setDragKey}
-                    onDragEnd={endDrag}
-                    onStep={onStep}
-                    onEditWeights={onEditWeights}
-                  />
-                ))}
-              </div>
+              {tierMembers.map((member) => (
+                <MemberRow
+                  key={member.key}
+                  member={member}
+                  route={routeMembers.get(member.key)}
+                  showShare={uneven}
+                  strategy={draft.settings.strategy}
+                  weights={draft.weights[member.key] ?? []}
+                  cooldownSeconds={activeCooldownSeconds(member, model, nowMs)}
+                  theme={theme}
+                  canMoveUp={!member.locked && canStepMember(tiers, member.key, 'up')}
+                  canMoveDown={!member.locked && canStepMember(tiers, member.key, 'down')}
+                  dragging={dragKey === member.key}
+                  onDragStart={setDragKey}
+                  onDragEnd={endDrag}
+                  onStep={onStep}
+                  onEditWeights={onEditWeights}
+                />
+              ))}
             </li>
           </Fragment>
         );
       })}
       {renderGap(tiers.length)}
       <li className={styles.exhausted}>
-        <span className={styles.exhaustedDot} aria-hidden="true" />
-        <span className={styles.entryLabel}>{t('routing.exhausted')}</span>
-        <span className={styles.exhaustedText}>
-          {draft.settings.requestRetry > 0
-            ? t('routing.exhausted_retry', { count: draft.settings.requestRetry })
-            : t('routing.exhausted_no_retry')}
-        </span>
+        {t('routing.exhausted')}:{' '}
+        {draft.settings.requestRetry > 0
+          ? t('routing.exhausted_retry', { count: draft.settings.requestRetry })
+          : t('routing.exhausted_no_retry')}
       </li>
     </ol>
   );

@@ -262,9 +262,7 @@ export const PayloadRulesEditor = memo(function PayloadRulesEditor({
       ))}
 
       {rules.length === 0 && (
-        <div className={styles.emptyState}>
-          {t('config_management.visual.payload_rules.no_rules')}
-        </div>
+        <p className={styles.emptyState}>{t('config_management.visual.payload_rules.no_rules')}</p>
       )}
 
       <div className={styles.actionRow}>

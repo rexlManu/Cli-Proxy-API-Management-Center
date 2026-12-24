@@ -26,7 +26,11 @@ export function readOAuthErrorRules(
                 const fields = isRecord(rule) ? { ...rule } : {};
                 for (const key of ['match', 'match-regexr']) {
                   if (Array.isArray(fields[key]))
-                    fields[key] = sourceStringList(doc, [...root, channel, index, key], fields[key]);
+                    fields[key] = sourceStringList(
+                      doc,
+                      [...root, channel, index, key],
+                      fields[key]
+                    );
                 }
                 return normalizeErrorRule(fields);
               })

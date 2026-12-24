@@ -8,12 +8,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
 import { AutocompleteInput } from '@/components/ui/AutocompleteInput';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { FieldLabel } from '@/components/ui/FieldLabel';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { FloatingSaveBar } from '@/features/config/components/FloatingSaveBar';
+import { summarizeNames } from '@/features/config/uiState';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
-import { useRevealGroup } from '@/hooks/motion';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import {
   RoutingConflictError,
@@ -45,11 +48,10 @@ import {
   resolveRoute,
   stepMember,
 } from './logic';
+import { SETTING_LABEL_KEYS } from './format';
 import { ChangeReviewDialog } from './components/ChangeReviewDialog';
 import { PolicyPanel } from './components/PolicyPanel';
-import { RoutingSaveBar } from './components/RoutingSaveBar';
-import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
-import { TierLadder } from './components/TierLadder';
+import { TierList } from './components/TierList';
 import { WeightDialog } from './components/WeightDialog';
 import styles from './RoutingPage.module.scss';
 
@@ -75,8 +77,6 @@ export function RoutingPage() {
     cooldownClock.getSnapshot,
     cooldownClock.getSnapshot
   );
-  const revealRef = useRevealGroup<HTMLDivElement>();
-  const layoutRef = useRef<HTMLDivElement>(null);
   const pageTransitionLayer = usePageTransitionLayer();
   // A page sliding out must not leave its portalled save bar behind.
   const isCurrentLayer = pageTransitionLayer ? pageTransitionLayer.isCurrentLayer : true;
@@ -102,7 +102,9 @@ export function RoutingPage() {
     const known = catalogRef.current;
     // Each board load retries failed lookups (null), but keeps successful empty lists.
     const channels = neededChannels(next).filter((channel) => known.channels[channel] == null);
-    const credentials = neededCredentialModels(next).filter((name) => known.credentials[name] == null);
+    const credentials = neededCredentialModels(next).filter(
+      (name) => known.credentials[name] == null
+    );
     const total = channels.length + credentials.length;
     if (total === 0) {
       setModelProgress(null);
@@ -216,6 +218,19 @@ export function RoutingPage() {
     [board, catalog]
   );
 
+  const changedNames = useMemo(
+    () => [
+      ...new Set(
+        plan?.changes.map((change) =>
+          change.kind === 'setting'
+            ? t(SETTING_LABEL_KEYS[change.field])
+            : (members.get(change.memberKey)?.name ?? change.memberKey)
+        )
+      ),
+    ],
+    [members, plan, t]
+  );
+
   const applyTiers = useCallback(
     (tiers: RoutingTier[]) => {
       if (!board || !draft) return;
@@ -240,12 +255,13 @@ export function RoutingPage() {
   const handleStep = useCallback(
     (key: string, direction: 'up' | 'down') => {
       if (draft) applyTiers(stepMember(draft.tiers, key, direction));
-      // Keep keyboard focus on the moved card after it re-renders in its new tier.
+      // Keep keyboard focus on the moved row after it re-renders in its new tier.
       requestAnimationFrame(() => {
-        const card = document.querySelector<HTMLElement>(
+        const buttons = document.querySelectorAll<HTMLElement>(
           `[data-member-key="${CSS.escape(key)}"] button`
         );
-        card?.focus();
+        // Phones hide the drag handle.
+        [...buttons].find((button) => button.offsetParent !== null)?.focus();
       });
     },
     [draft, applyTiers]
@@ -312,31 +328,12 @@ export function RoutingPage() {
     }
   };
 
-  const entryControl = (
-    <div className={styles.modelPicker}>
-      <AutocompleteInput
-        value={model}
-        onChange={setModel}
-        options={modelOptions}
-        placeholder={t('routing.model_placeholder')}
-        wrapperClassName={styles.modelInput}
-        className={styles.modelField}
-        id="routing-model-preview"
-      />
-      {modelProgress ? (
-        <span className={styles.modelProgress} role="status">
-          {t('routing.models_loading', { done: modelProgress.done, total: modelProgress.total })}
-        </span>
-      ) : null}
-    </div>
-  );
-
   const renderBody = () => {
     if (loading) {
       return (
         <div className={styles.skeletons} aria-busy="true" aria-label={t('routing.loading')}>
-          {[0, 1, 2].map((index) => (
-            <Skeleton key={index} height={96} />
+          {[144, 96].map((height) => (
+            <Skeleton key={height} height={height} />
           ))}
         </div>
       );
@@ -355,25 +352,32 @@ export function RoutingPage() {
     }
     if (!board || !draft || !preview) return null;
     if (board.members.length === 0) {
-      return <EmptyState title={t('routing.empty_title')} description={t('routing.empty_desc')} />;
+      return (
+        <EmptyState
+          title={t('routing.empty_title')}
+          description={t('routing.empty_desc')}
+          action={
+            <a className="btn btn-primary" href="#/oauth">
+              {t('routing.empty_action')}
+            </a>
+          }
+        />
+      );
     }
     return (
-      <div className={styles.layout} ref={layoutRef}>
-        <section className={styles.board} aria-label={t('routing.title')}>
-          <TierLadder
-            members={members}
-            draft={draft}
-            preview={preview}
-            priorities={priorities}
-            model={selectedModel}
-            nowMs={nowMs}
-            theme={resolvedTheme}
-            entryControl={entryControl}
-            onMove={handleMove}
-            onStep={handleStep}
-            onEditWeights={handleEditWeights}
-          />
-        </section>
+      <div className={styles.layout}>
+        <TierList
+          members={members}
+          draft={draft}
+          preview={preview}
+          priorities={priorities}
+          model={selectedModel}
+          nowMs={nowMs}
+          theme={resolvedTheme}
+          onMove={handleMove}
+          onStep={handleStep}
+          onEditWeights={handleEditWeights}
+        />
         <PolicyPanel settings={draft.settings} disabled={saving} onChange={handleSettings} />
       </div>
     );
@@ -382,23 +386,51 @@ export function RoutingPage() {
   const editingMember = weightEdit ? (members.get(weightEdit.key) ?? null) : null;
 
   return (
-    <div className={styles.page} ref={revealRef}>
+    <div className={styles.page}>
       <header className={styles.header}>
-        <h1 className={styles.title} data-reveal>
-          {t('routing.title')}
-        </h1>
+        <div className={styles.heading}>
+          <h1 className={styles.title}>{t('routing.title')}</h1>
+          <p className={styles.meta}>{t('routing.order_hint')}</p>
+        </div>
+        {board && board.members.length > 0 ? (
+          <div className={styles.model}>
+            <div className={styles.modelLabel}>
+              <FieldLabel
+                htmlFor="routing-model-preview"
+                label={t('routing.model_label')}
+                hint={t('routing.footnote')}
+              />
+              {modelProgress ? (
+                <span className={styles.modelProgress} role="status">
+                  {t('routing.models_loading', {
+                    done: modelProgress.done,
+                    total: modelProgress.total,
+                  })}
+                </span>
+              ) : null}
+            </div>
+            <AutocompleteInput
+              value={model}
+              onChange={setModel}
+              options={modelOptions}
+              placeholder={t('routing.model_placeholder')}
+              id="routing-model-preview"
+            />
+          </div>
+        ) : null}
       </header>
 
       {renderBody()}
 
-      <RoutingSaveBar
+      <FloatingSaveBar
         visible={isCurrentLayer && !loading && dirty}
-        count={plan?.changes.length ?? 0}
+        statusText={t('config_management.unsaved_fields', { fields: summarizeNames(changedNames) })}
+        statusTone="warning"
         saving={saving}
-        saveDisabled={!connected}
+        saveDisabled={saving || !connected}
+        discardDisabled={saving}
         onSave={() => setReviewOpen(true)}
         onDiscard={discard}
-        layoutRef={layoutRef}
       />
 
       {!loading && plan ? (

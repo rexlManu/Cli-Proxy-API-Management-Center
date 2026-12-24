@@ -59,7 +59,8 @@ test.skipIf(!origin || !playwright)(
       await page.goto(`${origin}/#/logs`);
       await page.locator('input[type=password]').fill('fixture');
       await page.getByRole('button', { name: 'Login', exact: true }).click();
-      await page.getByRole('button', { name: 'Error Request Logs', exact: true }).first().click();
+      await page.getByRole('button', { name: 'More log actions' }).click();
+      await page.getByRole('menuitem', { name: 'Error Request Logs', exact: true }).click();
       const open = page.getByRole('button', { name: 'Open', exact: true });
       await open.click();
       await page.locator('body[data-preview=pending]').waitFor();

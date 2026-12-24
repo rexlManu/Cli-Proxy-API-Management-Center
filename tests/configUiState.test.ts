@@ -4,7 +4,6 @@ import {
   CONFIG_SECTION_IDS,
   CONFIG_TAB_IDS,
   FIELD_VALUE_KEYS,
-  SECTION_INDEX_LABELS,
 } from '@/features/config/constants';
 import {
   CONFIG_FIELD_SEARCH_INDEX,
@@ -12,13 +11,13 @@ import {
   searchConfigFields,
 } from '@/features/config/searchIndex';
 import {
-  buildHeaderMeta,
   countSectionErrors,
-  countTotalErrors,
   readSavedMode,
   readSavedSection,
   resolveDirtyTabs,
+  resolveFieldEntries,
   resolveStatus,
+  summarizeNames,
   type ConfigStatusInput,
 } from '@/features/config/uiState';
 import type { VisualConfigValidationErrors } from '@/types/visualConfig';
@@ -56,13 +55,6 @@ describe('resolveStatus', () => {
     expect(resolveStatus(statusInput()).key).toBe('synced');
   });
 
-  test('validation_blocked short key lives at config_management top level (regression: old .visual. path bug)', () => {
-    const status = resolveStatus(statusInput({ validationBlocked: true }));
-    expect(status.shortLabelKey).toBe('config_management.validation_blocked_short');
-    expect(status.labelKey).toBe('config_management.visual.validation.validation_blocked');
-    expect(status.tone).toBe('error');
-  });
-
   test('every status resolves label keys that exist in en', async () => {
     const json = (await Bun.file('src/i18n/locales/en.json').json()) as Record<string, unknown>;
     const resolveKey = (path: string): unknown =>
@@ -83,7 +75,6 @@ describe('resolveStatus', () => {
     for (const overrides of inputs) {
       const status = resolveStatus(statusInput(overrides));
       expect(typeof resolveKey(status.labelKey)).toBe('string');
-      expect(typeof resolveKey(status.shortLabelKey)).toBe('string');
     }
   });
 });
@@ -122,16 +113,22 @@ describe('countSectionErrors', () => {
   });
 });
 
-describe('countTotalErrors', () => {
-  test('sums field errors plus the payload flag', () => {
-    const errors: VisualConfigValidationErrors = {
-      port: 'port_range',
-      maxRetryInterval: 'non_negative_integer',
-      logsMaxTotalSizeMb: undefined,
-    };
-    expect(countTotalErrors(errors, false)).toBe(2);
-    expect(countTotalErrors(errors, true)).toBe(3);
-    expect(countTotalErrors(undefined, false)).toBe(0);
+describe('naming what changed', () => {
+  test('value keys resolve to their fields once each, in page order', () => {
+    const entries = resolveFieldEntries(new Set(['streaming.bootstrapRetries', 'port', 'debug']));
+    expect(entries.map((entry) => entry.fieldId).sort()).toEqual([
+      'debug',
+      'port',
+      'streamingBootstrapRetries',
+    ]);
+    expect(entries).toEqual(CONFIG_FIELD_SEARCH_INDEX.filter((entry) => entries.includes(entry)));
+    expect(resolveFieldEntries(['not-a-real-key'])).toEqual([]);
+  });
+
+  test('names three fields and counts the rest', () => {
+    expect(summarizeNames(['Port'])).toBe('Port');
+    expect(summarizeNames(['Port', 'Host', 'Debug'])).toBe('Port, Host, Debug');
+    expect(summarizeNames(['Port', 'Host', 'Debug', 'TLS', 'Proxy'])).toBe('Port, Host, Debug +2');
   });
 });
 
@@ -145,7 +142,7 @@ describe('resolveDirtyTabs', () => {
   });
 
   test('a common field lights both the common tab and its canonical section', () => {
-    const tabs = resolveDirtyTabs(new Set(['apiKeysText']));
+    const tabs = resolveDirtyTabs(new Set(['port']));
     expect(tabs.has('common')).toBe(true);
     expect(tabs.has('connectivity')).toBe(true);
     expect(tabs.size).toBe(2);
@@ -163,16 +160,9 @@ describe('resolveDirtyTabs', () => {
 });
 
 describe('Antigravity credits UI and search', () => {
-  test('removes the quota tab and keeps section numbering contiguous', () => {
+  test('removes the quota tab', () => {
     expect(CONFIG_TAB_IDS).not.toContain('quota');
-    expect(CONFIG_SECTION_IDS.map((id) => SECTION_INDEX_LABELS[id])).toEqual([
-      '01',
-      '02',
-      '03',
-      '04',
-      '05',
-      '06',
-    ]);
+    expect(CONFIG_SECTION_IDS).toHaveLength(6);
     expect(CONFIG_FIELD_SEARCH_INDEX.some((entry) => String(entry.sectionId) === 'quota')).toBe(
       false
     );
@@ -200,58 +190,6 @@ describe('Antigravity credits UI and search', () => {
         expect(searchConfigFields(query, translate)).toContainEqual(entry);
       }
     }
-  });
-});
-
-describe('buildHeaderMeta', () => {
-  const base = {
-    fieldCount: 58,
-    status: resolveStatus(statusInput()),
-    dirtyCount: 0,
-    sourceDirty: false,
-    errorCount: 0,
-  };
-
-  test('blocking statuses come directly from the page status machine', () => {
-    for (const key of ['disconnected', 'loading', 'load_failed'] as const) {
-      const status = resolveStatus(
-        statusInput({
-          disconnected: key === 'disconnected',
-          loading: key === 'loading',
-          loadFailed: key === 'load_failed',
-        })
-      );
-      const meta = buildHeaderMeta({ ...base, status, dirtyCount: 3 });
-      expect(meta.map((segment) => segment.key)).toEqual(['fields', key]);
-    }
-  });
-
-  test('clean state ends with a synced segment', () => {
-    const meta = buildHeaderMeta(base);
-    expect(meta.map((segment) => segment.key)).toEqual(['fields', 'synced']);
-    expect(meta[0].count).toBe(58);
-  });
-
-  test('dirty and errors stack after the field count', () => {
-    const status = resolveStatus(statusInput({ validationBlocked: true, dirty: true }));
-    const meta = buildHeaderMeta({ ...base, status, dirtyCount: 3, errorCount: 2 });
-    expect(meta.map((segment) => segment.key)).toEqual(['fields', 'dirty', 'errors']);
-    expect(meta[1].count).toBe(3);
-    expect(meta[1].tone).toBe('warning');
-    expect(meta[2].count).toBe(2);
-    expect(meta[2].tone).toBe('error');
-  });
-
-  test('source dirty supersedes the visual dirty count', () => {
-    const status = resolveStatus(statusInput({ dirty: true }));
-    const meta = buildHeaderMeta({ ...base, status, dirtyCount: 3, sourceDirty: true });
-    expect(meta.map((segment) => segment.key)).toEqual(['fields', 'dirty_source']);
-  });
-
-  test('yaml error shows without a synced tail', () => {
-    const status = resolveStatus(statusInput({ yamlError: true }));
-    const meta = buildHeaderMeta({ ...base, status });
-    expect(meta.map((segment) => segment.key)).toEqual(['fields', 'yaml_error']);
   });
 });
 
