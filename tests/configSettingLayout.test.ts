@@ -1,15 +1,13 @@
-// 两列排布不变量：渲染每个分区，逐个列表检查——任何一行都不会在右侧留下空格。
-// 落单补整行只看 SettingList 直接子元素的 props，包装组件把 wide 藏在内部就会算错奇偶；
-// 这里用真实分区渲染兜住这类回归。
+// Settings are one column of rows on the page. Render every section and check that no row sits
+// inside another one, that no field appears twice, and that long values get the wide control.
 
 import { describe, expect, mock, test } from 'bun:test';
 import { join } from 'node:path';
 import { createElement, type ComponentType } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_VISUAL_VALUES } from '@/types/visualConfig';
-import { resolveRowSpans } from '@/features/config/components/fields/rowSpans';
 
-// bun 把 CSS Module 解析成路径字符串，类名全是 undefined；改成按原名回显，才能在标记里看到 rowWide。
+// bun resolves a CSS module to a path string; echo class names so the markup shows them.
 mock.module(
   join(import.meta.dir, '../src/features/config/components/fields/Field.module.scss'),
   () => ({
@@ -31,7 +29,7 @@ const sections = {
 } as Record<string, ComponentType<Record<string, unknown>>>;
 
 const translations = i18n.cloneInstance({ lng: 'en' });
-const render = (Section: ComponentType<Record<string, unknown>>, tlsEnable: boolean) =>
+const render = (Section: ComponentType<Record<string, unknown>>, tlsEnable = false) =>
   renderToStaticMarkup(
     createElement(
       I18nextProvider,
@@ -44,59 +42,50 @@ const render = (Section: ComponentType<Record<string, unknown>>, tlsEnable: bool
     )
   );
 
-/** 每个列表容器里按顺序排列的行：[fieldId, 是否占整行]。列表之间不嵌套。 */
-function listsOf(markup: string) {
-  return markup
-    .split('class="list"')
-    .slice(1)
-    .map((chunk) =>
-      [...chunk.split('class="group"')[0].matchAll(/<div id="cfg-field-([^"]+)" class="([^"]*)"/g)]
-        .filter(([, , classes]) => classes.split(' ').includes('row'))
-        .map(([, fieldId, classes]) => ({ fieldId, wide: classes.split(' ').includes('rowWide') }))
-    );
-}
-
-describe('two-column setting layout', () => {
-  for (const [name, Section] of Object.entries(sections)) {
-    for (const tlsEnable of name === 'connectivity' ? [false, true] : [false]) {
-      test(`${name}${tlsEnable ? ' (TLS on)' : ''}: no list leaves a half-empty row`, () => {
-        const lists = listsOf(render(Section, tlsEnable));
-        expect(lists.length).toBeGreaterThan(0);
-        for (const rows of lists) {
-          expect(rows.length).toBeGreaterThan(0);
-          const wide = rows.map((row) => row.wide);
-          // 已经排好的版式再算一遍不应再有需要补整行的落单行
-          expect({ rows: rows.map((row) => row.fieldId), wide: resolveRowSpans(wide) }).toEqual({
-            rows: rows.map((row) => row.fieldId),
-            wide,
-          });
-        }
+/** Every setting row with how many rows and lists it is nested in. */
+function rowsOf(markup: string) {
+  const open: string[] = [];
+  const rows: { fieldId: string; classes: string[]; rows: number; lists: number }[] = [];
+  for (const [tag, close] of markup.matchAll(/<(\/)?div\b[^>]*>/g)) {
+    if (close) {
+      open.pop();
+      continue;
+    }
+    const classes = (tag.match(/class="([^"]*)"/)?.[1] ?? '').split(' ');
+    const fieldId = tag.match(/id="cfg-field-([^"]+)"/)?.[1];
+    if (fieldId && classes.includes('row')) {
+      rows.push({
+        fieldId,
+        classes,
+        rows: open.filter((kind) => kind === 'row').length,
+        lists: open.filter((kind) => kind === 'list').length,
       });
     }
+    open.push(classes.includes('row') ? 'row' : classes.includes('list') ? 'list' : '');
+  }
+  return rows;
+}
+
+describe('setting layout', () => {
+  for (const [name, Section] of Object.entries(sections)) {
+    test(`${name}: rows are never nested and never repeated`, () => {
+      const rows = rowsOf(render(Section, true));
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) {
+        expect(row).toMatchObject({ fieldId: row.fieldId, rows: 0, lists: 1 });
+      }
+      expect(new Set(rows.map((row) => row.fieldId)).size).toBe(rows.length);
+    });
   }
 
-  test('long URL and master switches keep their deliberate full-width rows', () => {
-    const common = listsOf(render(sections.common, false)).flat();
-    const network = listsOf(render(sections.network, false)).flat();
-    const connectivity = listsOf(render(sections.connectivity, true)).flat();
-    const wideOf = (rows: typeof common, fieldId: string) =>
-      rows.find((row) => row.fieldId === fieldId)?.wide;
-    expect(wideOf(common, 'proxyUrl')).toBe(true);
-    expect(wideOf(network, 'proxyUrl')).toBe(true);
-    expect(wideOf(network, 'requestRetry')).toBe(false);
-    expect(wideOf(connectivity, 'tlsEnable')).toBe(true);
-    expect(wideOf(connectivity, 'tlsCert')).toBe(false);
-    expect(wideOf(connectivity, 'tlsKey')).toBe(false);
-  });
-
-  test('Google(SIWG) gives the long client ID its own row and pairs secret with version', () => {
-    const advanced = render(sections.advanced, false);
-    const rows = listsOf(advanced).find((list) => list[0]?.fieldId === 'googleUltraClientId');
-    expect(rows).toEqual([
-      { fieldId: 'googleUltraClientId', wide: true },
-      { fieldId: 'googleUltraClientSecret', wide: false },
-      { fieldId: 'googleUltraClientVersion', wide: false },
-    ]);
-    expect(advanced).toMatch(/id="cfg-field-googleUltraClientId" class="[^"]*\bsize_lg\b/);
+  test('long values get the wide control, numbers the narrow one', () => {
+    const sizeOf = (section: string, fieldId: string) =>
+      rowsOf(render(sections[section], true))
+        .find((row) => row.fieldId === fieldId)
+        ?.classes.find((name) => name.startsWith('size_'));
+    expect(sizeOf('common', 'proxyUrl')).toBe('size_lg');
+    expect(sizeOf('connectivity', 'tlsCert')).toBe('size_lg');
+    expect(sizeOf('advanced', 'googleUltraClientId')).toBe('size_lg');
+    expect(sizeOf('common', 'port')).toBe('size_sm');
   });
 });

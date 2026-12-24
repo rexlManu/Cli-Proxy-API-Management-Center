@@ -4,7 +4,6 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import type { PluginListEntry, PluginListResponse } from '@/types';
 import type { PluginRowStatus } from '../pluginStatus';
 import { PluginRow, PluginRowSkeleton, type PluginRowUpdate } from './PluginRow';
-import { PluginListReveal } from './PluginListReveal';
 import styles from './PluginList.module.scss';
 
 const SKELETON_ROWS = 3;
@@ -51,12 +50,8 @@ export function InstalledPluginsView({
       return (
         <EmptyState
           title={t('plugin_management.no_plugins')}
-          description={t('plugin_management.no_plugins_desc')}
-          action={
-            <Button variant="secondary" size="sm" onClick={onBrowseStore}>
-              {t('plugin_management.browse_store')}
-            </Button>
-          }
+          description={t('plugin_management.no_plugins_desc', { path: response.pluginsDir })}
+          action={<Button onClick={onBrowseStore}>{t('plugin_management.browse_store')}</Button>}
         />
       );
     }
@@ -67,7 +62,7 @@ export function InstalledPluginsView({
           title={t('plugin_management.no_matches')}
           description={t('plugin_management.no_matches_desc', { query })}
           action={
-            <Button variant="secondary" size="sm" onClick={onClearSearch}>
+            <Button variant="secondary" onClick={onClearSearch}>
               {t('plugin_management.clear_search')}
             </Button>
           }
@@ -91,6 +86,9 @@ export function InstalledPluginsView({
             onDelete={() => onDelete(plugin)}
           />
         ))}
+        <p className={styles.path}>
+          {t('plugin_management.plugins_dir')}: <code>{response.pluginsDir}</code>
+        </p>
       </div>
     );
   };
@@ -98,13 +96,13 @@ export function InstalledPluginsView({
   return (
     <>
       {error ? (
-        <div className={styles.errorBox} role="alert">
+        <div className={`error-box ${styles.errorBox}`} role="alert">
           <span>{error}</span>
         </div>
       ) : null}
 
       {data ? (
-        <PluginListReveal>{renderList(data)}</PluginListReveal>
+        renderList(data)
       ) : loading ? (
         <div className={styles.list} aria-busy="true">
           {Array.from({ length: SKELETON_ROWS }, (_, index) => (

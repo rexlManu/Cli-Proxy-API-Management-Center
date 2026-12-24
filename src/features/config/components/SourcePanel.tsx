@@ -35,6 +35,7 @@ export function SourceSearchBar({ search, disabled }: SourceSearchBarProps) {
           onChange={(e) => handleSearchChange(e.target.value)}
           onKeyDown={handleSearchKeyDown}
           placeholder={t('config_management.search_placeholder')}
+          aria-label={t('config_management.search_placeholder')}
           disabled={disabled}
           className={styles.searchInput}
           rightElement={
@@ -52,6 +53,7 @@ export function SourceSearchBar({ search, disabled }: SourceSearchBarProps) {
                 onClick={() => executeSearch('next')}
                 disabled={!searchQuery || disabled}
                 title={t('config_management.search_button')}
+                aria-label={t('config_management.search_button')}
               >
                 <IconSearch size={16} />
               </button>
@@ -62,20 +64,20 @@ export function SourceSearchBar({ search, disabled }: SourceSearchBarProps) {
 
       <div className={styles.searchActions}>
         <Button
-          variant="secondary"
-          size="sm"
+          variant="ghost"
           onClick={handlePrevMatch}
           disabled={!searchQuery || lastSearchedQuery !== searchQuery || searchResults.total === 0}
           title={t('config_management.search_prev')}
+          aria-label={t('config_management.search_prev')}
         >
           <IconChevronUp size={16} />
         </Button>
         <Button
-          variant="secondary"
-          size="sm"
+          variant="ghost"
           onClick={handleNextMatch}
           disabled={!searchQuery || lastSearchedQuery !== searchQuery || searchResults.total === 0}
           title={t('config_management.search_next')}
+          aria-label={t('config_management.search_next')}
         >
           <IconChevronDown size={16} />
         </Button>

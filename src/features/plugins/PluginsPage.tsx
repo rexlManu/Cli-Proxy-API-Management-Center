@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/Input';
-import { IconAlertTriangle, IconSearch } from '@/components/ui/icons';
+import { IconSearch } from '@/components/ui/icons';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useAuthStore } from '@/stores';
 import type { PluginListEntry, PluginStoreEntry } from '@/types';
@@ -19,14 +19,7 @@ import { PluginConfigSheet } from './components/PluginConfigSheet';
 import { PluginInstallGateModal } from './components/PluginInstallGateModal';
 import { PluginInstallOptionsModal } from './components/PluginInstallOptionsModal';
 import { PluginViewSwitch } from './components/PluginViewSwitch';
-import { StoreLayoutSwitch } from './components/StoreLayoutSwitch';
-import {
-  pluginViewPanelId,
-  pluginViewTabId,
-  readStoreLayout,
-  writeStoreLayout,
-  type StoreLayout,
-} from './pluginsView';
+import { pluginViewPanelId, pluginViewTabId } from './pluginsView';
 import type { PluginRowUpdate } from './components/PluginRow';
 import type { StoreRowAction } from './components/StorePluginRow';
 import styles from './PluginsPage.module.scss';
@@ -39,15 +32,10 @@ export function PluginsPage() {
 
   const [view, setView] = usePluginsView();
   // The store view mounts on first visit and then stays mounted (hidden), so switching back
-  // and forth never replays its first-load stagger or loses expanded descriptions.
+  // and forth keeps its expanded entries.
   const [storeVisited, setStoreVisited] = useState(view === 'store');
   if (view === 'store' && !storeVisited) setStoreVisited(true);
   const [filter, setFilter] = useState('');
-  const [storeLayout, setStoreLayout] = useState<StoreLayout>(readStoreLayout);
-  const handleStoreLayoutChange = (layout: StoreLayout) => {
-    setStoreLayout(layout);
-    writeStoreLayout(layout);
-  };
 
   // Each hook refreshes the other's data after a mutation. The hooks are created in sequence,
   // so the cross-calls go through a ref that is filled in once both exist.
@@ -166,84 +154,33 @@ export function PluginsPage() {
   });
 
   const pluginsEnabled = data?.pluginsEnabled ?? store.data?.pluginsEnabled ?? true;
-  const effectiveCount = data?.plugins.filter((plugin) => plugin.effectiveEnabled).length ?? 0;
-  const pluginsDir = data?.pluginsDir || 'plugins';
+  const hasSearch = view === 'store' || (data?.plugins.length ?? 0) > 0;
 
   return (
     <div className={styles.page}>
       <header className={styles.header}>
         <h1 className={styles.title}>{t('plugin_management.title')}</h1>
-      </header>
-
-      {data || !pluginsEnabled || restartNames.length > 0 ? (
-        <div className={styles.summary}>
-          {data ? (
-            <p className={styles.summaryLine}>
-              <span className={styles.summaryItem}>
-                <span
-                  className={`${styles.summaryDot} ${
-                    data.pluginsEnabled ? styles.summaryDotOn : ''
-                  }`}
-                  aria-hidden="true"
-                />
-                {data.pluginsEnabled
-                  ? t('plugin_management.global_on')
-                  : t('plugin_management.global_off')}
-              </span>
-              <span className={styles.summarySep} aria-hidden="true">
-                ·
-              </span>
-              <span className={styles.summaryItem}>
-                {t('plugin_management.summary_effective', {
-                  effective: effectiveCount,
-                  total: data.plugins.length,
-                })}
-              </span>
-              <span className={styles.summarySep} aria-hidden="true">
-                ·
-              </span>
-              <span
-                className={`${styles.summaryItem} ${styles.summaryPath}`}
-                title={`${t('plugin_management.plugins_dir')}: ${pluginsDir}`}
-              >
-                {pluginsDir}
-              </span>
-            </p>
-          ) : null}
-          {!pluginsEnabled ? (
-            <p className={styles.notice}>
-              <IconAlertTriangle size={14} />
-              <span>{t('plugin_management.global_disabled_hint')}</span>
-            </p>
-          ) : null}
-          {restartNames.length > 0 ? (
-            <p className={styles.notice} role="status">
-              <IconAlertTriangle size={14} />
-              <span>
-                {t('plugin_store.restart_required_banner', { plugins: restartNames.join(', ') })}
-              </span>
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className={styles.toolbar}>
         <PluginViewSwitch
           view={view}
-          counts={{
-            installed: data ? data.plugins.length : null,
-            store: store.data ? store.data.plugins.length : null,
-          }}
+          installedCount={data?.plugins.length ?? 0}
           updatesAvailable={updatesByID.size > 0}
           onChange={setView}
         />
-        {view === 'store' ? (
-          <StoreLayoutSwitch
-            value={storeLayout}
-            onChange={handleStoreLayoutChange}
-            className={styles.layoutSwitch}
-          />
-        ) : null}
+      </header>
+
+      {!pluginsEnabled ? (
+        <p className={styles.notice} role="status">
+          {t('plugin_management.global_disabled_hint')}{' '}
+          <a href="#/config?field=pluginsEnabled">{t('plugin_management.open_plugins_setting')}</a>
+        </p>
+      ) : null}
+      {restartNames.length > 0 ? (
+        <p className={styles.notice} role="status">
+          {t('plugin_store.restart_required_banner', { plugins: restartNames.join(', ') })}
+        </p>
+      ) : null}
+
+      {hasSearch ? (
         <div className={styles.search}>
           <Input
             type="search"
@@ -254,7 +191,7 @@ export function PluginsPage() {
             rightElement={<IconSearch size={16} />}
           />
         </div>
-      </div>
+      ) : null}
 
       <section
         id={pluginViewPanelId('installed')}
@@ -301,7 +238,6 @@ export function PluginsPage() {
             error={store.error}
             loading={store.loading}
             entries={visibleEntries}
-            layout={storeLayout}
             query={query}
             connected={connected}
             actionBusy={installed.actionBusy}

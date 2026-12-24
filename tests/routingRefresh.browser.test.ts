@@ -60,7 +60,9 @@ test.skipIf(!origin || !playwright)(
       expect(await retry.count()).toBe(0);
       expect(await page.locator('[data-member-key]').count()).toBe(0);
       expect(
-        await page.getByRole('button', { name: 'Save', exact: true, disabled: false }).count()
+        await page
+          .getByRole('button', { name: 'Save changes', exact: true, disabled: false })
+          .count()
       ).toBe(0);
       gate.resolve();
       await retry.waitFor();
@@ -70,7 +72,7 @@ test.skipIf(!origin || !playwright)(
       expect(modelRequests).toBe(2);
       expect(cachedRequests).toBe(1);
       await retry.fill('2');
-      await page.getByRole('region', { name: 'Unsaved routing changes' }).waitFor();
+      await page.getByRole('region', { name: 'Unsaved changes' }).waitFor();
     } finally {
       gate.resolve();
       await browser.close();

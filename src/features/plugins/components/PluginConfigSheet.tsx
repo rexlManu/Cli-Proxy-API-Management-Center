@@ -66,19 +66,12 @@ const describedBy = (id: string, description: string | undefined) =>
 
 function SheetSkeleton() {
   return (
-    <div className={styles.skeleton} aria-hidden="true">
-      {[2, 3].map((rows, groupIndex) => (
-        <section key={groupIndex} className={styles.section}>
-          <Skeleton width={96} height={12} rounded={4} />
-          <div className={styles.group}>
-            {Array.from({ length: rows }, (_, index) => (
-              <div key={index} className={styles.skeletonRow}>
-                <Skeleton width={index === 0 ? '32%' : '24%'} height={13} rounded={4} />
-                <Skeleton width={index === 0 ? '40%' : '18%'} height={13} rounded={4} />
-              </div>
-            ))}
-          </div>
-        </section>
+    <div className={styles.section} aria-hidden="true">
+      {['28%', '36%', '24%', '40%'].map((width) => (
+        <div key={width} className={styles.switchRow}>
+          <Skeleton width={width} height={14} />
+          <Skeleton width="30%" height={36} />
+        </div>
       ))}
     </div>
   );
@@ -149,7 +142,11 @@ export function PluginConfigSheet({
             placeholder={t('plugin_management.select_placeholder')}
             ariaDescribedBy={describedBy(fieldId, field.description)}
           />
-          {errorText ? <div className={styles.fieldError}>{errorText}</div> : null}
+          {errorText ? (
+            <div className={styles.fieldError} role="alert">
+              {errorText}
+            </div>
+          ) : null}
         </div>
       );
     }
@@ -160,14 +157,18 @@ export function PluginConfigSheet({
           {fieldLabel(fieldId, field.name, field.description)}
           <textarea
             id={fieldId}
-            className={styles.textarea}
+            className={`input ${styles.textarea}`}
             value={textValue}
             onChange={handleTextChange(field.name)}
             placeholder={fieldType === 'array' ? '[]' : '{}'}
             spellCheck={false}
             aria-describedby={describedBy(fieldId, field.description)}
           />
-          {errorText ? <div className={styles.fieldError}>{errorText}</div> : null}
+          {errorText ? (
+            <div className={styles.fieldError} role="alert">
+              {errorText}
+            </div>
+          ) : null}
         </div>
       );
     }
@@ -189,33 +190,29 @@ export function PluginConfigSheet({
 
   const renderDetails = (current: PluginListEntry) => {
     const github = current.metadata?.githubRepository.trim();
+    if (!current.path && !github && current.registered) return null;
     return (
       <section className={styles.section}>
         <h3 className={styles.sectionTitle}>{t('plugin_management.details_title')}</h3>
-        <dl className={`${styles.group} ${styles.details}`}>
+        <dl className={styles.details}>
+          {!current.registered ? (
+            <DetailRow label={t('plugin_management.detail_runtime')}>
+              {t('plugin_management.not_registered')}
+            </DetailRow>
+          ) : null}
           {current.path ? (
             <DetailRow label={t('plugin_management.detail_path')}>
               <span className={styles.mono}>{current.path}</span>
             </DetailRow>
           ) : null}
-          <DetailRow label={t('plugin_management.detail_runtime')}>
-            {current.registered
-              ? t('plugin_management.registered')
-              : t('plugin_management.not_registered')}
-          </DetailRow>
-          <DetailRow label={t('plugin_management.detail_config')}>
-            {current.configured
-              ? t('plugin_management.configured')
-              : t('plugin_management.not_configured')}
-          </DetailRow>
-          <DetailRow label={t('plugin_management.oauth')}>
-            {current.supportsOAuth
-              ? t('plugin_management.oauth_supported')
-              : t('plugin_management.oauth_not_supported')}
-          </DetailRow>
+          {current.supportsOAuth ? (
+            <DetailRow label={t('plugin_management.oauth')}>
+              {t('plugin_management.oauth_supported')}
+            </DetailRow>
+          ) : null}
           {github ? (
             <DetailRow label={t('plugin_management.detail_repository')}>
-              <a className={styles.link} href={github} target="_blank" rel="noreferrer">
+              <a href={github} target="_blank" rel="noreferrer">
                 {github.replace(/^https?:\/\/(www\.)?/i, '')}
               </a>
             </DetailRow>
@@ -228,46 +225,41 @@ export function PluginConfigSheet({
   const renderForm = (current: PluginListEntry, currentDraft: PluginConfigDraft) => (
     <>
       <section className={styles.section}>
-        <h3 className={styles.sectionTitle}>{t('plugin_management.base_settings')}</h3>
-        <div className={styles.group}>
-          {renderBooleanRow(
-            'plugin-config-enabled',
-            t('plugin_management.enabled'),
-            t('plugin_management.enabled_hint'),
-            currentDraft.enabled,
-            (enabled) =>
-              onDraftChange((draftValue) => ({ ...draftValue, enabled, enabledTouched: true }))
-          )}
-          <div className={styles.fieldRow}>
-            <Input
-              id="plugin-config-priority"
-              label={t('plugin_management.priority')}
-              value={currentDraft.priority}
-              onChange={(event) => {
-                const value = event.target.value;
-                onDraftChange((draftValue) => ({
-                  ...draftValue,
-                  priority: value,
-                  errors: { ...draftValue.errors, priority: '' },
-                  priorityTouched: true,
-                }));
-              }}
-              inputMode="numeric"
-              error={currentDraft.errors.priority || undefined}
-            />
-          </div>
+        {renderBooleanRow(
+          'plugin-config-enabled',
+          t('plugin_management.enabled'),
+          t('plugin_management.enabled_hint'),
+          currentDraft.enabled,
+          (enabled) =>
+            onDraftChange((draftValue) => ({ ...draftValue, enabled, enabledTouched: true }))
+        )}
+        <div className={styles.fieldRow}>
+          <Input
+            id="plugin-config-priority"
+            label={t('plugin_management.priority')}
+            value={currentDraft.priority}
+            onChange={(event) => {
+              const value = event.target.value;
+              onDraftChange((draftValue) => ({
+                ...draftValue,
+                priority: value,
+                errors: { ...draftValue.errors, priority: '' },
+                priorityTouched: true,
+              }));
+            }}
+            inputMode="numeric"
+            error={currentDraft.errors.priority || undefined}
+          />
         </div>
       </section>
 
       <section className={styles.section}>
         <h3 className={styles.sectionTitle}>{t('plugin_management.config_fields')}</h3>
-        <div className={styles.group}>
-          {current.configFields.length > 0 ? (
-            current.configFields.map((field) => renderFieldEditor(field, currentDraft))
-          ) : (
-            <div className={styles.emptyRow}>{t('plugin_management.no_config_fields')}</div>
-          )}
-        </div>
+        {current.configFields.length > 0 ? (
+          current.configFields.map((field) => renderFieldEditor(field, currentDraft))
+        ) : (
+          <p className={styles.empty}>{t('plugin_management.no_config_fields')}</p>
+        )}
       </section>
     </>
   );
@@ -285,20 +277,20 @@ export function PluginConfigSheet({
       description={shownPlugin ? <span className={styles.mono}>{shownPlugin.id}</span> : null}
       closeDisabled={saving}
       footer={
-        <div className={styles.footer}>
+        <>
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             {t('common.cancel')}
           </Button>
           <Button onClick={onSave} loading={saving} disabled={!shownDraft}>
             {t('common.save')}
           </Button>
-        </div>
+        </>
       }
     >
       {shownPlugin ? (
         <div className={styles.form} aria-busy={!shownDraft}>
-          {renderDetails(shownPlugin)}
           {shownDraft ? renderForm(shownPlugin, shownDraft) : <SheetSkeleton />}
+          {renderDetails(shownPlugin)}
         </div>
       ) : null}
     </Sheet>

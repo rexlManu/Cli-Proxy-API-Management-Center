@@ -79,9 +79,9 @@ export const PluginStoreAuthEditor = memo(function PluginStoreAuthEditor({
   };
 
   return (
-    <div className={styles.storeAuthEditor}>
+    <div className={styles.blockStack}>
       {value.length === 0 ? (
-        <p className={styles.storeAuthEmpty}>
+        <p className={styles.emptyState}>
           {t('config_management.visual.sections.system.store_auth_empty')}
         </p>
       ) : null}
@@ -90,9 +90,9 @@ export const PluginStoreAuthEditor = memo(function PluginStoreAuthEditor({
         const usesBasic = rule.type === 'basic';
         const usesHeader = rule.type === 'header';
         return (
-          <div key={rule.id} className={styles.storeAuthRule}>
-            <div className={styles.storeAuthRuleHeader}>
-              <strong>
+          <div key={rule.id} className={styles.ruleCard}>
+            <div className={styles.ruleCardHeader}>
+              <strong className={styles.ruleCardTitle}>
                 {rule.match || t('config_management.visual.sections.system.store_auth_rule')}
               </strong>
               <Button

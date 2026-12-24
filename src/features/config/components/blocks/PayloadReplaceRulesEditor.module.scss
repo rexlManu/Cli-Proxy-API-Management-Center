@@ -1,10 +1,9 @@
-/* 文本替换：一条规则读作一句话——「对这些模型 / 在这些目标里 / 把 A 换成 B」。
-   三段用发丝线分隔而不是套盒子；操作收成图标，让字面量本身成为每一行的主角。
-   动效只碰 transform / opacity，时长与曲线全部取自主题 tokens。 */
+@use '../../../../styles/mixins' as *;
 
-$ease: var(--ease-out-strong, ease-out);
-$press: var(--dur-press, 160ms);
-$hover: var(--dur-hover, 200ms);
+/* A rule reads as one sentence: for these models, in these messages, replace A with B. */
+
+$ease: var(--ease-out-strong);
+$hover: var(--dur-hover);
 $tool-size: 28px;
 $tools-width: $tool-size * 3 + 2px * 2;
 $index-width: 136px;
@@ -41,19 +40,16 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
 }
 
 .rule {
-  border: 1px solid var(--border-color);
-  border-radius: 0;
-  background: color-mix(in srgb, var(--bg-secondary) 64%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 8px 16px 16px;
+  background: var(--bg-primary);
   transition:
-    border-color $hover $ease,
     opacity $hover $ease,
     transform $hover $ease;
 
-  &[data-invalid='true'] {
-    border-color: var(--destructive-30);
-  }
-
-  /* 新增 / 重排落位时轻轻浮入：位移很小，只为交代「它在这里」。 */
+  /* A new or moved rule settles where it now belongs. */
   @starting-style {
     opacity: 0;
     transform: translateY(6px);
@@ -65,15 +61,13 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 44px;
-  padding: 6px 8px 6px 16px;
 }
 
 .ruleTitle {
   margin: 0;
   color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1.4;
 }
 
@@ -84,32 +78,14 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
 .band {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px 16px;
-  border-top: 1px solid var(--border-color);
+  gap: 8px;
 }
 
 .bandLabel {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 550;
   line-height: 1.4;
-}
-
-.count {
-  min-width: 18px;
-  padding: 0 6px;
-  border-radius: $radius-full;
-  background: var(--count-badge-bg);
-  color: var(--count-badge-text);
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 18px;
-  text-align: center;
 }
 
 .hint {
@@ -126,10 +102,8 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin: 0 16px 14px;
   padding: 10px 12px;
-  border-radius: 0;
-  background: var(--destructive-10);
+  background: var(--failure-badge-bg);
 }
 
 .noticeMessage {
@@ -181,27 +155,20 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
   height: $tool-size;
   padding: 0;
   border: 0;
-  border-radius: 0;
   background: none;
   color: var(--text-tertiary);
   cursor: pointer;
   transition:
     color $hover $ease,
     background-color $hover $ease,
-    transform $press $ease;
+    transform var(--dur-press) ease-out;
 
   svg {
     display: block;
   }
 
   &:active:not(:disabled) {
-    transform: scale(0.94);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--primary-color);
-    outline-offset: 1px;
-    color: var(--text-primary);
+    transform: translateY(1px);
   }
 
   &:disabled {
@@ -222,7 +189,7 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
   }
 
   .toolRemove:hover:not(:disabled) {
-    background: var(--destructive-10);
+    background: var(--failure-badge-bg);
     color: var(--error-color);
   }
 }
@@ -237,42 +204,16 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
 }
 
 .segmented {
-  position: relative;
   display: inline-grid;
   grid-template-columns: 1fr 1fr;
   flex: none;
   max-width: 100%;
-  padding: 2px;
-  border: 1px solid var(--border-color);
-  border-radius: 0;
-  background: var(--bg-tertiary);
+  padding: 3px;
+  background: var(--field-bg);
 
   &[data-disabled='true'] {
     opacity: 0.55;
   }
-}
-
-/* 滑块先于文字移动：选中态是「被拿过去」的，而不是两处各自变色。 */
-.segmentedThumb {
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  left: 2px;
-  width: calc(50% - 2px);
-  border-radius: 0;
-  background: var(--floating-surface, var(--bg-primary));
-  box-shadow: var(--shadow);
-  transition: transform $hover $ease;
-
-  .segmented[data-side='end'] & {
-    transform: translateX(100%);
-  }
-}
-
-/* 深色主题下浮起表面与槽底只差一档亮度，阴影又看不见：改用提亮 + 发丝描边把滑块托出来。 */
-:global([data-theme='dark']) .segmentedThumb {
-  background: color-mix(in srgb, var(--text-primary) 13%, var(--bg-tertiary));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent);
 }
 
 .segment {
@@ -282,14 +223,15 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
   justify-content: center;
   min-height: 30px;
   padding: 4px 14px;
-  border-radius: 0;
   color: var(--text-secondary);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 550;
   line-height: 1.3;
   text-align: center;
   cursor: pointer;
-  transition: color $hover $ease;
+  transition:
+    background-color $hover ease-out,
+    color $hover ease-out;
 
   input {
     position: absolute;
@@ -300,12 +242,13 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
   }
 
   &:has(input:checked) {
+    background: color-mix(in srgb, var(--text-primary) 14%, transparent);
     color: var(--text-primary);
   }
 
   &:has(input:focus-visible) {
     outline: 2px solid var(--primary-color);
-    outline-offset: 1px;
+    outline-offset: -2px;
   }
 
   &:has(input:disabled) {
@@ -333,14 +276,6 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
   font-family: $font-mono;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  transition:
-    opacity $hover $ease,
-    border-color $transition-fast,
-    box-shadow $transition-fast;
-
-  @starting-style {
-    opacity: 0;
-  }
 }
 
 /* ---------- 替换项 ---------- */
@@ -361,7 +296,7 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
 .pairsHead {
   color: var(--text-tertiary);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 550;
   line-height: 1.4;
 }
 
@@ -445,7 +380,7 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
   margin-bottom: 4px;
   color: var(--text-tertiary);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 550;
   line-height: 1.4;
 }
 
@@ -474,17 +409,16 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
   margin-left: $index-width;
   padding: 4px 10px 4px 8px;
   border: 0;
-  border-radius: 0;
   background: none;
   color: var(--text-secondary);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 550;
   line-height: 1.3;
   cursor: pointer;
   transition:
     color $hover $ease,
     background-color $hover $ease,
-    transform $press $ease;
+    transform var(--dur-press) ease-out;
 
   svg {
     display: block;
@@ -492,13 +426,7 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
   }
 
   &:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--primary-color);
-    outline-offset: 1px;
-    color: var(--text-primary);
+    transform: translateY(1px);
   }
 
   &:disabled {
@@ -517,18 +445,6 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
 /* ---------- 响应式 ---------- */
 
 @media (max-width: 720px) {
-  .ruleHead {
-    padding-left: 14px;
-  }
-
-  .band {
-    padding: 12px 14px 14px;
-  }
-
-  .notice {
-    margin: 0 14px 12px;
-  }
-
   .segmented {
     display: grid;
     flex: 1 1 100%;
@@ -597,19 +513,19 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
 /* 触屏放大命中区，视觉密度不变的前提下保证可点。 */
 @media (pointer: coarse) {
   .tool {
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
   }
 
   .add {
-    min-height: 36px;
+    min-height: 40px;
   }
 }
 
 @media (pointer: coarse) and (min-width: 721px) {
   .pairsHead,
   .pair {
-    grid-template-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) 112px;
+    grid-template-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) 124px;
   }
 }
 
@@ -624,10 +540,6 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
     @starting-style {
       transform: none;
     }
-  }
-
-  .segmentedThumb {
-    transition: none;
   }
 
   .tool,
@@ -649,9 +561,5 @@ $pair-columns: $index-width minmax(0, 1fr) $arrow-width minmax(0, 1fr) $tools-wi
   .hint,
   .pairsHead {
     color: var(--text-secondary);
-  }
-
-  .segmented {
-    border-color: var(--border-primary);
   }
 }

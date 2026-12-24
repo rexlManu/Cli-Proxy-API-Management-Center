@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Dispatch, RefObject, SetStateAction, UIEvent } from 'react';
+import { prefersReducedMotion } from '@/hooks/motion';
 import type { LogState } from '../model/logTypes';
 
 const INITIAL_DISPLAY_LINES = 100;
@@ -43,6 +44,22 @@ export const isNearBottom = (node: HTMLDivElement | null) => {
   return node.scrollHeight - node.scrollTop - node.clientHeight <= 24;
 };
 
+/** While following, new lines slide in from below, so the eye keeps the line it was reading. */
+const slideNewLines = (node: HTMLDivElement, from: number | null, to: number | null) => {
+  if (from === null || to === null || prefersReducedMotion()) return;
+  const bottomOf = (id: number) =>
+    node.querySelector(`[data-log-id="${id}"]`)?.getBoundingClientRect().bottom;
+  const [before, after] = [bottomOf(from), bottomOf(to)];
+  if (before === undefined || after === undefined) return;
+  const added = after - before;
+  // More than half a screen at once is a new page, not a movement.
+  if (added < 1 || added > node.clientHeight / 2) return;
+  node.lastElementChild?.animate([{ transform: `translateY(${added}px)` }, { transform: 'none' }], {
+    duration: 220,
+    easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+  });
+};
+
 interface UseLogScrollerOptions {
   logState: LogState;
   setLogState: Dispatch<SetStateAction<LogState>>;
@@ -53,6 +70,8 @@ interface UseLogScrollerOptions {
   hasStructuredFilters: boolean;
   showRawLogs: boolean;
   wrapLogs?: boolean;
+  /** Full screen changes the viewer's height; the position has to be kept through it. */
+  fullscreen?: boolean;
 }
 
 interface UseLogScrollerReturn {
@@ -78,6 +97,7 @@ export function useLogScroller(options: UseLogScrollerOptions): UseLogScrollerRe
     hasStructuredFilters,
     showRawLogs,
     wrapLogs = false,
+    fullscreen = false,
   } = options;
 
   const logViewerRef = useRef<HTMLDivElement | null>(null);
@@ -141,7 +161,8 @@ export function useLogScroller(options: UseLogScrollerOptions): UseLogScrollerRe
     (e: UIEvent<HTMLDivElement>) => {
       const node = e.currentTarget;
       const rows = readLogRows(node);
-      const movedUp = node.scrollTop < lastScrollTopRef.current;
+      // A taller viewer clamps scrollTop without anyone scrolling, so the bottom never counts as up.
+      const movedUp = node.scrollTop < lastScrollTopRef.current && !isNearBottom(node);
       if (movedUp && followingRef.current) {
         pendingScrollToBottomRef.current = false;
         followingRef.current = false;
@@ -180,6 +201,7 @@ export function useLogScroller(options: UseLogScrollerOptions): UseLogScrollerRe
       if (!loading) {
         node.scrollTop = node.scrollHeight;
         pendingScrollToBottomRef.current = false;
+        slideNewLines(node, newestIdRef.current, newestId);
       }
       newestIdRef.current = newestId;
     } else {
@@ -213,6 +235,7 @@ export function useLogScroller(options: UseLogScrollerOptions): UseLogScrollerRe
     logState.visibleFrom,
     showRawLogs,
     wrapLogs,
+    fullscreen,
     isFollowing,
   ]);
 

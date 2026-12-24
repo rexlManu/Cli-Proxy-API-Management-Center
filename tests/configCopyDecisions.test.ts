@@ -15,7 +15,6 @@ import { SectionLogging } from '@/features/config/components/sections/SectionLog
 import { SectionNetwork } from '@/features/config/components/sections/SectionNetwork';
 import { SectionPayload } from '@/features/config/components/sections/SectionPayload';
 import { SectionStreaming } from '@/features/config/components/sections/SectionStreaming';
-import { SPONSORS } from '@/features/config/sponsors';
 
 const translations = i18n.cloneInstance({ lng: 'en' });
 const render = (element: ReturnType<typeof createElement>) =>
@@ -37,7 +36,7 @@ const rowOf = (markup: string, fieldId: string) =>
 const headerWith = (markup: string, title: string) =>
   (markup.match(/<header\b.*?<\/header>/g) ?? []).find((header) => header.includes(title)) ?? '';
 
-describe('section headers', () => {
+describe('sections', () => {
   const sections = {
     common: SectionCommon,
     connectivity: SectionConnectivity,
@@ -49,35 +48,23 @@ describe('section headers', () => {
   } as Record<string, ComponentType<Record<string, unknown>>>;
 
   for (const [id, Section] of Object.entries(sections)) {
-    test(`${id}: the title stands alone, without a subtitle or InfoTip`, () => {
+    test(`${id}: the title is there for assistive tech only, the section list shows it`, () => {
       const markup = renderSection(Section);
-      const header = markup.match(/<header\b.*?<\/header>/)?.[0] ?? '';
-      expect(header).toContain(t(`sections.${id}.title`));
-      expect(header).not.toMatch(/<p\b/);
-      expect(header).not.toContain('data-info-tip');
+      expect(markup).toContain(`<h2 class="visually-hidden">${t(`sections.${id}.title`)}</h2>`);
+      expect(markup.match(/<h2\b/g)).toHaveLength(1);
       expect(markup).not.toContain(t(`sections.${id}.description`));
     });
   }
-});
 
-describe('proxy URL sponsor', () => {
-  test('stays a visible, keyboard-reachable link outside the input description', () => {
-    const sponsor = SPONSORS[0];
-    expect(sponsor).toBeDefined();
+  test('the proxy field carries no sponsor or other outside link', () => {
     for (const Section of [SectionCommon, SectionNetwork]) {
       const row = rowOf(
         renderSection(Section as ComponentType<Record<string, unknown>>),
         'proxyUrl'
       );
-      const link = row.match(/<a\b[^>]*>/)?.[0] ?? '';
-      expect(link).toContain(`href="${escapeText(sponsor.url)}"`);
-      expect(link).toContain('rel="noopener noreferrer sponsored"');
-      expect(row).toContain(t('sections.network.proxy_url_sponsor_hint'));
-      // No tooltip holding a link, and nothing visually hidden around it.
-      expect(row).not.toContain('data-info-tip');
-      expect(row).not.toContain('visually-hidden');
-      const input = row.match(/<input\b[^>]*>/)?.[0] ?? '';
-      expect(input).not.toContain('aria-describedby');
+      expect(row).toContain('<input');
+      expect(row).not.toContain('<a ');
+      expect(row).not.toContain('<img');
     }
   });
 });
@@ -173,11 +160,11 @@ describe('plugin store auth rule editor', () => {
   });
 });
 
-describe('api keys block', () => {
-  test('the header is just the title and the add action', () => {
-    const markup = renderSection(SectionCommon);
-    const cell = rowOf(markup, 'apiKeys');
-    expect(cell).toContain(t('api_keys.label'));
-    expect(cell).not.toContain(t('api_keys.hint'));
+describe('client API keys', () => {
+  test('one row that leads to the page where keys are managed', () => {
+    const row = rowOf(renderSection(SectionConnectivity), 'apiKeys');
+    expect(row).toContain(t('api_keys.label'));
+    expect(row).toContain('href="#/api-keys"');
+    expect(renderSection(SectionCommon)).not.toContain('cfg-field-apiKeys');
   });
 });

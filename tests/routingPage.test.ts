@@ -12,7 +12,7 @@ import {
   moveMember,
   resolveRoute,
 } from '../src/features/routing/logic';
-import { TierLadder } from '../src/features/routing/components/TierLadder';
+import { TierList } from '../src/features/routing/components/TierList';
 import { PolicyPanel } from '../src/features/routing/components/PolicyPanel';
 import type { AuthFileItem } from '../src/types/authFile';
 
@@ -30,8 +30,8 @@ const FILES: AuthFileItem[] = [
   { name: 'runtime', type: 'gemini', runtimeOnly: true },
 ];
 
-/** One card's markup: from its key to the next card. */
-const cardMarkup = (html: string, key: string): string => {
+/** One row's markup: from its key to the next row. */
+const rowMarkup = (html: string, key: string): string => {
   const rest = html.slice(html.indexOf(`data-member-key="${key}"`));
   const next = rest.indexOf('data-member-key=', 1);
   return next < 0 ? rest : rest.slice(0, next);
@@ -49,12 +49,12 @@ afterAll(async () => {
 });
 
 describe('routing board rendering', () => {
-  test('renders tiers on a rail with drop gaps, states and accessible controls', async () => {
+  test('renders tiers in the order they are tried, with accessible controls', async () => {
     await i18n.changeLanguage('zh-CN');
     const board = buildRoutingBoard(RAW, FILES);
     const draft = draftFromBoard(board);
     const html = renderToStaticMarkup(
-      createElement(TierLadder, {
+      createElement(TierList, {
         members: new Map(board.members.map((member) => [member.key, member])),
         draft,
         preview: resolveRoute(board, draft, { channels: {}, credentials: {} }, null, 0),
@@ -67,17 +67,18 @@ describe('routing board rendering', () => {
         model: null,
         nowMs: 0,
         theme: 'light',
-        entryControl: null,
         onMove: () => {},
         onStep: () => {},
         onEditWeights: () => {},
       })
     );
-    expect(html).toContain('请求进入');
-    expect(html).toContain('首选');
-    expect(html).toContain('备用 1');
-    expect(html).toContain('正在承接请求');
-    expect(html).toContain('整层不可用时转入下一层');
+    const names = [...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map(([, name]) => name);
+    expect(names).toEqual([
+      i18n.t('routing.tier_primary'),
+      i18n.t('routing.tier_backup', { index: 1 }),
+    ]);
+    // The normal case needs no words: the first tier serves, the next one waits.
+    expect(html).not.toContain(i18n.t('routing.tier_state_active'));
     expect(html).toContain('main@example.com');
     expect(html).toContain('aria-haspopup="menu"');
     // Runtime-only credentials show a lock instead of a drag handle and are not draggable.
@@ -90,7 +91,7 @@ describe('routing board rendering', () => {
     const board = buildRoutingBoard(RAW, FILES);
     const draft = draftFromBoard(board);
     const html = renderToStaticMarkup(
-      createElement(TierLadder, {
+      createElement(TierList, {
         members: new Map(board.members.map((member) => [member.key, member])),
         draft,
         preview: resolveRoute(board, draft, { channels: {}, credentials: {} }, null, 0),
@@ -98,37 +99,100 @@ describe('routing board rendering', () => {
         model: null,
         nowMs: 0,
         theme: 'light',
-        entryControl: null,
         onMove: () => {},
         onStep: () => {},
         onEditWeights: () => {},
       })
     );
     // CSS Modules are not compiled under bun:test; the route state drives the dimmed style.
-    const cardState = (key: string) =>
+    const rowState = (key: string) =>
       html.match(new RegExp(`data-member-key="${key}" data-state="([^"]*)"`))?.[1] ?? '';
 
     // Disabled in configuration: reliable, so marked and dimmed, with no cooldown note.
-    const disabledKey = cardMarkup(html, 'key:claude:0:0');
+    const disabledKey = rowMarkup(html, 'key:claude:0:0');
     expect(disabledKey).toContain('已停用');
     expect(disabledKey).not.toContain('无冷却信息');
-    expect(cardState('key:claude:0:0')).toBe('disabled');
+    expect(rowState('key:claude:0:0')).toBe('disabled');
 
     // Enabled API key: normal; the missing-runtime-state note lives in its tooltip, not inline.
-    const enabledKey = cardMarkup(html, 'key:codex:0:0');
-    const cardTitle = (key: string) =>
+    const enabledKey = rowMarkup(html, 'key:codex:0:0');
+    const rowTitle = (key: string) =>
       html.match(new RegExp(`title="([^"]*)" data-member-key="${key}"`))?.[1] ?? '';
-    expect(cardTitle('key:codex:0:0')).toContain('无冷却信息');
+    expect(rowTitle('key:codex:0:0')).toContain('无冷却信息');
     expect(enabledKey).not.toContain('无冷却信息');
-    expect(cardTitle('key:claude:0:0')).not.toContain('无冷却信息');
+    expect(rowTitle('key:claude:0:0')).not.toContain('无冷却信息');
     expect(enabledKey).not.toContain('已停用');
-    expect(cardState('key:codex:0:0')).toBe('serving');
+    expect(rowState('key:codex:0:0')).toBe('serving');
 
     // Credentials report real runtime state and never carry the note.
-    expect(cardMarkup(html, 'cred:main.json')).not.toContain('无冷却信息');
+    expect(rowMarkup(html, 'cred:main.json')).not.toContain('无冷却信息');
   });
 
-  test('the strategy picker is a keyboard radio group', async () => {
+  test('a model preview says which tier serves it and which tiers it skips', async () => {
+    await i18n.changeLanguage('en');
+    const board = buildRoutingBoard(RAW, FILES);
+    const draft = draftFromBoard(board);
+    const catalog = {
+      channels: { codex: ['gpt-test'] },
+      credentials: { 'main.json': ['other-model'], runtime: [] },
+    };
+    const html = renderToStaticMarkup(
+      createElement(TierList, {
+        members: new Map(board.members.map((member) => [member.key, member])),
+        draft,
+        preview: resolveRoute(board, draft, catalog, 'gpt-test', 0),
+        priorities: {},
+        model: 'gpt-test',
+        nowMs: 0,
+        theme: 'light',
+        onMove: () => {},
+        onStep: () => {},
+        onEditWeights: () => {},
+      })
+    );
+    const [first, second] = html.split('<h2').slice(1);
+    expect(first).toContain(i18n.t('routing.tier_state_active'));
+    expect(second).toContain(i18n.t('routing.tier_state_skipped_model'));
+  });
+
+  test('shares appear only when the members of a tier take different ones', async () => {
+    await i18n.changeLanguage('en');
+    const board = buildRoutingBoard(
+      {
+        routing: { strategy: 'weighted-round-robin' },
+        'api-keys': {
+          codex: [
+            { name: 'a', keys: [{ 'api-key': 'sk-aaaa' }] },
+            { name: 'b', keys: [{ 'api-key': 'sk-bbbb' }] },
+          ],
+        },
+      },
+      []
+    );
+    const render = (weight: number | null) => {
+      const draft = draftFromBoard(board);
+      draft.weights[board.members[0].key] = [weight];
+      return renderToStaticMarkup(
+        createElement(TierList, {
+          members: new Map(board.members.map((member) => [member.key, member])),
+          draft,
+          preview: resolveRoute(board, draft, { channels: {}, credentials: {} }, null, 0),
+          priorities: {},
+          model: null,
+          nowMs: 0,
+          theme: 'light',
+          onMove: () => {},
+          onStep: () => {},
+          onEditWeights: () => {},
+        })
+      );
+    };
+    expect(render(null)).not.toContain('50%');
+    expect(render(3)).toContain('75%');
+    expect(render(3)).toContain('25%');
+  });
+
+  test('every strategy is a radio with one visible line that describes it', async () => {
     await i18n.changeLanguage('en');
     const html = renderToStaticMarkup(
       createElement(PolicyPanel, {
@@ -141,12 +205,27 @@ describe('routing board rendering', () => {
         onChange: () => {},
       })
     );
-    expect(html).toContain('role="radiogroup"');
-    expect(html).toMatch(/role="radio" aria-checked="true" tabindex="0"[^>]*>.*Weighted/);
-    expect(html).toContain('Requests are split across the tier by weight.');
+    expect(html).toContain(`<legend>${i18n.t('routing.strategy_label')}</legend>`);
+    const radios = html.match(/<input\b[^>]*type="radio"[^>]*>/g) ?? [];
+    expect(radios).toHaveLength(4);
+    expect(radios.filter((radio) => radio.includes('checked=""'))).toHaveLength(1);
+    for (const strategy of [
+      'earliest-reset',
+      'round-robin',
+      'weighted-round-robin',
+      'fill-first',
+    ]) {
+      const radio = radios.find((tag) => tag.includes(`value="${strategy}"`)) ?? '';
+      expect(radio.includes('checked=""')).toBe(strategy === 'weighted-round-robin');
+      const descriptionId = radio.match(/aria-describedby="([^"]*)"/)?.[1];
+      const description = i18n.t(`routing.strategy_${strategy.replace(/-/g, '_')}_desc`);
+      expect(html).toMatch(
+        new RegExp(`<span id="${descriptionId}"(?![^>]*hidden)[^>]*>${description}</span>`)
+      );
+    }
   });
 
-  test('policy explanations sit in InfoTips after their labels, controls stay described', async () => {
+  test('affinity and retry controls are labelled and described by their explanation', async () => {
     await i18n.changeLanguage('en');
     const html = renderToStaticMarkup(
       createElement(PolicyPanel, {
@@ -159,32 +238,8 @@ describe('routing board rendering', () => {
         onChange: () => {},
       })
     );
-    const tips = html.match(/<button\b[^>]*data-info-tip=""[^>]*>/g) ?? [];
-    const attr = (tag: string, name: string) =>
-      tag.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1] ?? '';
-    expect(tips.map((tip) => attr(tip, 'aria-label'))).toEqual([
-      'More information about Gateway policy',
-      'More information about Within a tier',
-      'More information about Session affinity',
-      'More information about Retry rounds',
-      'More information about Credentials per round',
-    ]);
-
-    // The strategy tip compares all strategies, not just the selected one.
-    const strategyTip = html.slice(html.indexOf(tips[1]), html.indexOf(tips[2]));
-    for (const key of ['earliest_reset', 'round_robin', 'weighted_round_robin', 'fill_first']) {
-      expect(strategyTip).toContain(i18n.t(`routing.strategy_${key}_desc`));
-    }
-
-    // Every explanation lives only in a hidden copy, never as a visible line.
-    for (const key of ['affinity_desc', 'request_retry_desc', 'max_retry_credentials_desc']) {
-      const text = i18n.t(`routing.${key}`);
-      expect(html.split(text).length - 1).toBe(1);
-      expect(html).toMatch(new RegExp(`<span id="[^"]+" hidden="">${text}</span>`));
-    }
-
-    // Number inputs: named by a real <label for>, described by their explanation.
     for (const [label, desc] of [
+      ['affinity_label', 'affinity_desc'],
       ['request_retry', 'request_retry_desc'],
       ['max_retry_credentials', 'max_retry_credentials_desc'],
     ]) {
@@ -193,45 +248,18 @@ describe('routing board rendering', () => {
       );
       expect(labelTag).not.toBeNull();
       const input = html.match(new RegExp(`<input[^>]*id="${labelTag![1]}"[^>]*>`))?.[0] ?? '';
-      const descId = attr(input, 'aria-describedby');
+      const descId = input.match(/aria-describedby="([^"]*)"/)?.[1];
       expect(html).toContain(`<span id="${descId}" hidden="">${i18n.t(`routing.${desc}`)}</span>`);
+      // One InfoTip carries the same text for everyone else.
+      expect(html).toContain(`aria-label="More information about ${i18n.t(`routing.${label}`)}"`);
     }
-    // The affinity switch is described by the same hidden copy its InfoTip uses.
-    const affinityTip = tips[2];
-    const affinitySwitch = html.match(/<input type="checkbox"[^>]*>/)?.[0] ?? '';
-    expect(attr(affinitySwitch, 'aria-describedby')).toBe(attr(affinityTip, 'aria-describedby'));
-  });
-
-  test('the preview caveat is an InfoTip on the entry label, not a footnote', async () => {
-    await i18n.changeLanguage('en');
-    const board = buildRoutingBoard(RAW, FILES);
-    const draft = draftFromBoard(board);
-    const html = renderToStaticMarkup(
-      createElement(TierLadder, {
-        members: new Map(board.members.map((member) => [member.key, member])),
-        draft,
-        preview: resolveRoute(board, draft, { channels: {}, credentials: {} }, null, 0),
-        priorities: {},
-        model: null,
-        nowMs: 0,
-        theme: 'light',
-        entryControl: null,
-        onMove: () => {},
-        onStep: () => {},
-        onEditWeights: () => {},
-      })
-    );
-    expect(html).toContain('aria-label="More information about Request in"');
-    expect(html).toContain(`hidden="">${i18n.t('routing.footnote')}</span>`);
   });
 
   test('styles respect reduced motion and the route is registered behind navigation', () => {
     const page = readFileSync('src/features/routing/RoutingPage.module.scss', 'utf8');
-    const card = readFileSync('src/features/routing/components/MemberCard.module.scss', 'utf8');
-    const bar = readFileSync('src/features/routing/components/RoutingSaveBar.module.scss', 'utf8');
+    const row = readFileSync('src/features/routing/components/MemberRow.module.scss', 'utf8');
     expect(page).toContain('@media (prefers-reduced-motion: reduce)');
-    expect(card).toContain('@media (prefers-reduced-motion: reduce)');
-    expect(bar).toContain('@media (prefers-reduced-motion: reduce)');
+    expect(row).toContain('@media (prefers-reduced-motion: reduce)');
     expect(readFileSync('src/router/MainRoutes.tsx', 'utf8')).toContain(
       "{ path: '/routing', element: <RoutingPage /> }"
     );

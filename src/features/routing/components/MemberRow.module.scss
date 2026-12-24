@@ -1,0 +1,154 @@
+@use '../../../styles/mixins' as *;
+
+.row {
+  display: grid;
+  grid-template-columns: 24px 24px minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'handle icon who note share menu';
+  align-items: center;
+  gap: 0 12px;
+  min-height: 48px;
+  padding: 4px 8px 4px 12px;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  cursor: grab;
+  transition: opacity var(--dur-hover) ease-out;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:has(.lock) {
+    cursor: default;
+  }
+}
+
+/* The text stays readable; the logo and the state word carry "not in use". */
+.muted {
+  .name {
+    color: var(--text-tertiary);
+  }
+
+  .icon {
+    opacity: 0.5;
+  }
+}
+
+.dragging {
+  opacity: 0.4;
+}
+
+.handle,
+.lock {
+  grid-area: handle;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 36px;
+  color: var(--text-tertiary);
+}
+
+.handle {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: inherit;
+
+  .row:hover &,
+  &:focus-visible {
+    color: var(--text-primary);
+  }
+}
+
+.icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+
+  img {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+  }
+}
+
+.who {
+  grid-area: who;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  min-width: 0;
+}
+
+.name {
+  @include text-ellipsis;
+  max-width: 100%;
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.kind,
+.note,
+.warning,
+.share {
+  color: var(--text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.warning {
+  color: var(--warning-color);
+}
+
+.note,
+.warning {
+  grid-area: note;
+}
+
+.share {
+  grid-area: share;
+  min-width: 5ch;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.menu {
+  grid-area: menu;
+}
+
+@include mobile {
+  .row {
+    grid-template-columns: 24px minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'icon who share menu'
+      'icon note note menu';
+    min-height: 60px;
+    padding-left: 14px;
+  }
+
+  .who {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  /* Touch cannot start a native drag; the menu moves the row instead. */
+  .handle {
+    display: none;
+  }
+
+  .lock {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    transition: none;
+  }
+}

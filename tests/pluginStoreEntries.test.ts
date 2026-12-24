@@ -11,7 +11,7 @@ import {
 import { supportsPluginVersionSelection } from '@/features/plugins/pluginReleaseVersions';
 import { isOfficialPlugin } from '@/features/plugins/pluginResources';
 import { filterInstalledPlugins } from '@/features/plugins/pluginSearch';
-import { parsePluginsView, parseStoreLayout } from '@/features/plugins/pluginsView';
+import { parsePluginsView } from '@/features/plugins/pluginsView';
 import type { PluginListEntry, PluginStoreEntry } from '@/types';
 
 const installedPlugin = (
@@ -223,14 +223,5 @@ describe('installed plugin search', () => {
     expect(ids('audit log')).toEqual(['request-audit']);
     expect(ids('recent')).toEqual(['request-audit']);
     expect(ids('nothing-like-this')).toEqual([]);
-  });
-});
-
-describe('store layout preference', () => {
-  test('only a stored "cards" selects the card layout', () => {
-    expect(parseStoreLayout('cards')).toBe('cards');
-    expect(parseStoreLayout('list')).toBe('list');
-    expect(parseStoreLayout(null)).toBe('list');
-    expect(parseStoreLayout('compact')).toBe('list');
   });
 });

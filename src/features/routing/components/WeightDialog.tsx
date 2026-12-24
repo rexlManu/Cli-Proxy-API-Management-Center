@@ -57,15 +57,16 @@ export function WeightDialog({
         </>
       }
     >
-      <p className={styles.dialogHint}>{t('routing.weight_hint')}</p>
-      {strategy !== 'weighted-round-robin' ? (
-        <p className={styles.dialogNotice}>{t('routing.weight_inactive')}</p>
-      ) : null}
-      <div className={styles.weightList}>
+      <p className={styles.dialogHint}>
+        {t('routing.weight_hint')}
+        {strategy !== 'weighted-round-robin' ? ` ${t('routing.weight_inactive')}` : null}
+      </p>
+      <div>
         {member.weights.map((slot, index) => (
           <label key={slot.index} className={styles.weightRow}>
             <span className={styles.weightLabel}>{slot.label}</span>
             <input
+              className="input"
               type="number"
               inputMode="numeric"
               min={0}
