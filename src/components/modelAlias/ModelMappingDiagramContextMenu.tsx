@@ -38,8 +38,15 @@ export function DiagramContextMenu({
         onRequestClose();
       }
     };
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') onRequestClose();
+    };
     document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [contextMenu, onRequestClose]);
 
   if (!contextMenu) return null;
@@ -47,25 +54,40 @@ export function DiagramContextMenu({
   const { type, data } = contextMenu;
 
   const renderBackground = () => (
-    <div className={styles.menuItem} onClick={onAddAlias}>
-      <span>{t('oauth_model_alias.diagram_add_alias')}</span>
-    </div>
+    <button type="button" role="menuitem" className={styles.menuItem} onClick={onAddAlias}>
+      {t('oauth_model_alias.diagram_add_alias')}
+    </button>
   );
 
   const renderAlias = () => {
     if (!data) return null;
     return (
       <>
-        <div className={styles.menuItem} onClick={() => onRenameAlias(data)}>
-          <span>{t('oauth_model_alias.diagram_rename')}</span>
-        </div>
-        <div className={styles.menuItem} onClick={() => onOpenAliasSettings(data)}>
-          <span>{t('oauth_model_alias.diagram_settings')}</span>
-        </div>
+        <button
+          type="button"
+          role="menuitem"
+          className={styles.menuItem}
+          onClick={() => onRenameAlias(data)}
+        >
+          {t('oauth_model_alias.diagram_rename')}
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          className={styles.menuItem}
+          onClick={() => onOpenAliasSettings(data)}
+        >
+          {t('oauth_model_alias.diagram_settings')}
+        </button>
         <div className={styles.menuDivider} />
-        <div className={`${styles.menuItem} ${styles.danger}`} onClick={() => onDeleteAlias(data)}>
-          <span>{t('oauth_model_alias.diagram_delete_alias')}</span>
-        </div>
+        <button
+          type="button"
+          role="menuitem"
+          className={`${styles.menuItem} ${styles.danger}`}
+          onClick={() => onDeleteAlias(data)}
+        >
+          {t('oauth_model_alias.diagram_delete_alias')}
+        </button>
       </>
     );
   };
@@ -74,16 +96,23 @@ export function DiagramContextMenu({
     if (!data) return null;
     return (
       <>
-        <div className={styles.menuItem} onClick={() => onEditProvider(data)}>
-          <span>{t('common.edit')}</span>
-        </div>
+        <button
+          type="button"
+          role="menuitem"
+          className={styles.menuItem}
+          onClick={() => onEditProvider(data)}
+        >
+          {t('common.edit')}
+        </button>
         <div className={styles.menuDivider} />
-        <div
+        <button
+          type="button"
+          role="menuitem"
           className={`${styles.menuItem} ${styles.danger}`}
           onClick={() => onDeleteProvider(data)}
         >
-          <span>{t('oauth_model_alias.delete')}</span>
-        </div>
+          {t('oauth_model_alias.delete')}
+        </button>
       </>
     );
   };
@@ -91,9 +120,14 @@ export function DiagramContextMenu({
   const renderSource = () => {
     if (!data) return null;
     return (
-      <div className={styles.menuItem} onClick={() => onOpenSourceSettings(data)}>
-        <span>{t('oauth_model_alias.diagram_settings')}</span>
-      </div>
+      <button
+        type="button"
+        role="menuitem"
+        className={styles.menuItem}
+        onClick={() => onOpenSourceSettings(data)}
+      >
+        {t('oauth_model_alias.diagram_settings')}
+      </button>
     );
   };
 
@@ -101,6 +135,7 @@ export function DiagramContextMenu({
     <div
       ref={menuRef}
       className={styles.contextMenu}
+      role="menu"
       style={{ top: contextMenu.y, left: contextMenu.x }}
       onClick={(e) => e.stopPropagation()}
     >

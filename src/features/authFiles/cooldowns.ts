@@ -1,4 +1,9 @@
+import type { TFunction } from 'i18next';
 import type { AuthFileCooldown, AuthFileCooldownSnapshot } from '@/types/authFile';
+import { createSharedClock } from '@/utils/time/sharedClock';
+
+/** One timer for every visible countdown, never one per account. */
+export const cooldownClock = createSharedClock({ intervalMs: 1000 });
 
 const REASON_KEYS: Record<string, string> = {
   quota: 'auth_files.cooldown_reason_quota',
@@ -41,4 +46,20 @@ export function summarizeCooldowns(snapshot: AuthFileCooldownSnapshot, nowMs: nu
     credentialWide: active.some((row) => row.record.scope === 'credential'),
     earliestSeconds: active.length ? Math.min(...active.map((row) => row.remainingSeconds)) : 0,
   };
+}
+
+export function formatCooldownDuration(t: TFunction, seconds: number): string {
+  if (seconds < 60) return t('auth_files.cooldown_seconds', { count: seconds });
+  if (seconds < 3600) return t('auth_files.cooldown_minutes', { count: Math.ceil(seconds / 60) });
+  return t('auth_files.cooldown_hours', { count: Math.ceil(seconds / 3600) });
+}
+
+export function cooldownScopeLabel(
+  t: TFunction,
+  { credentialWide, modelCount }: { credentialWide: boolean; modelCount: number }
+): string {
+  if (!credentialWide) return t('auth_files.cooldown_models', { count: modelCount });
+  return modelCount > 0
+    ? t('auth_files.cooldown_credential_and_models', { count: modelCount })
+    : t('auth_files.cooldown_credential');
 }

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { InfoTip } from '@/components/ui/Tooltip';
 import { IconExternalLink, IconLoader2 } from '@/components/ui/icons';
@@ -16,7 +17,6 @@ import { apiClient } from '@/services/api/client';
 import { useAuthStore, useThemeStore } from '@/stores';
 import type { AuthFileItem } from '@/types/authFile';
 import { getErrorMessage } from '@/utils/helpers';
-import styles from './CredentialRecoveryDialog.module.scss';
 
 type Login = { state: string; url: string; code?: string };
 type Phase = 'starting' | 'wait' | 'success' | 'error';
@@ -197,9 +197,9 @@ export function CredentialRecoveryDialog({
                 {t(phase === 'wait' ? 'auth_login.tile_waiting' : 'siwc.starting')}
               </span>
             </p>
-            <button type="button" className={dialogStyles.ghost} onClick={onClose}>
+            <Button type="button" variant="ghost" size="sm" onClick={onClose}>
               {t('common.cancel')}
-            </button>
+            </Button>
           </div>
         ) : undefined
       }
@@ -225,9 +225,9 @@ export function CredentialRecoveryDialog({
               {error}
             </div>
             <div>
-              <button type="button" className={dialogStyles.primary} onClick={retry}>
+              <Button type="button" onClick={retry}>
                 {t('auth_login.restart_login')}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -235,14 +235,13 @@ export function CredentialRecoveryDialog({
         {phase === 'success' && (
           <div className={dialogStyles.result} role="status">
             <svg className={dialogStyles.successMark} viewBox="0 0 52 52" aria-hidden="true">
-              <circle className={dialogStyles.successRing} cx="26" cy="26" r="24" />
               <path className={dialogStyles.successCheck} d="M16 27l7 7 14-15" />
             </svg>
             <div className={dialogStyles.resultTitle}>{t('recovery.signed_in')}</div>
             <div className={dialogStyles.resultActions}>
-              <button type="button" className={dialogStyles.primary} onClick={onClose}>
+              <Button type="button" onClick={onClose}>
                 {t('siwc.done')}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -292,7 +291,7 @@ function SignInSteps({
         <div>
           {url ? (
             <a
-              className={`${dialogStyles.primary} ${styles.openLink}`}
+              className={`btn btn-primary ${dialogStyles.linkButton}`}
               href={url}
               target="_blank"
               rel="noopener noreferrer"
@@ -301,10 +300,10 @@ function SignInSteps({
               <IconExternalLink size={14} aria-hidden="true" />
             </a>
           ) : (
-            <button type="button" className={dialogStyles.primary} disabled>
+            <Button type="button" disabled>
               {t('siwc.open')}
               <IconExternalLink size={14} aria-hidden="true" />
-            </button>
+            </Button>
           )}
         </div>
       </Step>
@@ -338,16 +337,16 @@ function SignInSteps({
               aria-invalid={feedback?.tone === 'error'}
               aria-describedby={feedback ? feedbackId : undefined}
             />
-            <button
+            <Button
               type="submit"
-              className={dialogStyles.secondary}
+              variant="secondary"
               disabled={!login || submitting || !callback.trim()}
             >
               {submitting && (
                 <IconLoader2 size={14} className={dialogStyles.spinning} aria-hidden="true" />
               )}
               {t('siwc.submit')}
-            </button>
+            </Button>
           </form>
           {feedback && (
             <p

@@ -1,5 +1,6 @@
 import { useCallback, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import {
   ExcludedModelChipRow,
@@ -169,35 +170,24 @@ export function AuthFilesOAuthExcludedEditPage() {
   }, [baseline, data, draft, saving, showNotification, t]);
 
   const summaryFor = (provider: string) =>
-    counts[provider]
-      ? t('model_rules.meta_rules', { count: counts[provider] })
-      : t('oauth_excluded.no_models');
+    counts[provider] ? t('model_rules.meta_rules', { count: counts[provider] }) : undefined;
 
   const clearAction = (provider: string) =>
     counts[provider] ? (
-      <button
+      <Button
         type="button"
-        className={styles.quietDanger}
+        variant="ghost"
+        size="sm"
         onClick={() => setDraft((current) => setExcludedRules(current, provider, []))}
         disabled={disabled}
       >
         {t('model_rules.clear_provider')}
-      </button>
+      </Button>
     ) : null;
-
-  const meta =
-    stats.rules > 0
-      ? [
-          t('model_rules.meta_providers', { count: stats.providers }),
-          t('model_rules.meta_rules', { count: stats.rules }),
-        ]
-      : [t('model_rules.meta_empty')];
 
   return (
     <ModelRulesWorkspace
       kind="excluded"
-      title={t('oauth_excluded.title')}
-      meta={data.status === 'ready' ? meta : []}
       status={data.status}
       errorMessage={data.errorMessage}
       unsupportedTitle={t('oauth_excluded.upgrade_required_title')}
@@ -260,13 +250,14 @@ export function AuthFilesOAuthExcludedEditPage() {
               dirtyLabel={t('model_rules.unsaved_mark')}
               actions={
                 <>
-                  <button
+                  <Button
                     type="button"
-                    className={styles.quietAction}
+                    variant="ghost"
+                    size="sm"
                     onClick={() => selectProvider(provider)}
                   >
                     {t('common.edit')}
-                  </button>
+                  </Button>
                   {clearAction(provider)}
                 </>
               }
@@ -297,9 +288,7 @@ export function AuthFilesOAuthExcludedEditPage() {
           );
         })
       ) : (
-        <div className={styles.notice}>
-          <EmptyState title={t('oauth_excluded.list_empty_all')} />
-        </div>
+        <EmptyState title={t('oauth_excluded.list_empty_all')} />
       )}
     </ModelRulesWorkspace>
   );

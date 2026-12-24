@@ -86,9 +86,6 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
   const { t } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
   const [states, setStates] = useState<Record<string, ProviderFlowState>>({});
-  /** 本次会话新增的凭证数（含 Vertex 导入），换连接时归零。 */
-  const [addedCount, setAddedCount] = useState(0);
-  const recordCredentialAdded = useCallback(() => setAddedCount((count) => count + 1), []);
   /**
    * 页面级登录代理：作用于从本页发起的内置及插件提供商登录。仅存于内存，
    * 不写 storage / URL；换连接或登出时清空。
@@ -122,7 +119,6 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
       ) {
         clearTimers();
         setStates({});
-        setAddedCount(0);
         setLoginProxyValue('');
         setLoginProxyRejected(null);
       }
@@ -160,7 +156,6 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
   const completeProviderAuth = (provider: string) => {
     const resetAttempt = attempts.current.begin(provider);
     notifyAuthFilesChanged();
-    recordCredentialAdded();
     updateProviderState(provider, {
       url: undefined,
       state: undefined,
@@ -446,8 +441,6 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
 
   return {
     states,
-    addedCount,
-    recordCredentialAdded,
     loginProxy,
     loginProxyRejected,
     setLoginProxy,

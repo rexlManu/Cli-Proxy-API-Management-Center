@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { Modal } from '@/components/ui/Modal';
-import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import type { AuthFileModelItem } from '@/features/authFiles/constants';
 import { isModelExcluded } from '@/features/authFiles/constants';
@@ -23,64 +22,40 @@ export function AuthFileModelsModal(props: AuthFileModelsModalProps) {
   const { open, fileName, fileType, loading, error, models, excluded, onClose, onCopyText } = props;
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={t('auth_files.models_title', { defaultValue: '支持的模型' }) + ` - ${fileName}`}
-      footer={
-        <Button variant="secondary" onClick={onClose}>
-          {t('common.close')}
-        </Button>
-      }
-    >
+    <Modal open={open} onClose={onClose} title={t('auth_files.models_title')}>
+      <p className={styles.file}>{fileName}</p>
       {loading ? (
-        <div className="hint">
-          {t('auth_files.models_loading', { defaultValue: '正在加载模型列表...' })}
-        </div>
+        <div className="hint">{t('auth_files.models_loading')}</div>
       ) : error === 'unsupported' ? (
         <EmptyState
-          title={t('auth_files.models_unsupported', { defaultValue: '当前版本不支持此功能' })}
-          description={t('auth_files.models_unsupported_desc', {
-            defaultValue: '请更新 CLI Proxy API 到最新版本后重试',
-          })}
+          title={t('auth_files.models_unsupported')}
+          description={t('auth_files.models_unsupported_desc')}
         />
       ) : models.length === 0 ? (
         <EmptyState
-          title={t('auth_files.models_empty', { defaultValue: '该凭证暂无可用模型' })}
-          description={t('auth_files.models_empty_desc', {
-            defaultValue: '该认证凭证可能尚未被服务器加载或没有绑定任何模型',
-          })}
+          title={t('auth_files.models_empty')}
+          description={t('auth_files.models_empty_desc')}
         />
       ) : (
         <div className={styles.list}>
           {models.map((model) => {
             const excludedModel = isModelExcluded(model.id, fileType, excluded);
             return (
-              <div
+              <button
                 key={model.id}
+                type="button"
                 className={`${styles.item} ${excludedModel ? styles.itemExcluded : ''}`}
-                onClick={() => {
-                  onCopyText(model.id);
-                }}
-                title={
-                  excludedModel
-                    ? t('auth_files.models_excluded_hint', {
-                        defaultValue: '此 OAuth 模型已被禁用',
-                      })
-                    : t('common.copy', { defaultValue: '点击复制' })
-                }
+                onClick={() => onCopyText(model.id)}
+                title={t(excludedModel ? 'auth_files.models_excluded_hint' : 'common.copy')}
               >
                 <span className={styles.modelId}>{model.id}</span>
                 {model.display_name && model.display_name !== model.id && (
                   <span className={styles.modelDisplayName}>{model.display_name}</span>
                 )}
-                {model.type && <span className={styles.modelType}>{model.type}</span>}
                 {excludedModel && (
-                  <span className={styles.excludedBadge}>
-                    {t('auth_files.models_excluded_badge', { defaultValue: '已禁用' })}
-                  </span>
+                  <span className={styles.excluded}>{t('auth_files.models_excluded_badge')}</span>
                 )}
-              </div>
+              </button>
             );
           })}
         </div>

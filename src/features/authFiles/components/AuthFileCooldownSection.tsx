@@ -4,13 +4,15 @@ import { Button } from '@/components/ui/Button';
 import { IconChevronDown, IconRefreshCw } from '@/components/ui/icons';
 import { InfoTip } from '@/components/ui/Tooltip';
 import type { AuthFileCooldownSnapshot } from '@/types/authFile';
-import { createSharedClock } from '@/utils/time/sharedClock';
 import { formatDateTimeValue } from '@/utils/format';
-import { cooldownReasonKey, summarizeCooldowns } from '@/features/authFiles/cooldowns';
+import {
+  cooldownClock,
+  cooldownReasonKey,
+  cooldownScopeLabel,
+  formatCooldownDuration,
+  summarizeCooldowns,
+} from '@/features/authFiles/cooldowns';
 import styles from './AuthFileCooldownSection.module.scss';
-
-// One timer for visible cooldown cards, never one interval/request per credential.
-const clock = createSharedClock({ intervalMs: 1000 });
 
 export type AuthFileCooldownSectionProps = {
   snapshot?: AuthFileCooldownSnapshot;
@@ -53,19 +55,15 @@ function CooldownDetails({
   onReset?: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const now = useSyncExternalStore(clock.subscribe, clock.getSnapshot, clock.getSnapshot);
+  const now = useSyncExternalStore(
+    cooldownClock.subscribe,
+    cooldownClock.getSnapshot,
+    cooldownClock.getSnapshot
+  );
   const { rows, modelCount, credentialWide, earliestSeconds } = summarizeCooldowns(snapshot, now);
   const elapsed = earliestSeconds === 0;
-  const duration = (seconds: number) => {
-    if (seconds < 60) return t('auth_files.cooldown_seconds', { count: seconds });
-    if (seconds < 3600) return t('auth_files.cooldown_minutes', { count: Math.ceil(seconds / 60) });
-    return t('auth_files.cooldown_hours', { count: Math.ceil(seconds / 3600) });
-  };
-  const scopeLabel = credentialWide
-    ? modelCount > 0
-      ? t('auth_files.cooldown_credential_and_models', { count: modelCount })
-      : t('auth_files.cooldown_credential')
-    : t('auth_files.cooldown_models', { count: modelCount });
+  const duration = (seconds: number) => formatCooldownDuration(t, seconds);
+  const scopeLabel = cooldownScopeLabel(t, { credentialWide, modelCount });
 
   return (
     <details className={`${styles.section} ${elapsed ? styles.elapsed : ''}`}>
@@ -85,7 +83,7 @@ function CooldownDetails({
       <div className={styles.body}>
         <ul className={styles.list}>
           {rows.map(({ record, remainingSeconds }, index) => (
-            <li className={styles.row} key={`${record.scope}:${record.modelKey ?? ''}:${index}`}>
+            <li key={`${record.scope}:${record.modelKey ?? ''}:${index}`}>
               <div className={styles.rowHead}>
                 <span className={styles.model}>
                   {record.scope === 'credential'

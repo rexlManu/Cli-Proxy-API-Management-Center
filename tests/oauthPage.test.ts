@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
@@ -21,11 +20,6 @@ import type { ProviderFlowState } from '@/features/oauth/hooks/useOAuthFlows';
 import { resolveCallbackUrl, XAI_CALLBACK_URL } from '@/features/oauth/callbackUrl';
 import { resolveFlowView, splitAuthUrl } from '@/features/oauth/flowView';
 import { buildPluginOAuthProviderCards, OAUTH_PROVIDERS } from '@/features/oauth/providers';
-import { getTypeColor } from '@/features/authFiles/constants';
-import {
-  KIMI_CHINESE_AFFILIATE_URL,
-  KIMI_INTERNATIONAL_AFFILIATE_URL,
-} from '@/features/providers/kimi';
 import type { PluginListEntry } from '@/types';
 
 describe('OAuth dialog view resolution', () => {
@@ -149,77 +143,41 @@ describe('OAuth provider gallery', () => {
         expect(markup).toContain(label);
       }
       expect(markup).toContain('Vertex AI');
-      expect(markup).toContain(i18n.t('siwc.bind'));
-      expect(markup).not.toMatch(/auth_login\.|vertex_import\.|siwc\./);
-      // 每个磁贴都是打开对话框的按钮（提供商 + Vertex + SIWC 绑定）
-      expect(markup.match(/aria-haspopup="dialog"/g)?.length).toBe(OAUTH_PROVIDERS.length + 2);
+      expect(markup).not.toMatch(/auth_login\.|vertex_import\.|nav\./);
+      // Every entry is a button that opens a dialog: the providers and Vertex.
+      expect(markup.match(/aria-haspopup="dialog"/g)?.length).toBe(OAUTH_PROVIDERS.length + 1);
     });
   }
 
-  test('merges both Kimi sites into one sponsor card with per-site entries', async () => {
-    const i18n = createInstance();
-    await i18n.init({ lng: 'zh-CN', resources: { 'zh-CN': { translation: zhCN } } });
-    const markup = renderToStaticMarkup(
-      createElement(
-        I18nextProvider,
-        { i18n },
-        createElement(MemoryRouter, null, createElement(OAuthPage))
-      )
-    );
-    // 一张品牌卡（role=group），卡内两个站点登录入口 + 两个开放平台注册链接
-    expect(markup.match(/role="group"/g)?.length).toBe(1);
-    const card = markup.slice(markup.indexOf('role="group"'));
-    expect(card).toContain('aria-label="Kimi 国内站"');
-    expect(card).toContain('aria-label="Kimi 国际站"');
-    expect(card).toContain('>国内站</button>');
-    expect(card).toContain('>国际站</button>');
-    expect(card.match(/aria-label="注册开放平台 · Kimi /g)?.length).toBe(2);
-  });
-
-  test('keeps each visible Kimi site name inside its accessible name', () => {
-    const sponsors = OAUTH_PROVIDERS.filter((provider) => provider.sponsor);
-    expect(sponsors.map((provider) => provider.id)).toEqual(['kimi', 'kimi-ai']);
-    for (const translation of Object.values(locales)) {
-      const messages = translation.auth_login as Record<string, string>;
-      for (const provider of sponsors) {
-        const nameKey = typeof provider.label === 'string' ? '' : provider.label.key;
-        const name = messages[nameKey.replace('auth_login.', '')];
-        const region = messages[provider.sponsor!.siteKey.replace('auth_login.', '')];
-        expect(region).toBeTruthy();
-        // label-in-name：语音控制说出可见文字就能命中按钮
-        expect(name.toLowerCase()).toContain(region.toLowerCase());
-      }
-    }
-  });
-
-  test('overrides per-pool animations with equal specificity under reduced motion', () => {
-    const styles = readFileSync('src/features/oauth/components/SponsorCard.module.scss', 'utf8');
-    const reducedMotionStart = styles.indexOf('@media (prefers-reduced-motion: reduce)');
-    const poolAnimationStart = styles.indexOf(".pool[data-pool='#{$name}']");
-    expect(poolAnimationStart).toBeGreaterThanOrEqual(0);
-    expect(reducedMotionStart).toBeGreaterThan(poolAnimationStart);
-    // 属性选择器与每个光池的动画规则保持同等优先级；仅 .pool 无法覆盖动画。
-    expect(styles.slice(reducedMotionStart)).toMatch(
-      /\.pool\[data-pool\]\s*,[^{}]*\{\s*animation:\s*none;/
-    );
-  });
-
-  test('keeps both Kimi registration links as safe external links', async () => {
+  const renderPage = async () => {
     const i18n = createInstance();
     await i18n.init({ lng: 'en', resources: { en: { translation: en } } });
-    const markup = renderToStaticMarkup(
+    return renderToStaticMarkup(
       createElement(
         I18nextProvider,
         { i18n },
         createElement(MemoryRouter, null, createElement(OAuthPage))
       )
     );
-    for (const url of [KIMI_CHINESE_AFFILIATE_URL, KIMI_INTERNATIONAL_AFFILIATE_URL]) {
-      const escaped = url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/&/g, '&amp;');
-      expect(markup).toMatch(
-        new RegExp(`href="${escaped}" target="_blank" rel="noopener noreferrer"`)
-      );
-    }
+  };
+
+  test('lists all providers alike and by name, with both Kimi sites as normal entries', async () => {
+    const markup = await renderPage();
+    const names = [
+      ...markup.matchAll(/<button[^>]*aria-haspopup="dialog" aria-label="([^"]+)"/g),
+    ].map((match) => match[1]);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+    expect(names).toContain('Kimi China');
+    expect(names).toContain('Kimi International');
+    expect(markup).toContain('kimi.com');
+    expect(markup).toContain('kimi.ai');
+  });
+
+  test('recommends nobody: the only link leads back to the accounts', async () => {
+    const markup = await renderPage();
+    const links = [...markup.matchAll(/<a [^>]*href="([^"]+)"/g)].map((match) => match[1]);
+    expect(links).toEqual(['/auth-files']);
+    expect(markup).not.toMatch(/[?&](aff|ref)=/);
   });
 });
 
@@ -280,15 +238,6 @@ describe('OAuth dialog secondary text', () => {
     expect(noted.markup).toMatch(/<span id="[^"]+" hidden="">[^<]*Google[^<]*<\/span>/);
   });
 
-  test('keeps the sponsor sign-up link visible without the provider sentence', async () => {
-    const { markup } = await renderEn(
-      dialog('kimi', {}, { sponsor: { url: 'https://platform.example/', label: 'Sign Up Now' } })
-    );
-    expect(markup).toContain(en.auth_login.sign_up_prompt);
-    expect(markup).toContain('href="https://platform.example/"');
-    expect(markup).not.toContain('kimi_oauth_hint');
-  });
-
   test('a provider missing required settings explains why and offers the way to configure it', async () => {
     const { markup } = await renderEn(
       dialog('google_ultra', { missingConfigField: 'googleUltraClientSecret' })
@@ -345,18 +294,5 @@ describe('OAuth dialog secondary text', () => {
     expect(markup).toContain(
       `aria-label="More information about ${en.vertex_import.location_label}"`
     );
-  });
-});
-
-describe('Google(SIWG) credential badge', () => {
-  test('has its own colors in both themes instead of the dashed unknown-type style', () => {
-    const light = getTypeColor('google-ultra', 'light');
-    const dark = getTypeColor('google-ultra', 'dark');
-    expect(light).not.toEqual(getTypeColor('not-a-provider', 'light'));
-    expect(dark).not.toEqual(getTypeColor('not-a-provider', 'dark'));
-    expect(light.border).toBeUndefined();
-    expect(dark).not.toEqual(light);
-    // Shares the Gemini icon, so the badge color is what tells the two apart.
-    expect(light).not.toEqual(getTypeColor('gemini', 'light'));
   });
 });

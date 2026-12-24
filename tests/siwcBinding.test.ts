@@ -3,7 +3,6 @@ import {
   createSiwcStart,
   getSiwcBindingStatus,
   isSiwcCallbackValid,
-  listSiwcTargets,
   supportsSiwcBinding,
 } from '@/features/oauth/siwcBinding';
 import { normalizeAuthFilesResponse } from '@/services/api/authFiles';
@@ -118,7 +117,7 @@ describe('SIWC binding', () => {
     }
   });
 
-  test('lists only bindable Codex credentials and derives status', () => {
+  test('offers binding only for capable Codex accounts and derives their status', () => {
     const { files } = normalizeAuthFilesResponse({
       files: [
         { name: 'b.json', type: 'codex', siwc_bind_supported: true, siwc_bound: true },
@@ -134,7 +133,7 @@ describe('SIWC binding', () => {
         },
       ],
     });
-    const targets = listSiwcTargets(files);
+    const targets = files.filter(supportsSiwcBinding);
     expect(targets.map((file) => file.name)).toEqual(['a.json', 'b.json', 'd.json']);
     expect(targets.map(getSiwcBindingStatus)).toEqual(['unbound', 'bound', 'active']);
   });

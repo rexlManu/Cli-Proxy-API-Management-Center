@@ -1,6 +1,7 @@
-import { useCallback, useId, useMemo, type MouseEvent } from 'react';
+import { useCallback, useId, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
+import { Collapsible } from '@/components/ui/Collapsible';
 import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -24,7 +25,7 @@ import { FieldLabel } from '@/components/ui/FieldLabel';
 import { credentialPolicyError, readCredentialPolicy } from '../credentialPolicy';
 import styles from './AuthFileDetailsSheet.module.scss';
 
-/** API 边界归一化补写的派生字段——INFO 视图里只展示后端原始形状，避免重复噪音。 */
+/** Fields the API layer derives; the raw view shows only what the server sent. */
 const DERIVED_INFO_KEYS = [
   'successCount',
   'failureCount',
@@ -34,11 +35,16 @@ const DERIVED_INFO_KEYS = [
   'statusMessage',
   'recovery',
   'modified',
-  // 'email' 不在此列：后端原始键名与 camelCase 同形，删掉会藏起真实数据。
+  // Not 'email': the server uses the same key, so removing it would hide real data.
   'projectId',
 ];
 
 export type AuthFileDetailsSheetProps = {
+  /** Heading; falls back to the file name. */
+  title?: string;
+  description?: string;
+  /** Health, quota and facts of the account, shown above its settings. */
+  overview?: ReactNode;
   disableControls: boolean;
   editor: PrefixProxyEditorState | null;
   updatedText: string;
@@ -49,16 +55,16 @@ export type AuthFileDetailsSheetProps = {
   onChange: (field: PrefixProxyEditorField, value: PrefixProxyEditorFieldValue) => void;
 };
 
-/**
- * 凭证详情/编辑抽屉：替代旧的居中 Modal，与提供商工作台的 Sheet 模式一致。
- * 脏状态下关闭（Escape/遮罩/×/取消）先走确认对话框。
- */
+/** One account: how it is doing, its settings, and the raw file. Asks before it drops edits. */
 export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const hintIdBase = useId();
-  const { disableControls, editor, updatedText, dirty, onClose, onCopyText, onSave, onChange } =
-    props;
+  const { disableControls, updatedText, dirty, onClose, onCopyText, onSave, onChange } = props;
+  // The last account stays drawn while the sheet slides out.
+  const [last, setLast] = useState(props.editor);
+  if (props.editor && props.editor !== last) setLast(props.editor);
+  const editor = props.editor ?? last;
   const showConfirmation = useNotificationStore((state) => state.showConfirmation);
 
   const confirmClose = useCallback((): boolean | Promise<boolean> => {
@@ -124,13 +130,13 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
 
   return (
     <Sheet
-      open={Boolean(editor)}
+      open={Boolean(props.editor)}
       onClose={onClose}
       confirmClose={confirmClose}
       size="md"
       closeDisabled={editor?.saving === true}
-      eyebrow={t('auth_files.prefix_proxy_button')}
-      title={editor?.fileName ?? ''}
+      title={props.title || editor?.fileName || ''}
+      description={props.description}
       footer={
         <>
           <Button
@@ -139,16 +145,6 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
             disabled={editor?.saving === true}
           >
             {dirty ? t('common.cancel') : t('common.close')}
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              if (!updatedText) return;
-              void onCopyText(updatedText);
-            }}
-            disabled={editor?.saving === true || !updatedText}
-          >
-            {t('common.copy')}
           </Button>
           <Button
             onClick={onSave}
@@ -170,6 +166,7 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
     >
       {editor && (
         <div className={styles.editor}>
+          {props.overview}
           {editor.loading ? (
             <div className={styles.loading}>
               <LoadingSpinner size={14} />
@@ -177,25 +174,23 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
             </div>
           ) : (
             <>
-              {editor.error && <div className={styles.error}>{editor.error}</div>}
-              <div className={styles.jsonWrapper}>
-                <label className={styles.label}>{t('auth_files.prefix_proxy_info_label')}</label>
-                <textarea className={styles.textarea} rows={8} readOnly value={displayInfoText} />
-              </div>
-              <div className={styles.jsonWrapper}>
-                <label className={styles.label}>
-                  {editor.json
-                    ? t('auth_files.prefix_proxy_source_label')
-                    : t('auth_files.prefix_proxy_invalid_content_label')}
-                </label>
-                {editor.json ? (
-                  <textarea className={styles.textarea} rows={10} readOnly value={previewText} />
-                ) : (
-                  <pre className={styles.invalidPreview}>{invalidContentPreview}</pre>
-                )}
-              </div>
+              {editor.error && (
+                <div className={styles.error} role="alert">
+                  {editor.error}
+                </div>
+              )}
               {editor.json && (
-                <div className={styles.fields}>
+                <section className={styles.fields} aria-labelledby={`${hintIdBase}-settings`}>
+                  <h3 className={styles.heading} id={`${hintIdBase}-settings`}>
+                    {t('auth_files.section_settings')}
+                  </h3>
+                  <Input
+                    label={t('auth_files.note_label')}
+                    value={editor.note}
+                    placeholder={t('auth_files.note_placeholder')}
+                    disabled={disableControls || editor.saving || !editor.json}
+                    onChange={(e) => onChange('note', e.target.value)}
+                  />
                   <Input
                     label={t('auth_files.prefix_label')}
                     value={editor.prefix}
@@ -335,15 +330,47 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
                     disabled={disableControls || editor.saving}
                     onChange={onChange}
                   />
-                  <Input
-                    label={t('auth_files.note_label')}
-                    value={editor.note}
-                    placeholder={t('auth_files.note_placeholder')}
-                    disabled={disableControls || editor.saving || !editor.json}
-                    onChange={(e) => onChange('note', e.target.value)}
-                  />
-                </div>
+                </section>
               )}
+              <Collapsible label={t('auth_files.raw_file')} className={styles.raw}>
+                <div className={styles.rawBody}>
+                  <label className={styles.label}>
+                    {t('auth_files.prefix_proxy_info_label')}
+                    <textarea
+                      className={styles.textarea}
+                      rows={8}
+                      readOnly
+                      value={displayInfoText}
+                    />
+                  </label>
+                  {editor.json ? (
+                    <label className={styles.label}>
+                      {t('auth_files.prefix_proxy_source_label')}
+                      <textarea
+                        className={styles.textarea}
+                        rows={10}
+                        readOnly
+                        value={previewText}
+                      />
+                    </label>
+                  ) : (
+                    <div className={styles.label}>
+                      {t('auth_files.prefix_proxy_invalid_content_label')}
+                      <pre className={styles.invalidPreview}>{invalidContentPreview}</pre>
+                    </div>
+                  )}
+                  <div>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void onCopyText(updatedText)}
+                      disabled={editor.saving || !updatedText}
+                    >
+                      {t('common.copy')}
+                    </Button>
+                  </div>
+                </div>
+              </Collapsible>
             </>
           )}
         </div>

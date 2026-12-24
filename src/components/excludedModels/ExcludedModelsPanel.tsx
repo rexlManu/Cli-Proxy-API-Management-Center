@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/Button';
 import { IconCheck, IconSearch } from '@/components/ui/icons';
 import {
   getModelExclusionState,
@@ -179,23 +180,25 @@ export function ExcludedModelsPanel({
           {t('excluded_models.footer_count', { excluded: stats.excluded, total: stats.total })}
         </span>
         <span className={styles.footerActions}>
-          <button
+          <Button
             type="button"
-            className={styles.footerButton}
+            variant="ghost"
+            size="sm"
             onClick={onSelectAll}
             disabled={disabled || candidates.length === 0}
           >
             {t('excluded_models.select_all')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className={styles.footerButton}
+            variant="ghost"
+            size="sm"
             onClick={onClear}
             disabled={disabled}
             aria-label={t('excluded_models.clear_aria')}
           >
             {t('excluded_models.clear')}
-          </button>
+          </Button>
         </span>
       </div>
     </div>
@@ -222,16 +225,13 @@ function ExcludedModelRow({
   const { t } = useTranslation();
   const excluded = state.state === 'excluded';
   const lockedByRule = state.state === 'excluded' && state.by === 'wildcard';
-  // 把「哪条规则、用哪句话解释」在一处收敛好，下面的 JSX 就不必再做类型收窄。
   const wildcardReason =
     state.state === 'excluded' && (state.by === 'wildcard' || state.by === 'both')
       ? {
-          rule: state.rule,
           text:
             state.by === 'wildcard'
               ? t('excluded_models.wildcard_locked', { rule: state.rule })
               : t('excluded_models.also_wildcard', { rule: state.rule }),
-          muted: state.by === 'both',
         }
       : null;
 
@@ -268,9 +268,7 @@ function ExcludedModelRow({
         {wildcardReason ? <span className={styles.rowReason}>{wildcardReason.text}</span> : null}
       </span>
       {wildcardReason ? (
-        <span className={`${styles.badge} ${wildcardReason.muted ? styles.badgeMuted : ''}`.trim()}>
-          {t('excluded_models.badge_wildcard')}
-        </span>
+        <span className={styles.badge}>{t('excluded_models.badge_wildcard')}</span>
       ) : null}
     </div>
   );

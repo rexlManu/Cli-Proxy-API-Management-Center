@@ -82,7 +82,10 @@ export const sortAuthFiles = (files: AuthFileItem[], mode: AuthFilesSortMode): A
   const copy = [...files];
   if (mode === 'default') {
     const providerKeys = new Map(
-      copy.map((file) => [file, normalizeProviderKey(String(file.provider ?? file.type ?? 'unknown'))])
+      copy.map((file) => [
+        file,
+        normalizeProviderKey(String(file.provider ?? file.type ?? 'unknown')),
+      ])
     );
     copy.sort((a, b) => {
       const providerCompare = (providerKeys.get(a) ?? '').localeCompare(providerKeys.get(b) ?? '');
@@ -127,3 +130,8 @@ export function getAuthFileListResults(
     .map((file) => file.name);
   return { sorted, selectableNames };
 }
+
+/** A short list is read at a glance; search and filters start to help beyond that. */
+const FILTERS_FROM = 9;
+
+export const needsAuthFileFilters = (count: number): boolean => count >= FILTERS_FROM;
