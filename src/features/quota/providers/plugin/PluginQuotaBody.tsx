@@ -1,14 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import type { PluginQuotaMetric, PluginQuotaState } from '@/types';
-import { InfoTip } from '@/components/ui/Tooltip';
-import { QuotaMeter } from '../../components/QuotaMeter';
+import { useNow } from '@/hooks/useNow';
+import { buildResetDisplay } from '@/utils/quota';
+import { QuotaGroups } from '../../components/QuotaGroups';
 import type { QuotaBodyProps } from '../../types';
-
-const formatReset = (value: string | undefined): string => {
-  if (!value) return '-';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
-};
+import { pluginPlanLabel } from '../planLabel';
 
 const formatMetric = (metric: PluginQuotaMetric): string => {
   const value =
@@ -20,19 +16,28 @@ const formatMetric = (metric: PluginQuotaMetric): string => {
   return metric.unit ? `${value} ${metric.unit}` : value;
 };
 
-export function PluginQuotaBody({ quota, classes }: QuotaBodyProps<PluginQuotaState>) {
-  const { t } = useTranslation();
-  const plan =
-    quota.subscription?.tierName || quota.subscription?.plan || quota.subscription?.tierId;
+export function PluginQuotaBody({
+  quota,
+  classes,
+  limitsOnly = false,
+}: QuotaBodyProps<PluginQuotaState>) {
+  const { t, i18n } = useTranslation();
+  const now = useNow();
+  const plan = pluginPlanLabel(quota.subscription);
+  const planChip = limitsOnly ? null : plan;
+
+  if (!plan && quota.summary.length === 0 && quota.groups.length === 0) {
+    return <div className={classes.quotaMessage}>{t('plugin_quota.empty_data')}</div>;
+  }
 
   return (
     <>
-      {(plan || quota.summary.length > 0) && (
+      {(planChip || quota.summary.length > 0) && (
         <div className={classes.codexPlan}>
-          {plan && (
+          {planChip && (
             <span className={classes.codexPlanItem} data-quota-plan="">
               <span className={classes.codexPlanLabel}>{t('plugin_quota.plan_label')}</span>
-              <span className={classes.codexPlanValue}>{plan}</span>
+              <span className={classes.codexPlanValue}>{planChip}</span>
             </span>
           )}
           {quota.summary.map((metric) => (
@@ -43,39 +48,27 @@ export function PluginQuotaBody({ quota, classes }: QuotaBodyProps<PluginQuotaSt
           ))}
         </div>
       )}
-      {!plan && quota.summary.length === 0 && quota.groups.length === 0 ? (
-        <div className={classes.quotaMessage}>{t('plugin_quota.empty_data')}</div>
-      ) : (
-        quota.groups.map((group) => (
-          <div key={group.id} className={classes.antigravityQuotaGroup}>
-            <div className={classes.antigravityQuotaGroupHeader}>
-              <span>
-                <span className={classes.antigravityQuotaGroupTitle}>{group.label}</span>
-                {group.description && <InfoTip content={group.description} label={group.label} />}
-              </span>
-            </div>
-            {group.buckets.map((bucket, index) => {
-              const percent = Math.round(Math.max(0, Math.min(1, bucket.remainingFraction)) * 100);
-              return (
-                <div key={bucket.id} className={classes.quotaRow}>
-                  <div className={classes.quotaRowHeader}>
-                    <span className={classes.quotaModel} title={bucket.description}>
-                      {bucket.label}
-                    </span>
-                    <div className={classes.quotaMeta}>
-                      <span className={classes.quotaPercent}>
-                        {t('plugin_quota.remaining_percent', { percent })}
-                      </span>
-                      <span className={classes.quotaReset}>{formatReset(bucket.resetTime)}</span>
-                    </div>
-                  </div>
-                  <QuotaMeter percent={percent} classes={classes} index={index} />
-                </div>
-              );
-            })}
-          </div>
-        ))
-      )}
+      <QuotaGroups
+        classes={classes}
+        groups={quota.groups.map((group) => ({
+          id: group.id,
+          label: group.label,
+          description: group.description,
+          limits: group.buckets.map((bucket) => ({
+            id: bucket.id,
+            label: bucket.label,
+            description: bucket.description,
+            percent: Math.max(0, Math.min(1, bucket.remainingFraction)) * 100,
+            // A time the plugin wrote in its own words is shown as it is.
+            reset: buildResetDisplay(
+              bucket.resetAtMs == null ? bucket.resetTime : null,
+              bucket.resetAtMs,
+              now,
+              i18n.resolvedLanguage
+            ),
+          })),
+        }))}
+      />
     </>
   );
 }

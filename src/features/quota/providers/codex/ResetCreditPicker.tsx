@@ -56,7 +56,7 @@ export function ResetCreditPicker({
               {t('codex_quota.reset_credit_number', { index: index + 1 })}
             </span>
             <time className={styles.expiry} dateTime={expiresAt}>
-              {formatDateTimeValue(expiresAt)}
+              {t('quota_management.expires', { time: formatDateTimeValue(expiresAt) })}
             </time>
           </label>
         ))}

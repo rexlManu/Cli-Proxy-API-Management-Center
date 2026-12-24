@@ -3,9 +3,9 @@
  * quota page and the dashboard, so both always show the same numbers.
  */
 
-import type { AuthFileItem } from '@/types';
+import type { AuthFileItem, ResolvedTheme } from '@/types';
 import { normalizeAuthIndex } from '@/utils/authIndex';
-import { normalizePlanType, resolveCodexPlanType } from '@/utils/quota';
+import { normalizePlanType, resolveCodexPlanType, TYPE_COLORS } from '@/utils/quota';
 import { PRO_MAX_CODEX_PLAN_TYPES } from '@/utils/quota/planTier';
 import { HOUR_MS } from '@/utils/time/durations';
 import {
@@ -39,6 +39,15 @@ function chartDays(nowMs: number): number[] {
   );
 }
 
+export const providerLineColor = (provider: ForecastProvider, theme: ResolvedTheme): string =>
+  (TYPE_COLORS[provider][theme] ?? TYPE_COLORS[provider].light).text;
+
+/** How many ordinary accounts one account is worth. */
+export const planWeight = (provider: string, plan: string | null | undefined): number =>
+  provider === 'codex' && PRO_MAX_CODEX_PLAN_TYPES.has(normalizePlanType(plan) ?? '')
+    ? PRO_MAX_WEIGHT
+    : 1;
+
 /** Weight per auth index. `planOf` can supply a fresher plan than the auth file holds. */
 export function accountWeights(
   provider: ForecastProvider,
@@ -49,9 +58,7 @@ export function accountWeights(
   for (const file of files) {
     const auth = normalizeAuthIndex(file['auth_index'] ?? file.authIndex);
     if (!auth) continue;
-    const plan =
-      provider === 'codex' ? normalizePlanType(planOf?.(file) ?? resolveCodexPlanType(file)) : null;
-    accounts.set(auth, plan && PRO_MAX_CODEX_PLAN_TYPES.has(plan) ? PRO_MAX_WEIGHT : 1);
+    accounts.set(auth, planWeight(provider, planOf?.(file) ?? resolveCodexPlanType(file)));
   }
   return accounts;
 }

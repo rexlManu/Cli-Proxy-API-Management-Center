@@ -16,6 +16,7 @@ import { ClaudeQuotaBody } from '@/features/quota/providers/claude/ClaudeQuotaBo
 import { KimiQuotaBody } from '@/features/quota/providers/kimi/KimiQuotaBody';
 import { AntigravityQuotaBody } from '@/features/quota/providers/antigravity/AntigravityQuotaBody';
 import { PluginQuotaBody } from '@/features/quota/providers/plugin/PluginQuotaBody';
+import { QuotaLimitRow } from '@/features/quota/components/QuotaLimitRow';
 import { QUOTA_CLASS_KEYS, bindQuotaClasses } from '@/features/quota/types';
 import { formatInstantShort } from '@/utils/quota';
 import { DAY_MS, HOUR_MS } from '@/utils/time/durations';
@@ -41,6 +42,33 @@ const now = Date.now();
 // The i18n fallback is zh-CN; pin English so the countdown assertions read.
 beforeAll(async () => {
   await i18n.changeLanguage('en');
+});
+
+describe('QuotaLimitRow', () => {
+  const render = (percent: number | null) =>
+    renderToStaticMarkup(createElement(QuotaLimitRow, { classes, label: 'Weekly', percent }));
+
+  test.each([
+    [100, 'quotaBarFillHigh', '100%'],
+    [30, 'quotaBarFillHigh', '30%'],
+    [29, 'quotaBarFillMedium', '29%'],
+    [9.6, 'quotaBarFillLow', '10%'],
+    [0.4, 'quotaBarFillLow', '&lt;1%'],
+    [0, 'quotaBarFillLow', '0%'],
+  ])('draws what is left of %s percent and marks only low limits', (percent, fill, text) => {
+    const markup = render(percent);
+    expect(markup).toContain(`quotaBarFill ${fill}`);
+    expect(markup).toContain(`<span class="quotaPercent">${text}</span>`);
+    expect(markup).toContain(`scaleX(${percent / 100})`);
+    expect(markup).toContain('role="meter" aria-label="Weekly"');
+  });
+
+  test('draws an empty track for an unknown value and never claims 0%', () => {
+    const markup = render(null);
+    expect(markup).toContain('<div class="quotaBar"></div>');
+    expect(markup).toContain('>--<');
+    expect(markup).not.toContain('role="meter"');
+  });
 });
 
 describe('CodexQuotaBody', () => {

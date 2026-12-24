@@ -15,11 +15,14 @@
 import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatRelativeInstant, TYPE_COLORS } from '@/utils/quota';
+import { getAuthFileIcon } from '@/features/authFiles/constants';
+import { formatRelativeInstant } from '@/utils/quota';
 import { getQuotaCacheKey, getQuotaDisplayName } from '@/utils/quota/identity';
 import { useNow } from '@/hooks/useNow';
+import { IconChevronLeft } from '@/components/ui/icons';
 import { InfoTip } from '@/components/ui/Tooltip';
-import type { ResolvedTheme, ThemeColors } from '@/types';
+import type { ResolvedTheme } from '@/types';
+import { quotaAccountName } from '../ledger';
 import {
   buildTimelineLanes,
   laneHasWindow,
@@ -96,10 +99,7 @@ export function QuotaTimeline({
     () =>
       entries.map((entry) => ({
         name: getQuotaCacheKey(entry.file),
-        displayName:
-          entry.type === 'devin'
-            ? getQuotaDisplayName(entry.file)
-            : displayNameFor(entry.file.name),
+        displayName: displayNameFor(getQuotaDisplayName(entry.file)),
         provider: entry.type,
         quota: quotaFor(entry),
       })),
@@ -148,7 +148,6 @@ export function QuotaTimeline({
         durationMs,
         isDayStart,
         isToday: new Date(at).setHours(0, 0, 0, 0) === todayStart,
-        isWeekend: date.getDay() === 0 || date.getDay() === 6,
         weekday: t(`quota_management.weekday_${WEEKDAY_KEYS[date.getDay()]}`, {
           defaultValue: WEEKDAY_KEYS[date.getDay()],
         }),
@@ -178,23 +177,18 @@ export function QuotaTimeline({
             'Each bar is one 5-hour window. Only credentials with a window counting down can be projected; the rest stay empty rather than invented.',
         });
 
+  const hasResetCredits = lanes.some(
+    (lane) => projectResetCredits(lane, span.startMs, span.endMs, now).length > 0
+  );
+
   return (
     <section className={styles.timeline}>
       <header className={styles.head}>
-        <div>
-          <div className={styles.titleRow}>
-            <h2 className={styles.title}>{windowsTitle}</h2>
-            {lanes.length > 0 && <InfoTip content={chartNote} label={windowsTitle} />}
-          </div>
-          <p className={styles.range}>
+        <div className={styles.titleRow}>
+          <h3 className={styles.range}>
             {formatDay(span.startMs)} – {formatDay(span.endMs - 1)}
-            {' · '}
-            {mode === 'weekly'
-              ? t('quota_management.windows_span_weekly', { defaultValue: 'two weeks' })
-              : t('quota_management.windows_span_session', { defaultValue: 'three days' })}
-            {offset === 0 &&
-              ` · ${t('quota_management.windows_current', { defaultValue: 'current' })}`}
-          </p>
+          </h3>
+          {lanes.length > 0 && <InfoTip content={chartNote} label={windowsTitle} />}
         </div>
 
         <div className={styles.controls}>
@@ -204,7 +198,7 @@ export function QuotaTimeline({
               onClick={() => setOffset((value) => value - 1)}
               aria-label={t('quota_management.windows_prev', { defaultValue: 'Previous' })}
             >
-              ‹
+              <IconChevronLeft size={16} />
             </button>
             <button
               type="button"
@@ -217,10 +211,11 @@ export function QuotaTimeline({
             </button>
             <button
               type="button"
+              className={styles.next}
               onClick={() => setOffset((value) => value + 1)}
               aria-label={t('quota_management.windows_next', { defaultValue: 'Next' })}
             >
-              ›
+              <IconChevronLeft size={16} />
             </button>
           </div>
 
@@ -263,18 +258,10 @@ export function QuotaTimeline({
         ) : (
           <>
             <div className={styles.axis}>
-              <div className={styles.axisLabel}>
-                {t('quota_management.windows_credential', { defaultValue: 'Credential' })}
-              </div>
+              <div />
               <div className={styles.axisCells}>
                 {cells.map((cell) => (
-                  <div
-                    key={cell.at}
-                    className={styles.axisCell}
-                    data-today={cell.isToday ? 1 : 0}
-                    data-weekend={cell.isWeekend ? 1 : 0}
-                    data-daystart={cell.isDayStart ? 1 : 0}
-                  >
+                  <div key={cell.at} className={styles.axisCell} data-today={cell.isToday ? 1 : 0}>
                     <span className={styles.axisWeekday}>
                       {cell.isDayStart ? cell.weekday : ''}
                     </span>
@@ -314,12 +301,14 @@ export function QuotaTimeline({
             <span className={`${styles.swatch} ${styles.swatchPast}`} />
             {t('quota_management.windows_legend_elapsed', { defaultValue: 'elapsed' })}
           </span>
-          <span className={styles.legendItem}>
-            <span className={styles.swatchCredit} />
-            {t('quota_management.windows_legend_reset_credit', {
-              defaultValue: 'manual reset expiry',
-            })}
-          </span>
+          {hasResetCredits && (
+            <span className={styles.legendItem}>
+              <span className={styles.swatchCredit} />
+              {t('quota_management.windows_legend_reset_credit', {
+                defaultValue: 'manual reset expiry',
+              })}
+            </span>
+          )}
         </footer>
       )}
     </section>
@@ -331,7 +320,7 @@ interface LaneProps {
   span: { startMs: number; endMs: number; days: number };
   now: number;
   mode: TimelineMode;
-  cells: { at: number; isWeekend: boolean; isDayStart: boolean }[];
+  cells: { at: number }[];
   nowPercent: number | null;
   resolvedTheme: ResolvedTheme;
 }
@@ -348,9 +337,8 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
     [lane, span, now]
   );
 
-  const colorSet = TYPE_COLORS[lane.provider] || TYPE_COLORS.unknown;
-  const color: ThemeColors =
-    resolvedTheme === 'dark' && colorSet.dark ? colorSet.dark : colorSet.light;
+  const icon = getAuthFileIcon(lane.provider, resolvedTheme);
+  const accountName = lane.accountName ?? lane.displayName;
 
   // Sub-day windows are labelled in hours — rounding 5h to days gives "0d".
   const periodLabel =
@@ -363,12 +351,12 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
           : `${Math.round(lane.periodHours / 24)}d`;
 
   return (
-    <div className={styles.lane} style={{ '--provider-accent': color.text } as CSSProperties}>
+    <div className={styles.lane}>
       <div className={styles.laneHead}>
         <div className={styles.laneTop}>
-          <span className={styles.laneDot} />
-          <span className={styles.laneName} title={lane.accountName ?? lane.displayName}>
-            {lane.accountName ?? lane.displayName}
+          {icon && <img src={icon} alt="" width={14} height={14} />}
+          <span className={styles.laneName} title={accountName}>
+            {quotaAccountName(accountName, lane.provider)}
           </span>
           {periodLabel && <span className={styles.lanePeriod}>{periodLabel}</span>}
         </div>
@@ -377,23 +365,12 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
             {lane.groupName}
           </span>
         )}
-        <div className={styles.laneLimits}>
-          {lane.limits.map((limit) => (
-            <span key={limit.label} className={styles.laneLimit}>
-              {lane.provider === 'meta' ? t(limit.label) : limit.label} <b>{limit.remaining}%</b>
-            </span>
-          ))}
-        </div>
       </div>
 
       <div className={styles.track}>
         <div className={styles.trackGrid}>
           {cells.map((cell) => (
-            <span
-              key={cell.at}
-              data-weekend={cell.isWeekend ? 1 : 0}
-              data-daystart={cell.isDayStart ? 1 : 0}
-            />
+            <span key={cell.at} />
           ))}
         </div>
 

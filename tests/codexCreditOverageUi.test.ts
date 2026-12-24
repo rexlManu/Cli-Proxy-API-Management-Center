@@ -80,7 +80,7 @@ describe('CodexCreditOverageRow', () => {
 });
 
 describe('CodexQuotaBody host slot', () => {
-  test('places afterPlan between the plan row and the usage rows', () => {
+  test('places afterLimits below the plan row and the usage rows', () => {
     const quota: CodexQuotaState = {
       status: 'success',
       planType: 'plus',
@@ -100,15 +100,15 @@ describe('CodexQuotaBody host slot', () => {
       createElement(CodexQuotaBody, {
         quota,
         classes,
-        afterPlan: createElement('div', { id: 'slot' }),
+        afterLimits: createElement('div', { id: 'slot' }),
       })
     );
     const plan = markup.indexOf('class="codexPlan"');
     const slot = markup.indexOf('id="slot"');
 
     expect(plan).toBeGreaterThanOrEqual(0);
-    expect(slot).toBeGreaterThan(plan);
-    expect(markup.indexOf('5-hour limit')).toBeGreaterThan(slot);
+    expect(markup.indexOf('5-hour limit')).toBeGreaterThan(plan);
+    expect(slot).toBeGreaterThan(markup.indexOf('5-hour limit'));
   });
 });
 
