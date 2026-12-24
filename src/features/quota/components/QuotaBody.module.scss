@@ -29,7 +29,7 @@
 
 .quotaModel {
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-secondary);
   @include text-ellipsis;
@@ -55,7 +55,7 @@
   padding: 1px 6px;
   border-radius: $radius-full;
   background: color-mix(in srgb, var(--text-secondary) 10%, transparent);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1.35;
   color: var(--text-primary);
@@ -69,7 +69,7 @@
   gap: 7px;
   flex-shrink: 0;
   font-family: $font-mono;
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
 }
@@ -104,7 +104,7 @@
 
 .quotaAmount {
   font-family: $font-mono;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
@@ -112,7 +112,7 @@
 
 .quotaMessage {
   font-family: $font-mono;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--text-tertiary);
   text-align: center;
@@ -354,7 +354,7 @@
   font-weight: 700;
   font-size: 12px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 0;
   white-space: nowrap;
   flex: 0 0 auto;
   overflow: visible;
@@ -558,7 +558,7 @@
   letter-spacing: 0.03em;
   /* 2px 金边，内边距各收 1px，外径与金卡等高 */
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: 0;
   white-space: nowrap;
   flex: 0 0 auto;
   overflow: visible;

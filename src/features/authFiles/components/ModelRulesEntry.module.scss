@@ -31,7 +31,7 @@
   gap: 14px;
   min-width: 0;
   padding: 14px 14px 14px 16px;
-  border-radius: 16px;
+  border-radius: 0;
   border: 1px solid var(--border-color);
   background: color-mix(in srgb, var(--bg-primary) 82%, transparent);
   cursor: pointer;
@@ -64,7 +64,7 @@
   width: 38px;
   height: 38px;
   flex-shrink: 0;
-  border-radius: 11px;
+  border-radius: 0;
   background: var(--text-primary);
   color: var(--bg-secondary);
 }
@@ -78,7 +78,7 @@
 }
 
 .title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 650;
   letter-spacing: -0.01em;
   line-height: 1.25;
@@ -143,7 +143,7 @@
   border: 1px solid var(--border-color);
   background: var(--floating-surface, var(--bg-secondary));
   font-family: $font-mono;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 650;
   color: var(--text-secondary);
 

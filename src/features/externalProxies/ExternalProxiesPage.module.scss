@@ -29,7 +29,7 @@
   min-width: 0;
   padding: 16px 18px;
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: 0;
   background: var(--bg-primary);
 }
 
@@ -58,7 +58,7 @@
     flex-wrap: wrap;
     gap: 2px 12px;
     margin: 3px 0 0;
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--text-secondary);
   }
 
@@ -118,7 +118,7 @@
 .seatName {
   display: grid;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
@@ -126,7 +126,7 @@
 .quota {
   display: grid;
   gap: 4px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 
@@ -140,13 +140,13 @@
   position: relative;
   height: 6px;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--bg-tertiary);
 
   i {
     position: absolute;
     inset: 0 auto 0 0;
-    border-radius: 3px;
+    border-radius: 0;
     background: var(--primary-color);
   }
 }

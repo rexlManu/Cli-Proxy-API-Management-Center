@@ -2,7 +2,7 @@
   --quota-forecast-bg: var(--bg-primary);
   min-width: 0;
   padding: 18px 24px 14px;
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--quota-forecast-bg);
 }
 .muted {
@@ -29,7 +29,7 @@
 .scopes button {
   padding: 7px 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 0;
   background: none;
   color: var(--text-secondary);
   font: inherit;

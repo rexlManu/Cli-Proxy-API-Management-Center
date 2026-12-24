@@ -6,7 +6,7 @@
   flex-direction: column;
   gap: 11px;
   padding: 15px 16px;
-  border-radius: 14px;
+  border-radius: 0;
   border: 1px solid var(--border-color);
   background: color-mix(in srgb, var(--bg-primary) 82%, transparent);
   transition:
@@ -49,7 +49,7 @@
   justify-content: center;
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--bg-tertiary) 60%, transparent);
 }
 
@@ -61,7 +61,7 @@
 }
 
 .iconFallback {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-secondary);
 }
@@ -69,7 +69,7 @@
 .fileName {
   min-width: 0;
   font-family: $font-mono;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--text-primary);
@@ -97,7 +97,7 @@
   margin-left: auto;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 0;
   background: none;
   color: var(--text-tertiary);
   cursor: pointer;
@@ -147,7 +147,7 @@
   padding: 12px 10px;
   cursor: pointer;
   border: 1px dashed var(--border-color);
-  border-radius: 10px;
+  border-radius: 0;
   background: none;
   color: var(--text-tertiary);
   transition:
@@ -185,7 +185,7 @@
 
 .idleHint {
   font-family: $font-mono;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
   text-align: center;
 }
@@ -253,12 +253,12 @@
 /* ---------- error ---------- */
 
 .errorStrip {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--viz-failure);
   background: color-mix(in srgb, var(--viz-failure) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--viz-failure) 32%, transparent);
-  border-radius: 9px;
+  border-radius: 0;
   padding: 8px 10px;
   overflow-wrap: anywhere;
 }
@@ -279,7 +279,7 @@
   border-radius: $radius-md;
   background: none;
   padding: 5px 11px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
   color: var(--text-secondary);

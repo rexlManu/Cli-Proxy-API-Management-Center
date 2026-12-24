@@ -27,7 +27,7 @@
   background: none;
   cursor: pointer;
   padding: 8px 12px 11px;
-  border-radius: 8px 8px 0 0;
+  border-radius: 0;
   font-size: 13px;
   font-weight: 550;
   color: var(--text-secondary);
@@ -90,7 +90,7 @@
   justify-content: center;
   width: 18px;
   height: 18px;
-  border-radius: 5px;
+  border-radius: 0;
 }
 
 .tabIcon {
@@ -101,7 +101,7 @@
 }
 
 .tabIconFallback {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-secondary);
 }
@@ -112,7 +112,7 @@
 
 .tabCount {
   font-family: $font-mono;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   line-height: 1.6;

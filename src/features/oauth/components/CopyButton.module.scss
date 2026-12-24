@@ -35,7 +35,7 @@
   @extend %copy-base;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: 0;
 }
 
 .labeled {
@@ -43,9 +43,9 @@
   gap: 6px;
   height: 32px;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: 0;
   border: 1px solid var(--border-color);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 

@@ -36,19 +36,19 @@
 
 .onboardingTitle {
   margin: 0;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 650;
   letter-spacing: -0.01em;
   color: var(--text-primary);
 }
 
 .errorBanner {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--danger-color);
   background: var(--bg-error-light);
   border: 1px solid var(--warning-border);
-  border-radius: 10px;
+  border-radius: 0;
   padding: 9px 12px;
   overflow-wrap: anywhere;
 }

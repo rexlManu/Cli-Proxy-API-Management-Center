@@ -4,6 +4,13 @@
 
 @use './variables.scss' as *;
 
+@font-face {
+  font-family: 'DM Sans';
+  src: url('@/assets/fonts/dm-sans.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
 *,
 *::before,
 *::after {
@@ -23,6 +30,8 @@ body {
   font-family: $font-family;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  font-size: 14px;
+  font-weight: 450;
   line-height: 1.5;
 }
 

@@ -68,7 +68,7 @@
   },
   "title": {
     "login": "CLI Proxy API Management Center",
-    "abbr": "CPAMC"
+    "abbr": "CLI Proxy"
   },
   "splash": {
     "title": "CLI Proxy API",
@@ -115,7 +115,7 @@
     "ai_providers": "AI 供應商",
     "external_proxies": "外部代理",
     "api_keys": "API 金鑰",
-    "auth_files": "驗證檔案",
+    "auth_files": "帳號",
     "oauth": "OAuth 登入",
     "routing": "路由編排",
     "quota_management": "配額管理",

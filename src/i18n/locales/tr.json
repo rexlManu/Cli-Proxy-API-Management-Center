@@ -68,7 +68,7 @@
   },
   "title": {
     "login": "CLIProxyAPI Yönetim Merkezi",
-    "abbr": "CPAMC"
+    "abbr": "CLI Proxy"
   },
   "splash": {
     "title": "CLIProxyAPI",
@@ -115,7 +115,7 @@
     "ai_providers": "AI Sağlayıcıları",
     "external_proxies": "Harici Proxy'ler",
     "api_keys": "API Anahtarları",
-    "auth_files": "Kimlik Dosyaları",
+    "auth_files": "Hesaplar",
     "oauth": "OAuth Girişi",
     "routing": "Yönlendirme",
     "quota_management": "Kota Yönetimi",

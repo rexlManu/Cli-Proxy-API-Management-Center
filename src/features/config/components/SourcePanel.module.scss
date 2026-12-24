@@ -26,7 +26,7 @@
 
 .searchInput {
   height: 38px !important;
-  border-radius: 10px !important;
+  border-radius: 0;
   font-size: 13px !important;
   padding-right: 128px !important;
 }
@@ -45,7 +45,7 @@
   border-radius: $radius-full;
   color: var(--text-secondary);
   font-family: $font-mono;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   background: color-mix(in srgb, var(--text-primary) 6%, transparent);
@@ -97,7 +97,7 @@
     width: 38px;
     height: 38px;
     padding: 0 !important;
-    border-radius: 10px;
+    border-radius: 0;
   }
 }
 
@@ -108,7 +108,7 @@
   flex: 0 0 auto;
   height: clamp(500px, 70vh, 1040px);
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: 0;
   overflow: hidden;
   background: var(--bg-primary);
 

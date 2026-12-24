@@ -13,7 +13,7 @@
   padding-block: 8px;
   cursor: pointer;
   list-style: none;
-  border-radius: 4px;
+  border-radius: 0;
 
   &::-webkit-details-marker {
     display: none;
@@ -46,7 +46,7 @@
 
 .next {
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .chevron {
@@ -105,7 +105,7 @@
 .observed,
 .unknown {
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }

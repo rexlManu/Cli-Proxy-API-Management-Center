@@ -68,7 +68,7 @@
   },
   "title": {
     "login": "CLI Proxy API 관리 센터",
-    "abbr": "CPAMC"
+    "abbr": "CLI Proxy"
   },
   "splash": {
     "title": "CLI Proxy API",
@@ -115,7 +115,7 @@
     "ai_providers": "AI 공급자",
     "external_proxies": "외부 프록시",
     "api_keys": "API 키",
-    "auth_files": "인증 파일",
+    "auth_files": "계정",
     "oauth": "OAuth 로그인",
     "routing": "라우팅",
     "quota_management": "할당량 관리",

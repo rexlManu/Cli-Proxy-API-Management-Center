@@ -26,11 +26,11 @@
   :global(.input) {
     min-height: 36px;
     padding: 7px 11px;
-    border-radius: 8px;
+    border-radius: 0;
     background: var(--bg-secondary);
     border-color: var(--border-color);
     box-shadow: none;
-    font-size: 13.5px;
+    font-size: 13px;
     transition:
       border-color var(--dur-hover, 200ms) var(--ease-out-strong, ease-out),
       background-color var(--dur-hover, 200ms) var(--ease-out-strong, ease-out),
@@ -63,7 +63,7 @@
   }
 
   :global(.error-box) {
-    border-radius: 8px;
+    border-radius: 0;
   }
 }
 
@@ -116,7 +116,7 @@
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--bg-secondary) 55%, transparent);
   /* 裁掉分隔线越界的部分 + 圆角；下拉菜单走 portal，不受影响。 */
   overflow: hidden;
@@ -193,14 +193,14 @@
    字号/行高与标题一致，InfoTip 的负外边距让它不撑高行盒。 */
 .rowLabelLine {
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
 .rowLabel {
   color: var(--text-primary);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -248,10 +248,10 @@
 .selectControl > button[aria-haspopup='listbox'] {
   height: 36px;
   padding: 0 11px;
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--bg-secondary);
   box-shadow: none;
-  font-size: 13.5px;
+  font-size: 13px;
   transition: border-color var(--dur-hover, 200ms) var(--ease-out-strong, ease-out);
 
   &:focus-visible,
@@ -285,10 +285,10 @@
   height: 22px;
   padding: 0 7px;
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--bg-primary);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
@@ -321,7 +321,7 @@
   gap: 4px;
   padding: 1px 5px;
   border: 1px solid var(--amber-30);
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--amber-10);
   color: var(--amber-text);
   font-weight: 600;

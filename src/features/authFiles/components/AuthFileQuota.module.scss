@@ -279,7 +279,7 @@ button.quotaMessageAction {
   flex-direction: column;
   gap: 4px;
   padding: 8px 9px;
-  border-radius: 8px;
+  border-radius: 0;
   border: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent);
 }
 

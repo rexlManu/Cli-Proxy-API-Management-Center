@@ -13,13 +13,13 @@
   section {
     min-width: 0;
     padding: var(--pad);
-    border-radius: 14px;
+    border-radius: 0;
     background: var(--bg-primary);
     border: 1px solid var(--border-color);
   }
 
   h2 {
-    font-size: 1.125rem;
+    font-size: 20px;
     letter-spacing: -0.01em;
     line-height: 1.35;
     font-weight: 650;
@@ -92,7 +92,7 @@
   border: 0;
   padding: 10px 18px;
   border-radius: $radius-md;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1;
   color: var(--primary-contrast);
 }
@@ -190,7 +190,7 @@
   flex: none;
   margin-left: 10px;
   border-radius: $radius-full;
-  font-size: 0.8125rem;
+  font-size: 13px;
   padding: 1px 7px;
   font-family: $font-mono;
   color: var(--text-secondary);
@@ -201,7 +201,7 @@
 .actions {
   flex-wrap: wrap;
   .page & button {
-    font-size: 0.8125rem;
+    font-size: 13px;
     font-weight: 550;
     padding: 7px 9px;
     color: var(--text-secondary);
@@ -211,7 +211,7 @@
 .toolbar {
   margin-top: 14px;
   a {
-    font-size: 0.8125rem;
+    font-size: 13px;
     font-weight: 550;
     color: var(--primary-color);
     min-height: 38px;
@@ -242,7 +242,7 @@
     appearance: none;
     padding: 8px 12px 8px 36px;
     background: var(--bg-primary);
-    border-radius: 10px;
+    border-radius: 0;
     font-size: 13px;
     &::placeholder {
       color: var(--text-tertiary);
@@ -260,7 +260,7 @@
   }
 
   h3 {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     letter-spacing: -0.015em;
     gap: 9px;
@@ -272,7 +272,7 @@
     }
     span {
       color: var(--text-tertiary);
-      font-size: 0.8125rem;
+      font-size: 13px;
       font-weight: 500;
     }
   }
@@ -289,12 +289,12 @@
   }
 
   button {
-    font-size: 0.8125rem;
+    font-size: 13px;
     font-family: $font-mono;
     letter-spacing: -0.02em;
     text-align: left;
     color: var(--text-primary);
-    border-radius: 9px;
+    border-radius: 0;
     border: 1px solid var(--border-color);
     background: var(--bg-quinary);
     padding: 7px 10px;
@@ -343,7 +343,7 @@
   text-align: center;
   padding: 3.5rem 0;
   gap: 12px;
-  font-size: 0.875rem;
+  font-size: 14px;
   color: var(--text-secondary);
   &[data-tone='error'] {
     color: var(--error-color);
@@ -373,7 +373,7 @@
       place-items: center;
       width: 34px;
       height: 34px;
-      border-radius: 10px;
+      border-radius: 0;
       color: var(--text-primary);
       background: var(--bg-tertiary);
     }
@@ -391,7 +391,7 @@
 
 .session {
   p {
-    font-size: 0.875rem;
+    font-size: 14px;
     line-height: 1.6;
     color: var(--text-secondary);
     margin: 10px 0 18px;
@@ -503,7 +503,7 @@
     margin-top: 12px;
   }
   .search input {
-    font-size: 1rem;
+    font-size: 16px;
   }
   .actions button,
   .family button {

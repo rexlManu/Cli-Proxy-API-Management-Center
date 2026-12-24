@@ -23,7 +23,7 @@
 
   :global(.input) {
     height: 36px;
-    border-radius: 10px;
+    border-radius: 0;
     font-size: 13px;
     /* 为右侧搜索图标留出空间，避免与占位符/输入文字重叠 */
     padding-right: 34px;
@@ -165,7 +165,7 @@
   gap: 10px;
   min-width: 216px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: 0;
   border: 1px solid var(--border-color);
   background: var(--floating-surface);
   box-shadow: var(--floating-shadow);
@@ -185,7 +185,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
 }
 
@@ -197,12 +197,12 @@
   width: 64px;
   height: 30px;
   padding: 0 8px;
-  border-radius: 8px;
+  border-radius: 0;
   border: 1px solid var(--border-color);
   background: var(--bg-secondary);
   color: var(--text-primary);
   font-family: $font-mono;
-  font-size: 12.5px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   text-align: right;
 

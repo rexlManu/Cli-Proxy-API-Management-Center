@@ -68,7 +68,7 @@
   },
   "title": {
     "login": "CLI Proxy API Management Center",
-    "abbr": "CPAMC"
+    "abbr": "CLI Proxy"
   },
   "splash": {
     "title": "CLI Proxy API",
@@ -115,7 +115,7 @@
     "ai_providers": "AI Providers",
     "external_proxies": "External Proxies",
     "api_keys": "API Keys",
-    "auth_files": "Auth Files",
+    "auth_files": "Accounts",
     "oauth": "OAuth Login",
     "routing": "Routing",
     "quota_management": "Quota",

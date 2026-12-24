@@ -32,7 +32,7 @@
   gap: 12px;
   padding: 10px 14px;
   border: 1px solid var(--failure-badge-border);
-  border-radius: 12px;
+  border-radius: 0;
   background: var(--failure-badge-bg);
   color: var(--failure-badge-text);
   font-size: 13px;
@@ -49,7 +49,7 @@
 .card {
   min-width: 0;
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: 0;
   background: var(--bg-primary);
 }
 
@@ -79,7 +79,7 @@
     flex-wrap: wrap;
     gap: 2px 12px;
     margin: 3px 0 0;
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--text-secondary);
   }
 
@@ -126,7 +126,7 @@
 .standing {
   display: grid;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -158,7 +158,7 @@
 .meter {
   position: relative;
   height: 8px;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--bg-tertiary);
 }
 
@@ -166,7 +166,7 @@
 .meterOwn {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 .meterUsed {
@@ -193,7 +193,7 @@
   bottom: -3px;
   width: 2px;
   margin-left: -1px;
-  border-radius: 1px;
+  border-radius: 0;
   background: var(--text-primary);
 }
 
@@ -220,7 +220,7 @@
 
   dd {
     margin: 1px 0 0;
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--text-primary);
@@ -243,14 +243,14 @@
   i {
     flex: 1;
     min-width: 0;
-    border-radius: 2px 2px 0 0;
+    border-radius: 0;
     background: var(--primary-color);
   }
 }
 
 .details {
   border-top: 1px solid var(--border-color);
-  font-size: 12.5px;
+  font-size: 13px;
 
   summary {
     padding: 11px 18px;
@@ -334,7 +334,7 @@
   > p {
     margin: 4px 0 12px;
     max-width: 68ch;
-    font-size: 12.5px;
+    font-size: 13px;
     line-height: 1.5;
     color: var(--text-secondary);
   }
@@ -423,7 +423,7 @@
 .accountName {
   display: grid;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 
@@ -449,7 +449,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
 
   :global(.input) {

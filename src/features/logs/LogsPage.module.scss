@@ -31,14 +31,14 @@
   display: inline-flex;
   gap: 4px;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--bg-tertiary);
 }
 
 .tabItem {
   @include button-reset;
   padding: 8px 14px;
-  border-radius: 7px;
+  border-radius: 0;
   color: var(--text-secondary);
   font-size: 13px;
   font-weight: 500;
@@ -78,7 +78,7 @@
   overflow: hidden;
   padding: 0;
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 0;
   background: var(--bg-primary);
   box-shadow: none;
 }
@@ -121,7 +121,7 @@
   box-sizing: border-box;
   height: var(--log-control-height);
   min-height: var(--log-control-height);
-  border-radius: 8px;
+  border-radius: 0;
   border: 1px solid var(--border-color);
   background: var(--bg-primary);
   font-size: 13px;
@@ -183,10 +183,10 @@
 
 .filterPanelCount {
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--bg-tertiary);
   color: var(--primary-color);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .toolbar {
@@ -260,7 +260,7 @@
 .filterChip {
   @include button-reset;
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: 0;
   border: 1px solid var(--border-color);
   background: var(--bg-primary);
   color: var(--text-secondary);
@@ -308,7 +308,7 @@
   padding: 7px 12px;
   border-top: 1px solid var(--border-color);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
   background: var(--bg-secondary);
@@ -360,7 +360,7 @@
   padding: 6px 12px;
   border-bottom: 1px solid var(--border-color);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   background: var(--bg-secondary);
 }
 .loadMoreStats {
@@ -448,12 +448,12 @@
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 20px;
 }
 .badge {
   padding: 0 5px;
-  border-radius: 4px;
+  border-radius: 0;
   font-weight: 600;
 }
 .pill {
@@ -568,7 +568,7 @@
   max-height: 58dvh;
   overflow: auto;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--bg-secondary);
   color: var(--text-primary);
   white-space: pre;
@@ -629,7 +629,7 @@
     gap: 8px 12px;
   }
   .pageTitle {
-    font-size: 18px;
+    font-size: 20px;
   }
   .tabItem {
     padding: 6px 8px;
@@ -652,13 +652,13 @@
     padding: 5px 32px 5px 8px;
   }
   .wrapped .timestamp {
-    font-size: 10px;
+    font-size: 12px;
   }
   .statusBar {
     gap: 4px;
     padding: 6px 8px;
     flex-wrap: wrap;
-    font-size: 10px;
+    font-size: 12px;
   }
   .readStatus {
     flex-wrap: wrap;
@@ -680,7 +680,7 @@
     gap: 8px;
   }
   .pageTitle {
-    font-size: 18px;
+    font-size: 20px;
   }
   .statusBar {
     padding-block: 3px;

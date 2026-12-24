@@ -68,7 +68,7 @@
   },
   "title": {
     "login": "Trung tâm Quản lý CLI Proxy API",
-    "abbr": "CPAMC"
+    "abbr": "CLI Proxy"
   },
   "splash": {
     "title": "CLI Proxy API",
@@ -115,7 +115,7 @@
     "ai_providers": "AI Provider",
     "external_proxies": "Proxy ngoài",
     "api_keys": "Khóa API",
-    "auth_files": "File xác thực",
+    "auth_files": "Tài khoản",
     "oauth": "Đăng nhập OAuth",
     "routing": "Định tuyến",
     "quota_management": "Quản lý Quota",

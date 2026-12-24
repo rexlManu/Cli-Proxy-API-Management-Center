@@ -38,7 +38,7 @@
 
 .heroTitleMono {
   font-family: $font-mono;
-  font-size: 18px;
+  font-size: 20px;
   letter-spacing: -0.01em;
 }
 
@@ -47,7 +47,7 @@
   margin-left: auto;
   padding: 2px 9px;
   border-radius: $radius-full;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.55;
   border: 1px solid transparent;
@@ -72,7 +72,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: 0;
   border: 1px solid var(--border-color);
   background: color-mix(in srgb, var(--bg-secondary) 60%, transparent);
 }
@@ -95,7 +95,7 @@
   align-items: baseline;
   gap: 10px;
   font-family: $font-mono;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-quaternary);
@@ -155,7 +155,7 @@
 }
 
 .term {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-tertiary);
 }
 
@@ -169,7 +169,7 @@
 
 .valueMono {
   font-family: $font-mono;
-  font-size: 12.5px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -192,7 +192,7 @@
   gap: 3px;
   min-width: 0;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--text-primary) 4%, transparent);
 }
 
@@ -218,7 +218,7 @@
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 0;
   overflow: hidden;
 }
 
@@ -243,7 +243,7 @@
   padding: 0 5px;
   border-radius: $radius-full;
   font-family: $font-mono;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-secondary);
   background: color-mix(in srgb, var(--text-primary) 7%, transparent);
@@ -260,13 +260,13 @@
 
 .keyValue {
   font-family: $font-mono;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-primary);
 }
 
 .keyProxy {
   font-family: $font-mono;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-tertiary);
   @include text-ellipsis;
 }
@@ -277,7 +277,7 @@
   gap: 10px;
   flex-shrink: 0;
   font-family: $font-mono;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-quaternary);

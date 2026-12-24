@@ -24,9 +24,9 @@
 }
 
 .track {
-  width: 44px;
-  height: 24px;
-  background: var(--border-color);
+  width: 36px;
+  height: 20px;
+  background: var(--border-hover);
   border-radius: $radius-full;
   position: relative;
   transition: background-color var(--dur-hover, 200ms) var(--ease-out-strong, ease-out);
@@ -46,11 +46,10 @@
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
   background: #fff;
   border-radius: $radius-full;
-  box-shadow: $shadow-sm;
   transition: transform var(--dur-hover, 200ms) var(--ease-out-strong, ease-out);
 }
 
@@ -59,7 +58,7 @@
 }
 
 .root input:checked + .track .thumb {
-  transform: translateX(20px);
+  transform: translateX(16px);
 }
 
 .label {

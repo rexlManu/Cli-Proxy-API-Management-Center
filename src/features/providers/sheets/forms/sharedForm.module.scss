@@ -53,7 +53,7 @@
 
 .sectionDesc {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.55;
   color: var(--text-secondary);
 }
@@ -68,7 +68,7 @@
 }
 
 .label {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 550;
   line-height: 1.4;
   color: var(--text-secondary);
@@ -223,7 +223,7 @@
 .passwordInput {
   padding-right: 40px;
   font-family: $font-mono;
-  font-size: 12.5px;
+  font-size: 13px;
 
   &::placeholder {
     font-family: $font-family;
@@ -240,7 +240,7 @@
   width: 30px;
   height: 28px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 0;
   background: none;
   color: var(--text-tertiary);
   cursor: pointer;
@@ -266,12 +266,12 @@
 /* ---------- 错误 ---------- */
 
 .errorBox {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--danger-color);
   background: var(--bg-error-light);
   border: 1px solid var(--warning-border);
-  border-radius: 10px;
+  border-radius: 0;
   padding: 9px 12px;
   overflow-wrap: anywhere;
 }
@@ -282,7 +282,7 @@
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--bg-secondary) 60%, transparent);
   overflow: hidden;
 
@@ -303,7 +303,7 @@
 
 .disclosure {
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--bg-secondary) 60%, transparent);
   min-width: 0;
 }
@@ -317,7 +317,7 @@
   list-style: none;
   cursor: pointer;
   user-select: none;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-primary);
   transition: background-color var(--dur-hover) var(--ease-out-strong);
@@ -329,7 +329,7 @@
   &:focus-visible {
     outline: 2px solid var(--primary-color);
     outline-offset: -2px;
-    border-radius: 12px;
+    border-radius: 0;
   }
 }
 
@@ -346,7 +346,7 @@
 
 .disclosureCount {
   font-family: $font-mono;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   line-height: 1.6;
@@ -426,7 +426,7 @@
   gap: 12px;
   padding: 12px 14px;
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
   cursor: pointer;
 }
@@ -446,7 +446,7 @@
 
 .groupSwitchHint {
   font-family: $font-mono;
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--text-tertiary);
 }
@@ -454,7 +454,7 @@
 /* 序号固定列宽，输入框左缘不随位数抖动；完整标签仅供辅助技术 */
 .keyIndex {
   font-family: $font-mono;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -470,7 +470,7 @@
   margin: 8px 0 4px 26px;
   padding: 12px 14px 14px;
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
 }
 
@@ -497,7 +497,7 @@
   flex-direction: column;
   min-width: 0;
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--bg-primary);
 }
 
@@ -530,7 +530,7 @@
   &:focus-visible {
     outline: 2px solid var(--primary-color);
     outline-offset: 2px;
-    border-radius: 6px;
+    border-radius: 0;
   }
 }
 
@@ -566,7 +566,7 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: 0;
   background: none;
   color: var(--text-tertiary);
   cursor: pointer;
@@ -630,7 +630,7 @@
   flex-shrink: 0;
   padding: 1px 7px;
   border-radius: $radius-full;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.6;
   color: var(--text-secondary);
@@ -670,9 +670,9 @@
   min-height: 34px;
   padding: 0 12px;
   border: 1px dashed var(--border-primary);
-  border-radius: 9px;
+  border-radius: 0;
   background: none;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 550;
   color: var(--text-secondary);
   cursor: pointer;
@@ -724,7 +724,7 @@
   height: 32px;
   padding: 0 12px;
   border-radius: $radius-md;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -779,7 +779,7 @@
   line-height: 1.5;
   color: var(--danger-color);
   background: var(--bg-error-light);
-  border-radius: 8px;
+  border-radius: 0;
   padding: 7px 10px;
   overflow-wrap: anywhere;
 
@@ -836,7 +836,7 @@
 
 .mono {
   font-family: $font-mono;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 /* ---------- 请求头行 ---------- */
@@ -855,7 +855,7 @@
   flex-direction: column;
   min-width: 0;
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--bg-primary);
 }
 
@@ -898,7 +898,7 @@
   margin: 0;
   padding: 12px;
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: 0;
   min-width: 0;
 
   > legend {
@@ -915,7 +915,7 @@
 .thinkingLevelOption {
   padding: 7px 9px;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--bg-secondary);
   transition:
     border-color var(--dur-hover) var(--ease-out-strong),
@@ -931,12 +931,12 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-primary);
 
   code {
     font-family: $font-mono;
-    font-size: 10.5px;
+    font-size: 12px;
     color: var(--text-tertiary);
   }
 }
@@ -949,7 +949,7 @@
   gap: 10px;
   padding: 12px;
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 0;
   background: var(--bg-primary);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
@@ -990,7 +990,7 @@
 
 .discoveryEmpty {
   padding: 18px 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   text-align: center;
   color: var(--text-tertiary);
 }
@@ -1004,7 +1004,7 @@
 }
 
 .discoveryBatchLabel {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 550;
 }
 
@@ -1014,13 +1014,13 @@
   padding: 4px;
   max-height: 300px;
   overflow-y: auto;
-  border-radius: 9px;
+  border-radius: 0;
   background: var(--bg-secondary);
 }
 
 .discoveryItem {
   padding: 5px 6px;
-  border-radius: 7px;
+  border-radius: 0;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1045,7 +1045,7 @@
 }
 
 .discoveryAlias {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-tertiary);
 }
 
@@ -1061,7 +1061,7 @@
 .discoveryApplyBtn {
   height: 30px;
   padding: 0 14px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 /* ---------- 合作方分组密钥 ---------- */
@@ -1076,7 +1076,7 @@
   color: var(--text-tertiary);
 
   strong {
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 650;
     color: var(--text-primary);
   }
@@ -1107,7 +1107,7 @@
 }
 
 .sponsorSummaryUrl {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--text-tertiary);
 }
@@ -1125,7 +1125,7 @@
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--bg-secondary);
   cursor: pointer;
   transition:
@@ -1164,7 +1164,7 @@
 
   small {
     font-family: $font-mono;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 400;
     color: var(--text-tertiary);
     overflow-wrap: anywhere;
@@ -1172,7 +1172,7 @@
 
   .sponsorUrlOptionDescription {
     font-family: $font-family;
-    font-size: 11.5px;
+    font-size: 12px;
     line-height: 1.45;
     color: var(--text-secondary);
   }
@@ -1190,7 +1190,7 @@
   gap: 3px;
   min-width: 0;
   padding: 9px 12px;
-  border-radius: 9px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--text-primary) 4%, transparent);
 }
 
@@ -1220,7 +1220,7 @@
   gap: 2px;
   min-width: 0;
   padding: 6px 10px;
-  border-radius: 9px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--viz-success) 9%, transparent);
 }
 
@@ -1232,14 +1232,14 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-primary);
 }
 
 .sponsorUsageMeta {
   font-family: $font-mono;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-secondary);
 }
 
