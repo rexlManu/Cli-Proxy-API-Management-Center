@@ -5,16 +5,10 @@ import { createInstance } from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import en from '@/i18n/locales/en.json';
 import { BaseProviderForm } from '@/features/providers/sheets/forms/BaseProviderForm';
-import { SponsorProviderForm } from '@/features/providers/sheets/forms/SponsorProviderForm';
+import { KimiProviderForm } from '@/features/providers/sheets/forms/KimiProviderForm';
 import { CheckboxField } from '@/features/providers/sheets/forms/CheckboxField';
-import { ResourceDetailView } from '@/features/providers/sheets/ResourceDetailView';
-import { getSponsorProviderDefinition } from '@/features/providers/sponsorDefinitions';
 import type { NativeProviderFamily } from '@/services/api/providers';
-import type {
-  ProviderResource,
-  SponsorProviderBrand,
-  SponsorProtocol,
-} from '@/features/providers/types';
+import type { KimiProtocol } from '@/features/providers/types';
 
 const i18n = createInstance();
 await i18n.init({ lng: 'en', resources: { en: { translation: en } } });
@@ -22,7 +16,7 @@ const render = (element: ReturnType<typeof createElement>) =>
   renderToStaticMarkup(createElement(I18nextProvider, { i18n }, element));
 
 const form = en.providersPage.form;
-const sponsor = en.providersPage.sponsor;
+const kimi = en.providersPage.kimi;
 
 /**
  * English copy of notes that were removed outright. Pinned as literals (not read from en.json)
@@ -31,8 +25,6 @@ const sponsor = en.providersPage.sponsor;
 const REMOVED = {
   baseUrlRequired: 'Required for this provider',
   disabled: "Disabled entries won't be used by the gateway",
-  protocol: 'Select the group/protocol for this key.',
-  protocolModels: 'config models. Fetch from',
 };
 
 const renderBase = (brand: NativeProviderFamily) =>
@@ -47,15 +39,14 @@ const renderBase = (brand: NativeProviderFamily) =>
     })
   );
 
-const renderSponsor = (brand: SponsorProviderBrand, ambiguousProtocols?: SponsorProtocol[]) =>
+const renderKimi = (ambiguousProtocols?: KimiProtocol[]) =>
   render(
-    createElement(SponsorProviderForm, {
-      brand,
+    createElement(KimiProviderForm, {
       ambiguousProtocols,
       resource: null,
       mode: 'create',
       mutating: false,
-      formId: 's',
+      formId: 'k',
       onSubmit: async () => {},
     })
   );
@@ -169,56 +160,27 @@ describe('provider form notes', () => {
     expect(plain).not.toContain('data-info-tip');
   });
 
-  test('sponsor form: restating notes removed, scope notes become InfoTips', () => {
-    for (const brand of ['apikeyFun', 'fennoAI', 'qiniuCloud', 'aiCodeMirror', 'kimi'] as const) {
-      const html = renderSponsor(brand);
-      const definition = getSponsorProviderDefinition(brand);
-      expect(html).not.toContain(REMOVED.protocol);
-      expect(html).not.toContain(escapeHtml(REMOVED.disabled));
-      expect(html).not.toContain(REMOVED.protocolModels);
-      expectNote(html, form.apiKey, sponsor.apiKeyHint, 's-group-0-api-key');
-      expectNote(html, form.weight, form.weightHint, 's-group-0-weight');
-      if (definition.baseUrlOptions.length > 1) {
-        const urlLabel = sponsor.urlMode.replace('{{provider}}', definition.displayName);
-        expectNote(html, urlLabel, sponsor.urlHint);
-        const group = /<div\b[^>]*role="radiogroup"[^>]*>/.exec(html)![0];
-        expect(group).toContain('aria-labelledby="s-group-0-base-url-label"');
-        expect(group).toContain('aria-describedby="s-group-0-base-url-hint"');
-        expect(html).toContain(`id="s-group-0-base-url-label"`);
-      } else {
-        expect(html).not.toContain(sponsor.urlHint);
-      }
-      expectNoTipInsideLabel(html);
-    }
-  });
-
-  test('sponsor detail explanation is an InfoTip after the resource name', () => {
-    const resource = {
-      id: 'fenno',
-      brand: 'fennoAI',
-      name: 'Fenno',
-      identifier: 'fenno',
-      raw: { openai: [], codex: [], claude: [], gemini: [] },
-    } as unknown as ProviderResource;
-    const html = render(createElement(ResourceDetailView, { resource }));
-    const note = sponsor.detailHint.replace(
-      '{{provider}}',
-      getSponsorProviderDefinition('fennoAI').displayName
-    );
-    expect(html).not.toContain('<p ');
-    expectNote(html, 'Fenno', note);
+  test('Kimi form: labelled fields, the resulting endpoint and no referral link', () => {
+    const html = renderKimi();
+    expectNote(html, form.weight, form.weightHint, 'k-key-0-weight');
+    expectNoTipInsideLabel(html);
+    expect(elementWithId(html, 'k-key-0-api-key')).toContain('type="password"');
+    // The select describes the route, the note below it the exact URL of this protocol.
+    expect(describedBy(elementWithId(html, 'k-key-0-endpoint')!)).toBe('k-key-0-endpoint-url');
+    expect(html).toContain('https://api.moonshot.cn/v1');
+    expect(html).not.toContain('<a ');
   });
 });
 
-test('sponsor forms explain blocked protocols and default to an available alternative', () => {
-  const partial = renderSponsor('fennoAI', ['codex']);
+test('the Kimi form explains blocked protocols and defaults to an available alternative', () => {
+  const partial = renderKimi(['openai']);
   expect(partial).toContain(
-    i18n.t('providersPage.sponsor.ambiguousProtocols', {
-      protocols: sponsor.protocols.codexResponses,
-    })
+    i18n.t('providersPage.kimi.ambiguousProtocols', { protocols: kimi.protocols.openai })
   );
-  expect(partial).toContain(`<strong>${sponsor.protocols.anthropic}</strong>`);
-  const blocked = renderSponsor('fennoAI', ['codex', 'claude']);
+  expect(partial).toMatch(
+    new RegExp(`aria-expanded="true"[^>]*><span>${kimi.protocols.claude}</span>`)
+  );
+  const blocked = renderKimi(['openai', 'codex', 'claude']);
   expect(blocked).toContain('role="alert"');
   expect(blocked).not.toContain('<input');
 });

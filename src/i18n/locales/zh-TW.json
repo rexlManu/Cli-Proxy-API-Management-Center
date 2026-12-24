@@ -111,7 +111,6 @@
   },
   "nav": {
     "dashboard": "儀表板",
-    "quick_start": "快速開始",
     "ai_providers": "AI 供應商",
     "external_proxies": "外部代理",
     "api_keys": "API 金鑰",
@@ -131,7 +130,6 @@
   },
   "nav_meta": {
     "dashboard": "運行總覽",
-    "quick_start": "APIKEY.FUN 快速設定",
     "ai_providers": "上游模型路由",
     "external_proxies": "其他 CLIProxyAPI 伺服器",
     "api_keys": "存取、限額與用量",
@@ -2099,39 +2097,16 @@
   },
   "providersPage": {
     "connections": {
-      "edit": "編輯連線",
-      "create": "新增連線",
-      "search": "搜尋連線、Key、URL 或前綴…",
+      "search": "搜尋名稱、金鑰、URL 或前綴…",
       "keyCount": "{{count}} 個金鑰",
-      "keysActive": "{{active}}/{{count}} 個金鑰啟用",
-      "disableKeys": "停用「{{name}}」的全部金鑰",
-      "enableKeys": "啟用「{{name}}」的全部金鑰"
+      "keysActive": "{{active}}/{{count}} 個金鑰啟用"
     },
     "nativeGroup": {
-      "defaults": "連線預設設定",
-      "description": "金鑰未個別設定的欄位會繼承連線設定。基礎 URL 適用於所有金鑰。",
-      "name": "連線名稱",
-      "headersJson": "要求標頭（JSON 物件）",
-      "excluded": "排除的模型（每行一個）",
-      "pool": "連線集區",
-      "configurePool": "設定連線集區",
-      "poolHint": "新增連線集區後預設啟用連線重用。每個金鑰使用獨立的連線。逾時或連線數上限小於等於零時，不會重用連線。",
-      "poolEnabled": "重用連線",
-      "poolAuto": "預設（啟用）",
-      "poolTimeout": "閒置連線逾時",
-      "poolLimit": "每部主機的最大閒置連線數",
       "invalidLimit": "最大閒置連線數必須是安全整數。",
-      "modelNameRequired": "請為每個模型輸入上游名稱。",
-      "disabled": "停用此組金鑰"
+      "modelNameRequired": "請為每個模型輸入上游名稱。"
     },
     "groupActions": {
-      "search": "搜尋連線、金鑰、網址或前綴…",
-      "create": "建立連線",
-      "edit": "編輯連線",
-      "delete": "刪除連線",
-      "append": "新增金鑰",
-      "confirm": "刪除連線「{{name}}」及其全部 {{count}} 個金鑰？",
-      "settings": "連線設定"
+      "confirm": "「{{name}}」及其 {{count}} 個金鑰將從設定中刪除。"
     },
     "behavior": {
       "title": "供應商專屬行為",
@@ -2188,9 +2163,7 @@
       "invalidMaxIdle": "最大閒置連線數必須是安全整數。",
       "empty": "空值",
       "valueSource": "{{field}}：值來源",
-      "inheritHint": "繼承的欄位會沿用連線設定。選擇「空值」可清除此金鑰的值，選擇覆寫則可自訂。",
-      "disableKey": "停用此金鑰",
-      "disableShort": "停用"
+      "inheritHint": "繼承的欄位會沿用連線設定。選擇「空值」可清除此金鑰的值，選擇覆寫則可自訂。"
     },
     "runtimePolicy": {
       "title": "進階執行策略",
@@ -2236,34 +2209,15 @@
       }
     },
     "header": {
-      "title": "AI 供應商",
-      "activeResources": "{{active}}/{{total}} 個活躍資源",
-      "providerFamilies": "{{count}} 個供應商家族",
-      "updatedAt": "更新於 {{time}}"
+      "title": "AI 供應商"
     },
     "actions": {
-      "refresh": "重新整理",
-      "syncing": "同步中",
-      "new": "新增",
       "edit": "編輯",
-      "view": "檢視",
       "delete": "刪除",
-      "cancel": "取消",
-      "save": "儲存",
-      "create": "建立",
-      "enable": "啟用",
-      "disable": "停用",
-      "newFor": "新增 {{provider}}",
-      "addProvider": "新增供應商"
-    },
-    "categories": {
-      "title": "供應商",
-      "quickFill": "快速接入",
-      "activeCount": "{{active}}/{{total}} 活躍"
+      "addProvider": "新增供應商",
+      "addType": "新增 {{provider}}"
     },
     "providerNames": {
-      "aiCodeMirror": "AIcodemirror",
-      "modelGo": "ModelGo",
       "meta": "Muse (Meta)",
       "gemini": "Gemini",
       "interactions": "Interactions API",
@@ -2272,120 +2226,45 @@
       "claude": "Claude",
       "vertex": "Vertex",
       "openaiCompatibility": "OpenAI 相容",
-      "apikeyFun": "APIKEY.FUN",
-      "fennoAI": "FennoAI",
-      "qiniuCloud": "七牛雲",
       "kimi": "Kimi"
     },
     "table": {
       "metrics": {
         "models": "模型",
-        "keys": "金鑰",
-        "headers": "請求標頭"
+        "keys": "金鑰"
       },
-      "websocketsTag": "WebSockets",
-      "cloakTag": "Cloak",
-      "cliProfileTag": "CLI 指紋",
-      "filterPlaceholder": "搜尋金鑰、位址、前綴…",
-      "emptyBrand": "尚未新增 {{provider}} 設定",
-      "noMatch": "沒有符合篩選條件的資源"
+      "noMatch": "沒有符合的供應商"
     },
-    "sponsor": {
-      "protocolSummary": "Anthropic / OpenAI / Gemini / Codex API (Responses)",
-      "detailHint": "{{provider}} 會按協議分別寫入對應的 API Key 設定,此處只做聚合管理。",
-      "registerLink": "點此註冊",
-      "registerNow": "立即註冊",
-      "dashboardLink": "控制面板",
-      "emptyRegisterHint": "尚未新增設定",
-      "apiKeyHint": "此金鑰只會寫入目前選擇的分組/協議設定。",
-      "usageCheck": "查詢額度",
-      "usageChecking": "查詢中",
-      "usageRemaining": "剩餘額度: {{amount}} {{unit}}",
-      "usageBreakdown": "已用 {{used}} / 總額 {{limit}}",
-      "usageStatus": "狀態: {{status}}",
-      "usageInvalid": "Key 無效",
-      "usageEmpty": "端點未回傳額度資料",
-      "usageApiKeyRequired": "API 金鑰必填",
-      "ambiguousProtocols": "多個群組符合以下通訊協定：{{protocols}}。請在對應的供應商編輯器中編輯這些群組。",
-      "aggregationConflict": "此聚合提供商包含多筆後端設定或多個 OpenAI 金鑰。為避免資料遺失，請在原始碼設定中編輯。",
-      "partialMutationWarning": "操作失敗，但一個或多個協議可能已更新。已重新讀取最新設定，請檢查後再重試。",
-      "groupedKeysTitle": "分組金鑰",
-      "groupedKeysHint": "平台建立 Key 時可能需要選擇分組,這裡每個分組金鑰只管理一個協議,模型也只從該協議拉取。",
-      "groupedKey": "分組金鑰 #{{index}}",
-      "addGroupedKey": "新增分組金鑰",
-      "removeGroupedKey": "刪除分組金鑰",
-      "protocol": "分組/協議",
-      "protocolEndpoint": "目前協議位址",
-      "urlMode": "{{provider}} URL",
-      "urlHint": "不同 URL 的使用規範一致,儲存時只會寫入目前分組協議對應位址。",
-      "urlOptions": {
-        "aiCodeMirrorGlobal": "全球高保線路",
-        "aiCodeMirrorDomestic": "國內優化線路",
-        "standard": "普通 URL",
-        "apikeyFunGlobal": "全球加速",
-        "apikeyFunMainland": "中國大陸最佳化",
-        "domestic": "中國大陸線路",
-        "overseas": "海外線路",
-        "mainlandChina": "中國大陸（推薦）",
-        "global": "全球"
-      },
-      "urlOptionDescriptions": {
-        "aiCodeMirrorGlobal": "適用於全球存取的高防護線路。",
-        "aiCodeMirrorDomestic": "針對中國大陸網路最佳化的線路。",
-        "domestic": "面向中國大陸使用者和部署在中國大陸網路環境中的業務，通常可獲得更低延遲。",
-        "overseas": "面向海外部署、跨境存取或需要存取境外模型的業務。",
-        "mainlandChinaRecommended": "推薦中國大陸使用者和部署在中國大陸網路環境中的業務使用。",
-        "global": "適用於全球其他地區的使用者和部署環境。"
-      },
-      "modelsTitle": "協議模型設定",
-      "modelsHint": "可分別限制或別名映射 Codex API、Anthropic、Gemini 與 OpenAI 相容入口的模型。",
-      "protocolModels": {
-        "codex": "Codex API 模型",
-        "anthropic": "Anthropic 模型",
-        "gemini": "Gemini 模型",
-        "openai": "OpenAI 相容模型"
-      },
-      "validation": {
-        "keyRequired": "請為每個分組金鑰填寫 API Key。",
-        "protocolDuplicate": "每個協議只能新增一個分組金鑰。"
-      },
-      "openaiEntries": "OpenAI 相容金鑰數",
-      "codexEntries": "Codex API 金鑰數",
-      "anthropicEntries": "Anthropic 金鑰數",
-      "geminiEntries": "Gemini 金鑰數",
+    "kimi": {
+      "ambiguousProtocols": "有多個 Kimi 項目使用 {{protocols}}。請在供應商清單中按各自的類型編輯。",
+      "partialMutationWarning": "變更中途失敗，部分通訊協定可能已儲存。清單顯示的是目前狀態，請檢查後再重試。",
+      "protocol": "通訊協定",
       "protocols": {
-        "anthropic": "Anthropic",
         "openai": "OpenAI 相容",
-        "gemini": "Gemini",
-        "codexResponses": "Codex API (Responses)"
+        "claude": "Anthropic",
+        "codex": "Codex (Responses)"
+      },
+      "endpoints": {
+        "domestic": "中國大陸",
+        "overseas": "國際"
       }
     },
     "status": {
-      "active": "活躍",
       "disabled": "已停用",
-      "notSet": "未設定",
-      "none": "無",
-      "notConfigured": "未設定",
-      "defaultSuffix": "(預設)"
+      "notConfigured": "未設定"
     },
     "detail": {
       "title": "詳情",
-      "metadataTitle": "元資料",
       "fields": {
-        "identifier": "識別碼",
         "baseUrl": "服務位址",
-        "proxyUrl": "代理 URL",
         "prefix": "前綴",
-        "models": "模型數",
         "headers": "請求標頭數",
-        "authIndex": "Auth Index",
-        "excludedModels": "排除模型數",
-        "apiKeyEntries": "金鑰條目數"
-      }
+        "excludedModels": "排除模型數"
+      },
+      "requests": "最近的請求",
+      "noRequests": "尚無請求。"
     },
     "form": {
-      "createEyebrow": "新增",
-      "editEyebrow": "編輯",
       "name": "名稱",
       "apiKey": "API 金鑰",
       "apiKeyCreatePlaceholder": "輸入 API 金鑰",
@@ -2396,7 +2275,6 @@
       "priority": "優先級",
       "weight": "調度權重",
       "weightHint": "預設 1 · ≤ 0 時不參與 · 最大 1,000,000",
-      "disabled": "停用此條目",
       "websockets": "啟用 WebSockets",
       "testModel": "測試模型",
       "testModelHint": "僅用於連通性測試，不會被儲存",
@@ -2408,18 +2286,16 @@
       "headersSection": "請求標頭",
       "addHeader": "新增請求標頭",
       "excludedSection": "排除模型",
-      "excludedDisabledNote": "「*」表示停用整個供應商，請改用「已停用」開關。",
+      "excludedDisabledNote": "「*」會停用整個供應商，請改用頂部的「啟用」開關。",
       "cloakSection": "Cloak 設定",
       "cloakMode": "模式",
       "cloakStrict": "嚴格模式",
       "cloakSensitiveWords": "敏感詞（每行一個）",
-      "apiKeyEntriesSection": "API 金鑰條目",
+      "apiKeyEntriesSection": "API 金鑰",
       "apiKeyEntry": "金鑰 #{{index}}",
-      "addApiKeyEntry": "新增金鑰條目",
+      "addApiKeyEntry": "新增金鑰",
       "showApiKey": "顯示金鑰",
       "hideApiKey": "隱藏金鑰",
-      "disableCooling": "停用冷卻調度",
-      "disableCoolingHint": "僅對目前憑證或供應商停用失敗後的冷卻視窗",
       "modelImage": "允許圖片端點",
       "modelImageHint": "允許該模型用於 /v1/images/generations 和 /v1/images/edits",
       "showAllEntries": "顯示全部（{{count}}）",
@@ -2453,17 +2329,15 @@
         "weightMax": "調度權重不能超過 {{max}}"
       },
       "sections": {
-        "connection": "連線",
-        "connectivity": "連通性測試",
         "routing": "排程",
         "advanced": "進階"
       },
       "headerName": "請求標頭名稱",
-      "headerValue": "請求標頭值"
+      "headerValue": "請求標頭值",
+      "enabled": "啟用"
     },
     "delete": {
-      "title": "刪除資源",
-      "confirm": "確定要刪除 {{name}} 嗎？此操作不可復原。"
+      "title": "刪除供應商"
     },
     "toast": {
       "created": "建立成功",
@@ -2500,7 +2374,6 @@
       "selectAll": "選取搜尋結果",
       "clearAll": "取消選取搜尋結果",
       "selectedCount": "{{selected}} / {{total}}",
-      "alreadyAdded": "已新增",
       "close": "關閉",
       "apply": "套用 ({{count}})",
       "applyChanges": "套用 (+{{added}} / −{{removed}})",
@@ -2524,22 +2397,16 @@
       },
       "clearFilters": "清除篩選"
     },
-    "modelCatalog": {
-      "notLoaded": "未載入"
-    },
-    "card": {
-      "requests": "請求記錄"
-    },
     "picker": {
-      "featured": "快速接入",
-      "featuredBadge": "推薦",
-      "oneKey": "一個 Key 接入 {{count}} 種協定",
-      "official": "官方 API",
-      "custom": "自訂",
-      "connect": "接入",
-      "connected": "已接入 {{count}}",
       "onboardingTitle": "接入第一個 AI 提供商",
-      "moreQuickConnect": "更多快速接入"
+      "compatibleHint": "其他任何提供 OpenAI 風格 API 的服務",
+      "onboardingHint": "選擇類型並填寫 API 金鑰。透過登入使用的帳號請在「帳號」頁面新增。"
+    },
+    "loadFailed": "無法載入供應商：{{message}}",
+    "row": {
+      "failing": "最近 {{total}} 個請求中有 {{failed}} 個失敗",
+      "defaultEndpoint": "預設位址",
+      "modelCount": "{{count}} 個模型"
     }
   },
   "claude_reset": {
@@ -2661,11 +2528,14 @@
     "group_settings": "設定",
     "group_models": "模型"
   },
+  "row_list": {
+    "actions": "{{name}} 的操作",
+    "enable": "啟用 {{name}}"
+  },
   "client_keys": {
     "label": "標籤",
     "add": "新增 API 金鑰",
     "edit": "編輯 API 金鑰",
-    "intro": "誰可以使用代理、可用哪些帳號以及使用上限",
     "empty": "還沒有 API 金鑰",
     "empty_hint": "新增金鑰後，用戶端即可使用代理。",
     "unnamed": "未命名金鑰",
@@ -2678,17 +2548,15 @@
     "error_no_accounts": "請至少選擇一個帳號。",
     "error_duplicate": "此 API 金鑰已存在。",
     "error_save": "無法儲存 API 金鑰。",
-    "global_limits": "所有帳號的限額",
-    "global_limits_hint": "與此金鑰可用的全部帳號的平均值比較，Claude 和 Codex 分別計算。金鑰自身的占比根據其 token 估算。",
     "window_5h": "5 小時",
     "window_weekly": "每週",
-    "limit_account": "帳號用量達到時停止",
-    "limit_own": "此金鑰自身用量達到時停止",
+    "limit_account": "帳號限額",
+    "limit_own": "自身限額",
     "limit_account_5h": "帳號限額，5 小時",
     "limit_account_weekly": "帳號限額，每週",
     "limit_own_5h": "自身限額，5 小時",
     "limit_own_weekly": "自身限額，每週",
-    "no_limit": "無",
+    "no_limit": "不限",
     "limits": "限額",
     "accounts": "帳號",
     "accounts_hint": "新工作階段按權重分配。權重留空視為 1，0 表示僅在沒有其他帳號可用時使用。未設定任何權重時按一般路由選擇。",
@@ -2697,17 +2565,13 @@
     "disabled": "已停用",
     "account_missing": "帳號已不存在",
     "access_all": "所有帳號",
-    "access_some": "帳號：{{value}}",
-    "has_weights": "已設權重",
-    "has_account_limits": "帳號限額",
     "no_quota": "尚無配額讀數。",
     "own": "此金鑰",
     "account_used": "帳號",
-    "of_limit": "{{value}}（限額 {{limit}}）",
+    "of_limit": "{{value}} / {{limit}}",
     "limit_reached": "已達限額",
     "resets": "{{time}}重置",
     "today": "今天",
-    "last_days": "最近 {{value}} 天",
     "tokens": "tokens",
     "requests": "請求",
     "breakdown": "依帳號和模型檢視用量",
@@ -2722,10 +2586,29 @@
     "external_scope": "模型",
     "external_scope_all": "Claude 和 Codex",
     "external_scope_codex": "僅 Codex",
-    "external_scope_claude": "僅 Claude"
+    "external_scope_claude": "僅 Claude",
+    "up_to": "最多 {{limit}}",
+    "line_own_weekly": "此金鑰，每週",
+    "line_own_5h": "此金鑰，5 小時",
+    "line_account_weekly": "帳號，每週",
+    "line_account_5h": "帳號，5 小時",
+    "days": "{{value}} 天",
+    "show_usage": "{{name}} 的用量",
+    "copy": "複製金鑰",
+    "tokens_per_day": "每日 token",
+    "not_used": "最近 {{value}} 天未使用。",
+    "usage_total": "{{value}} 天內 {{requests}} 個請求，共 {{tokens}} token",
+    "quota_use": "配額用量",
+    "window": "週期",
+    "reset": "重置",
+    "rules": "規則",
+    "account_rules": "單一帳號的規則",
+    "rules_per_account": "單一帳號的權重和限額",
+    "limits_hint": "以配額百分比計算，Claude 和 Codex 分別計算。金鑰可用多個帳號時取平均值。留空表示不限。",
+    "limit_own_hint": "僅此金鑰自身的用量達到該比例後，金鑰停止運作。占比根據其 token 估算。",
+    "limit_account_hint": "帳號用量達到該比例後，此金鑰停止運作，無論是誰使用的。"
   },
   "external_proxies": {
-    "intro": "其他 CLIProxyAPI 伺服器，與你自己的帳號分開",
     "add": "新增外部代理",
     "edit": "編輯外部代理",
     "empty": "還沒有外部代理",
@@ -2749,6 +2632,7 @@
     "unused": "還沒有 API 金鑰可以使用此代理。請在「API 金鑰」頁面開放。",
     "used_by": "使用者：{{names}}",
     "delete_title": "刪除外部代理",
-    "delete_message": "將刪除「{{name}}」及其儲存的金鑰。使用它的 API 金鑰會立即失去存取權。"
+    "delete_message": "將刪除「{{name}}」及其儲存的金鑰。使用它的 API 金鑰會立即失去存取權。",
+    "load_failed": "無法載入外部代理：{{message}}"
   }
 }

@@ -174,17 +174,6 @@ const getProviderRecentBuckets = (
 ): RecentRequestBucket[] =>
   getProviderRecentUsageEntry(usageByProvider, provider, apiKey, baseUrl).recentRequests;
 
-export function getProviderRecentStatusData(
-  usageByProvider: ProviderRecentUsageMap,
-  provider: string,
-  apiKey?: string,
-  baseUrl?: string
-): StatusBarData {
-  return statusBarDataFromRecentRequests(
-    getProviderRecentBuckets(usageByProvider, provider, apiKey, baseUrl)
-  );
-}
-
 export function getProviderTotalStats(
   usageByProvider: ProviderRecentUsageMap,
   provider: string,

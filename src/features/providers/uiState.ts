@@ -1,112 +1,37 @@
 import { isRecord } from '@/utils/helpers';
-import { PROVIDER_BRAND_ORDER } from './descriptors';
 import {
   PROVIDER_SORT_BY_VALUES,
   SORT_DIR_VALUES,
-  type ProviderBrand,
   type ProviderSortBy,
   type SortDir,
 } from './types';
 
 const PROVIDERS_UI_STATE_KEY = 'providersPage.uiState';
-const DEFAULT_PROVIDER_FILTER_STATE: ProviderFilterState = {
-  filter: '',
-  sortBy: 'name',
-  sortDir: 'asc',
-  selectedModels: [],
-};
 
-const PROVIDER_BRAND_SET = new Set<ProviderBrand>(PROVIDER_BRAND_ORDER);
-const PROVIDER_SORT_BY_SET = new Set<ProviderSortBy>(PROVIDER_SORT_BY_VALUES);
-const SORT_DIR_SET = new Set<SortDir>(SORT_DIR_VALUES);
-
-export interface ProviderFilterState {
-  filter: string;
+/** Only the order is remembered. A remembered search would hide entries on the next visit. */
+export interface ProviderSort {
   sortBy: ProviderSortBy;
   sortDir: SortDir;
-  selectedModels: string[];
 }
 
-export interface ProvidersWorkbenchUiState {
-  /** The brand the user picked last, or null when they have not picked one. */
-  activeBrand: ProviderBrand | null;
-  filtersByBrand: Partial<Record<ProviderBrand, ProviderFilterState>>;
-}
-
-const isProviderBrand = (value: unknown): value is ProviderBrand =>
-  typeof value === 'string' && PROVIDER_BRAND_SET.has(value as ProviderBrand);
-
-const isProviderSortBy = (value: unknown): value is ProviderSortBy =>
-  typeof value === 'string' && PROVIDER_SORT_BY_SET.has(value as ProviderSortBy);
-
-const isSortDir = (value: unknown): value is SortDir =>
-  typeof value === 'string' && SORT_DIR_SET.has(value as SortDir);
-
-const normalizeSelectedModels = (value: unknown): string[] => {
-  if (!Array.isArray(value)) return [];
-  const seen = new Set<string>();
-  value.forEach((item) => {
-    if (typeof item !== 'string') return;
-    const name = item.trim();
-    if (!name) return;
-    seen.add(name);
-  });
-  return Array.from(seen);
-};
-
-const normalizeProviderFilterState = (value: unknown): ProviderFilterState => {
-  if (!isRecord(value)) return { ...DEFAULT_PROVIDER_FILTER_STATE };
+export const readProviderSort = (): ProviderSort => {
+  let stored: unknown;
+  try {
+    stored = JSON.parse(window.localStorage.getItem(PROVIDERS_UI_STATE_KEY) ?? 'null');
+  } catch {
+    // Storage may be blocked, or hold something else.
+  }
+  const state = isRecord(stored) ? stored : {};
   return {
-    filter: typeof value.filter === 'string' ? value.filter : '',
-    sortBy: isProviderSortBy(value.sortBy) ? value.sortBy : 'name',
-    sortDir: isSortDir(value.sortDir) ? value.sortDir : 'asc',
-    selectedModels: normalizeSelectedModels(value.selectedModels),
+    sortBy: PROVIDER_SORT_BY_VALUES.find((value) => value === state.sortBy) ?? 'name',
+    sortDir: SORT_DIR_VALUES.find((value) => value === state.sortDir) ?? 'asc',
   };
 };
 
-const createDefaultProvidersWorkbenchUiState = (): ProvidersWorkbenchUiState => ({
-  activeBrand: null,
-  filtersByBrand: {},
-});
-
-export const getProviderFilterState = (
-  state: ProvidersWorkbenchUiState,
-  brand: ProviderBrand
-): ProviderFilterState => state.filtersByBrand[brand] ?? DEFAULT_PROVIDER_FILTER_STATE;
-
-export const readProvidersWorkbenchUiState = (): ProvidersWorkbenchUiState => {
-  if (typeof window === 'undefined') return createDefaultProvidersWorkbenchUiState();
-
+export const writeProviderSort = (sort: ProviderSort) => {
   try {
-    const raw = window.localStorage.getItem(PROVIDERS_UI_STATE_KEY);
-    if (!raw) return createDefaultProvidersWorkbenchUiState();
-
-    const parsed = JSON.parse(raw);
-    if (!isRecord(parsed)) return createDefaultProvidersWorkbenchUiState();
-
-    const source = isRecord(parsed.filtersByBrand) ? parsed.filtersByBrand : {};
-    const filtersByBrand: ProvidersWorkbenchUiState['filtersByBrand'] = {};
-    PROVIDER_BRAND_ORDER.forEach((brand) => {
-      const filterState = source[brand];
-      if (filterState !== undefined) {
-        filtersByBrand[brand] = normalizeProviderFilterState(filterState);
-      }
-    });
-
-    return {
-      activeBrand: isProviderBrand(parsed.activeBrand) ? parsed.activeBrand : null,
-      filtersByBrand,
-    };
+    window.localStorage.setItem(PROVIDERS_UI_STATE_KEY, JSON.stringify(sort));
   } catch {
-    return createDefaultProvidersWorkbenchUiState();
-  }
-};
-
-export const writeProvidersWorkbenchUiState = (state: ProvidersWorkbenchUiState) => {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(PROVIDERS_UI_STATE_KEY, JSON.stringify(state));
-  } catch {
-    // ignore storage failures
+    // The order is a convenience, so a failed write changes nothing.
   }
 };

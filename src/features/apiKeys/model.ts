@@ -100,14 +100,23 @@ export function draftFromPolicy(policy: KeyPolicy | null, accountIds: string[]):
   };
 }
 
+/** Undefined for an empty field, null for anything the proxy would refuse. */
+function parseLimit(text: string): number | undefined | null {
+  // Many keyboards only offer a decimal comma.
+  const normalized = text.trim().replace(',', '.');
+  if (!normalized) return undefined;
+  const value = Number(normalized);
+  return value > 0 && value <= 100 ? value : null;
+}
+
+export const isValidLimit = (text: string): boolean => parseLimit(text) !== null;
+
 function parseLimits(draft: LimitsDraft): KeyLimits | null {
   const limits: KeyLimits = {};
   for (const field of LIMIT_FIELDS) {
-    const text = draft[field].trim();
-    if (!text) continue;
-    const value = Number(text);
-    if (!(value > 0 && value <= 100)) return null;
-    limits[field] = value;
+    const value = parseLimit(draft[field]);
+    if (value === null) return null;
+    if (value !== undefined) limits[field] = value;
   }
   return limits;
 }
@@ -136,17 +145,44 @@ export function policyFromDraft(draft: PolicyDraft): KeyPolicy | DraftError {
   return { label: draft.label.trim(), restrict: draft.restrict, accounts, limits };
 }
 
-/** Whether a limit over all accounts of this provider currently stops the key. */
-export function isLimitReached(standing: KeyStanding, limits: KeyLimits | undefined): boolean {
-  if (!limits) return false;
-  const [account, own] =
-    standing.window === '5h'
-      ? [limits.account_5h, limits.own_5h]
-      : [limits.account_weekly, limits.own_weekly];
-  return (
-    (account !== undefined && standing.used >= account) ||
-    (own !== undefined && standing.own >= own)
-  );
+export const percent = (value: number): string => `${Math.round(value)}%`;
+
+/** One limit of a key against one provider's quota, as the list shows it. */
+export interface KeyLimitLine {
+  field: LimitField;
+  /** Null while the proxy has no quota reading for this window. */
+  provider: string | null;
+  value: number;
+  limit: number;
+  /** The limit currently stops the key on this provider. */
+  reached: boolean;
+  /** Unix seconds. */
+  resetAt?: number;
+}
+
+/** Weekly before 5-hour limits, and the key's own share before that of everybody. */
+const LINE_ORDER: LimitField[] = ['own_weekly', 'account_weekly', 'own_5h', 'account_5h'];
+
+export function keyLimitLines(policy: KeyPolicy | null, standings: KeyStanding[]): KeyLimitLine[] {
+  return LINE_ORDER.flatMap((field): KeyLimitLine[] => {
+    const limit = policy?.limits?.[field];
+    if (limit === undefined) return [];
+    const window = field.endsWith('_5h') ? '5h' : 'weekly';
+    const lines = standings
+      .filter((standing) => standing.window === window)
+      .map((standing) => {
+        const value = field.startsWith('own') ? standing.own : standing.used;
+        return {
+          field,
+          provider: standing.provider,
+          value,
+          limit,
+          reached: value >= limit,
+          resetAt: standing.reset_at,
+        };
+      });
+    return lines.length > 0 ? lines : [{ field, provider: null, value: 0, limit, reached: false }];
+  });
 }
 
 export interface UsageTotals {

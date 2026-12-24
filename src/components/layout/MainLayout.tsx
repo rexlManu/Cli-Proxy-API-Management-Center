@@ -58,8 +58,6 @@ import {
   resolvePluginAssetURL,
   type PluginResourceEntry,
 } from '@/features/plugins/pluginResources';
-import { APIKEY_FUN_DISPLAY_NAME } from '@/features/providers/sponsor';
-import { hasApiKeyFunConfig } from '@/features/providers/sponsorBundle';
 import { triggerHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { LANGUAGE_LABEL_KEYS, LANGUAGE_ORDER } from '@/utils/constants';
@@ -69,7 +67,6 @@ import type { AuthFileItem, Theme } from '@/types';
 
 const sidebarIcons: Record<string, ReactNode> = {
   dashboard: <IconSidebarDashboard size={18} />,
-  quickStart: <IconSidebarProviders size={18} />,
   aiProviders: <IconSidebarProviders size={18} />,
   authFiles: <IconSidebarAuthFiles size={18} />,
   oauth: <IconSidebarOauth size={18} />,
@@ -293,7 +290,6 @@ export function MainLayout() {
 
   const fetchConfig = useConfigStore((state) => state.fetchConfig);
   const clearCache = useConfigStore((state) => state.clearCache);
-  const config = useConfigStore((state) => state.config);
 
   const theme = useThemeStore((state) => state.theme);
   const setTheme = useThemeStore((state) => state.setTheme);
@@ -634,17 +630,6 @@ export function MainLayout() {
           metaKey: 'nav_meta.api_keys',
           icon: sidebarIcons.apiKeys,
         },
-        // The sponsor page is only worth a slot once it holds a real configuration.
-        ...(hasApiKeyFunConfig(config)
-          ? [
-              {
-                path: '/quick-start',
-                label: APIKEY_FUN_DISPLAY_NAME,
-                metaKey: 'nav_meta.quick_start',
-                icon: sidebarIcons.quickStart,
-              },
-            ]
-          : []),
         {
           path: '/routing',
           labelKey: 'nav.routing',

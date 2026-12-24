@@ -1,5 +1,5 @@
 /**
- * Pure view logic for the provider workbench: filtering, sorting and usage lookups.
+ * Pure view logic for the provider list: entries, filtering, sorting and usage lookups.
  * Kept free of React so the list behaviour can be tested without a DOM.
  */
 
@@ -7,69 +7,119 @@ import {
   getOpenAIProviderRecentStatusData,
   getOpenAIProviderRecentWindowStats,
   getOpenAIProviderTotalStats,
-  getProviderRecentStatusData,
   getProviderRecentWindowStats,
-  getProviderTotalStats,
   getProviderUsageKey,
   type ProviderRecentUsageMap,
 } from '@/components/providers/utils';
 import type { OpenAIProviderConfig } from '@/types';
 import type { StatusBarData } from '@/utils/recentRequests';
-import { getSponsorProviderDefinition, isMultiProtocolSponsorBrand } from './sponsorDefinitions';
+import { connectionCardSummary } from './connectionCardSummary';
+import { displayEndpoint } from './endpoint';
 import type {
+  NativeSection,
+  ProviderBrand,
   ProviderGroup,
   ProviderResource,
   ProviderSortBy,
   SortDir,
-  SponsorProviderRaw,
 } from './types';
 
-/** Brands that live in the "quick fill" partner section of the brand strip, in display order. */
-export const QUICK_FILL_BRAND_ORDER = ['modelGo', 'fennoAI', 'qiniuCloud', 'aiCodeMirror'] as const;
+export interface ResourceUsage {
+  success: number;
+  failure: number;
+  statusData: StatusBarData;
+}
 
-const QUICK_FILL_BRANDS: ReadonlySet<string> = new Set(QUICK_FILL_BRAND_ORDER);
+/** One row of the provider list: a native connection, a compatible provider or Kimi. */
+export interface ProviderEntry {
+  id: string;
+  brand: ProviderBrand;
+  title: string;
+  /** Safe to show: credentials inside the URL are removed. Null means the default endpoint. */
+  endpoint: string | null;
+  prefix: string | null;
+  priority: number;
+  modelCount: number;
+  headerCount: number;
+  keyCount: number;
+  activeKeyCount: number;
+  enabled: boolean;
+  members: ProviderResource[];
+  /** Recent request health. Kimi combines several configs and has none. */
+  usage: ResourceUsage | null;
+  /** Set for native connections, which are edited as a group of keys. */
+  section?: NativeSection;
+  /** Set for every other entry. */
+  resource?: ProviderResource;
+}
 
-export const isQuickFillBrand = (brand: string): brand is (typeof QUICK_FILL_BRAND_ORDER)[number] =>
-  QUICK_FILL_BRANDS.has(brand);
-
-/** Splits groups into the regular provider strip and the quick-fill partner strip. */
-export const partitionProviderGroups = (
-  groups: ProviderGroup[]
-): { providers: ProviderGroup[]; quickFill: ProviderGroup[] } => ({
-  providers: groups.filter((group) => !isQuickFillBrand(group.id)),
-  quickFill: groups
-    .filter((group) => isQuickFillBrand(group.id))
-    .sort(
-      (left, right) =>
-        QUICK_FILL_BRAND_ORDER.indexOf(left.id as (typeof QUICK_FILL_BRAND_ORDER)[number]) -
-        QUICK_FILL_BRAND_ORDER.indexOf(right.id as (typeof QUICK_FILL_BRAND_ORDER)[number])
-    ),
-});
-
-/** Count the connections shown as cards, not the credentials inside each connection. */
-export const connectionCounts = (group: ProviderGroup) =>
-  group.nativeSections
-    ? {
-        total: group.nativeSections.length,
-        active: group.nativeSections.filter((section) =>
-          section.members.some((member) => !member.disabled)
-        ).length,
-      }
-    : {
-        total: group.resources.length,
-        active: group.resources.filter((resource) => !resource.disabled).length,
-      };
-
-/** A multi-protocol partner is one bundle: its save replaces the whole configuration. */
-export const getConnectionFormTarget = (group: ProviderGroup) => {
-  const bundle = isMultiProtocolSponsorBrand(group.id) ? group.resources[0] : undefined;
-  return bundle
-    ? { mode: 'edit' as const, resource: bundle }
-    : { mode: 'create' as const, resource: null };
+const sectionToEntry = (
+  brand: ProviderBrand,
+  section: NativeSection,
+  usage: ProviderRecentUsageMap
+): ProviderEntry => {
+  const summary = connectionCardSummary(section, usage);
+  return {
+    id: `${brand}:${section.source.groupIndex}`,
+    brand,
+    title: section.name,
+    endpoint: displayEndpoint(section.baseUrl),
+    prefix: section.prefix ?? null,
+    keyCount: section.keyCount,
+    enabled: summary.activeKeyCount > 0,
+    members: section.members,
+    section,
+    ...summary,
+    // Keys may carry their own models, which the connection's defaults do not list.
+    modelCount: section.members.length
+      ? new Set(section.members.flatMap((member) => member.models)).size
+      : summary.modelCount,
+  };
 };
 
-export const isSponsorResource = (resource: ProviderResource): boolean =>
-  isMultiProtocolSponsorBrand(resource.brand);
+/** Recent request health for a compatible provider. */
+const resolveResourceUsage = (
+  resource: ProviderResource,
+  usage: ProviderRecentUsageMap
+): ResourceUsage | null => {
+  if (resource.brand !== 'openaiCompatibility') return null;
+  const config = resource.raw as OpenAIProviderConfig;
+  return {
+    ...getOpenAIProviderTotalStats(config, usage),
+    statusData: getOpenAIProviderRecentStatusData(config, usage),
+  };
+};
+
+const resourceToEntry = (
+  resource: ProviderResource,
+  usage: ProviderRecentUsageMap
+): ProviderEntry => ({
+  id: resource.id,
+  brand: resource.brand,
+  title: resource.name ?? resource.identifier,
+  endpoint: displayEndpoint(resource.baseUrl),
+  prefix: resource.prefix,
+  priority: resource.priority,
+  modelCount: resource.modelCount,
+  headerCount: resource.headerCount,
+  keyCount: resource.apiKeyEntryCount,
+  activeKeyCount: resource.disabled ? 0 : resource.apiKeyEntryCount,
+  enabled: !resource.disabled,
+  members: [resource],
+  usage: resolveResourceUsage(resource, usage),
+  resource,
+});
+
+/** Every configured entry in catalogue order. Provider types without entries add nothing. */
+export const buildProviderEntries = (
+  groups: ProviderGroup[],
+  usage: ProviderRecentUsageMap
+): ProviderEntry[] =>
+  groups.flatMap((group) =>
+    group.nativeSections
+      ? group.nativeSections.map((section) => sectionToEntry(group.id, section, usage))
+      : group.resources.map((resource) => resourceToEntry(resource, usage))
+  );
 
 export const matchesResourceFilter = (resource: ProviderResource, query: string): boolean => {
   const normalized = query.trim().toLowerCase();
@@ -88,14 +138,11 @@ export const matchesResourceFilter = (resource: ProviderResource, query: string)
     .some((value) => String(value).toLowerCase().includes(normalized));
 };
 
-export const getResourceSortName = (resource: ProviderResource): string =>
-  (resource.name ?? resource.identifier ?? resource.apiKeyPreview ?? '').toLowerCase();
-
-export const getResourceRecentSuccess = (
+const getResourceRecentSuccess = (
   resource: ProviderResource,
   usage: ProviderRecentUsageMap
 ): number => {
-  if (isSponsorResource(resource)) return 0;
+  if (resource.brand === 'kimi') return 0;
   if (resource.brand === 'openaiCompatibility') {
     return getOpenAIProviderRecentWindowStats(resource.raw as OpenAIProviderConfig, usage).success;
   }
@@ -107,13 +154,9 @@ export const getResourceRecentSuccess = (
   ).success;
 };
 
-/** Deduplicated, sorted model names configured across a group's resources. */
-export const collectGroupModels = (group: ProviderGroup | null): string[] => {
-  if (!group) return [];
-  const seen = new Set<string>();
-  group.resources.forEach((resource) => resource.models.forEach((name) => seen.add(name)));
-  return Array.from(seen).sort();
-};
+/** Deduplicated, sorted model names configured across all entries. */
+export const collectModels = (entries: ProviderEntry[]): string[] =>
+  [...new Set(entries.flatMap((entry) => entry.members.flatMap((member) => member.models)))].sort();
 
 /** An unavailable search field must not narrow the model picker. */
 export const getModelPickerView = (models: readonly string[], query: string) => {
@@ -123,77 +166,51 @@ export const getModelPickerView = (models: readonly string[], query: string) => 
   return { showSearch, visibleModels };
 };
 
-export interface ResourceListQuery {
+export interface EntryListQuery {
   filter: string;
   selectedModels: ReadonlySet<string>;
   sortBy: ProviderSortBy;
   sortDir: SortDir;
 }
 
-/** Applies the text filter, the model filter and the stable sort used by the card grid. */
-export const selectVisibleResources = (
-  resources: ProviderResource[],
-  query: ResourceListQuery,
+/** Applies the text filter, the model filter and a stable sort. */
+export const selectVisibleEntries = (
+  entries: ProviderEntry[],
+  query: EntryListQuery,
   usage: ProviderRecentUsageMap
-): ProviderResource[] => {
-  const filtered = resources.filter(
-    (resource) =>
-      matchesResourceFilter(resource, query.filter) &&
-      (query.selectedModels.size === 0 ||
-        resource.models.some((name) => query.selectedModels.has(name)))
-  );
-  return [...filtered].sort((a, b) => {
-    const sortDiff =
-      query.sortBy === 'name'
-        ? getResourceSortName(a).localeCompare(getResourceSortName(b))
-        : query.sortBy === 'priority'
-          ? a.priority - b.priority
-          : getResourceRecentSuccess(a, usage) - getResourceRecentSuccess(b, usage);
-    const diff = sortDiff || a.originalIndex - b.originalIndex;
-    return query.sortDir === 'asc' ? diff : -diff;
+): ProviderEntry[] => {
+  const needle = query.filter.trim().toLowerCase();
+  const visible = entries.filter((entry) => {
+    const entryMatch = [entry.title, entry.brand, entry.endpoint, entry.prefix].some((value) =>
+      value?.toLowerCase().includes(needle)
+    );
+    if (entryMatch && !query.selectedModels.size) return true;
+    // One matching key selects its connection, together with the sibling keys.
+    return entry.members.some(
+      (member) =>
+        (entryMatch || matchesResourceFilter(member, needle)) &&
+        (!query.selectedModels.size ||
+          member.models.some((model) => query.selectedModels.has(model)))
+    );
   });
+  const score = (entry: ProviderEntry) =>
+    query.sortBy === 'priority'
+      ? entry.priority
+      : entry.members.reduce((sum, member) => sum + getResourceRecentSuccess(member, usage), 0);
+  return visible
+    .map((entry, index) => ({ entry, index, score: query.sortBy === 'name' ? 0 : score(entry) }))
+    .sort((a, b) => {
+      const difference =
+        query.sortBy === 'name' ? a.entry.title.localeCompare(b.entry.title) : a.score - b.score;
+      const order = difference || a.index - b.index;
+      return query.sortDir === 'asc' ? order : -order;
+    })
+    .map(({ entry }) => entry);
 };
 
-export interface ResourceUsage {
-  success: number;
-  failure: number;
-  statusData: StatusBarData;
-}
-
-/** Recent request health for a resource; sponsor bundles aggregate several configs and have none. */
-export const resolveResourceUsage = (
-  resource: ProviderResource,
-  usage: ProviderRecentUsageMap
-): ResourceUsage | null => {
-  if (isSponsorResource(resource)) return null;
-  if (resource.brand === 'openaiCompatibility') {
-    const config = resource.raw as OpenAIProviderConfig;
-    return {
-      ...getOpenAIProviderTotalStats(config, usage),
-      statusData: getOpenAIProviderRecentStatusData(config, usage),
-    };
-  }
-  const key = getProviderUsageKey(resource.brand);
-  const apiKey = resource.apiKey ?? undefined;
-  const baseUrl = resource.baseUrl ?? undefined;
-  return {
-    ...getProviderTotalStats(usage, key, apiKey, baseUrl),
-    statusData: getProviderRecentStatusData(usage, key, apiKey, baseUrl),
-  };
-};
-
-/** Human label used in confirmations and titles. */
-export const getResourceDisplayName = (resource: ProviderResource): string =>
-  resource.name ?? resource.apiKeyPreview ?? resource.identifier ?? '';
-
-/** Base URL a sponsor bundle points at, resolved the same way its detail view does. */
-export const getSponsorBaseUrl = (resource: ProviderResource): string | null => {
-  if (!isMultiProtocolSponsorBrand(resource.brand)) return null;
-  const raw = resource.raw as SponsorProviderRaw;
-  return getSponsorProviderDefinition(resource.brand).resolveBaseUrl(
-    raw.openai[0]?.config.baseUrl ??
-      raw.codex[0]?.config.baseUrl ??
-      raw.claude[0]?.config.baseUrl ??
-      raw.gemini[0]?.config.baseUrl
-  );
-};
+/** Kimi keeps one bundle, so choosing it again edits that bundle instead of adding a second. */
+export const findEntryToEdit = (
+  entries: ProviderEntry[],
+  brand: ProviderBrand
+): ProviderEntry | undefined =>
+  brand === 'kimi' ? entries.find((entry) => entry.brand === 'kimi') : undefined;

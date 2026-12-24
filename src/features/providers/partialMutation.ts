@@ -1,20 +1,20 @@
 import { guardConfigConnection } from '@/services/api/configValue';
 
-export class SponsorPartialMutationError extends Error {
+/** A change that spans several config entries stopped halfway. Some entries may be saved. */
+export class PartialMutationError extends Error {
   readonly cause: unknown;
 
   constructor(cause: unknown) {
-    super(cause instanceof Error ? cause.message : String(cause ?? 'Sponsor mutation failed'));
-    this.name = 'SponsorPartialMutationError';
+    super(cause instanceof Error ? cause.message : String(cause ?? 'Mutation failed'));
+    this.name = 'PartialMutationError';
     this.cause = cause;
   }
 }
 
-export const isSponsorPartialMutationError = (
-  error: unknown
-): error is SponsorPartialMutationError => error instanceof SponsorPartialMutationError;
+export const isPartialMutationError = (error: unknown): error is PartialMutationError =>
+  error instanceof PartialMutationError;
 
-export async function runSponsorMutationWithRecovery<T>(
+export async function runMutationWithRecovery<T>(
   action: (assertConnection: () => void) => Promise<T>,
   refresh: () => Promise<unknown>
 ): Promise<T> {
@@ -28,6 +28,6 @@ export async function runSponsorMutationWithRecovery<T>(
     } catch {
       // Preserve the original mutation error; refresh is best-effort recovery.
     }
-    throw new SponsorPartialMutationError(error);
+    throw new PartialMutationError(error);
   }
 }

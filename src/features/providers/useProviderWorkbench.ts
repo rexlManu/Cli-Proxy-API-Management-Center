@@ -12,24 +12,18 @@ import {
 import type {
   Config,
   ProviderSource,
-  GeminiKeyConfig,
   ModelAlias,
   OpenAIProviderConfig,
   ProviderKeyConfig,
 } from '@/types';
 import {
-  apiKeyFunToResource,
   claudeToResource,
   codexToResource,
-  fennoAIToResource,
   geminiToResource,
   interactionsToResource,
+  kimiToResource,
   metaToResource,
   openaiToResource,
-  qiniuCloudToResource,
-  aiCodeMirrorToResource,
-  modelGoToResource,
-  kimiToResource,
   vertexToResource,
   xaiToResource,
 } from './adapters';
@@ -38,23 +32,18 @@ import { buildRuntimePolicy } from './runtimePolicy';
 import { buildModelOptions } from './modelOptions';
 import { pickProviderBehavior } from './providerBehavior';
 import type {
+  KimiKeyInput,
+  KimiRaw,
   ProviderBrand,
   ProviderEntryFormInput,
   ProviderGroup,
   ProviderResource,
   ProviderSnapshot,
   NativeSection,
-  SponsorKeyEntryInput,
-  SponsorProviderBrand,
-  SponsorProviderRaw,
 } from './types';
-import { resolveSponsorBundle, prepareSponsorWrite } from './sponsorBundle';
-import {
-  getSponsorProviderDefinition,
-  isMultiProtocolSponsorBrand,
-  type SponsorProtocolUrls,
-} from './sponsorDefinitions';
-import { runSponsorMutationWithRecovery } from './sponsorMutationRecovery';
+import { getKimiProtocolUrls, KIMI_PROVIDER_NAME } from './kimi';
+import { prepareKimiWrite, resolveKimiBundle } from './kimiBundle';
+import { runMutationWithRecovery } from './partialMutation';
 
 import { memberFields } from './nativeConnectionForm';
 import type { MemberModes } from '@/services/api/nativeProviderGroups';
@@ -87,7 +76,6 @@ export interface UseProviderWorkbenchResult {
   deleteProvider: (resource: ProviderResource) => Promise<void>;
   toggleDisabled: (resource: ProviderResource, disabled: boolean) => Promise<void>;
   mutating: boolean;
-  refreshSnapshot: () => void;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -274,7 +262,7 @@ function buildNativeMemberConfig(
   return { config, fieldModes };
 }
 
-/** Include opaque or partner-owned keys that are intentionally absent from the native editor. */
+/** Include opaque keys that are intentionally absent from the native editor. */
 export function buildNativeConnectionMembers(
   family: NativeProviderFamily,
   section: NativeSection | undefined,
@@ -338,256 +326,178 @@ export const buildOpenAIConfig = (
   };
 };
 
-const sponsorEntryApiKey = (entry: SponsorKeyEntryInput): string =>
+const kimiApiKey = (entry: KimiKeyInput): string =>
   entry.apiKey.trim() || entry.existingApiKey?.trim() || '';
 
-const buildSponsorOpenAIConfig = (
-  entry: SponsorKeyEntryInput,
-  providerName: string,
-  getProtocolUrls: (value: string | undefined | null) => SponsorProtocolUrls,
+/** Fields every Kimi entry shares, whatever its protocol. */
+const kimiCommonFields = (entry: KimiKeyInput) => ({
+  prefix: entry.prefix.trim() || undefined,
+  priority: entry.priority,
+  disableCooling: entry.disableCooling,
+  ...(entry.runtimePolicy ? buildRuntimePolicy(entry.runtimePolicy) : {}),
+});
+
+const buildKimiOpenAIConfig = (
+  entry: KimiKeyInput,
   existing?: OpenAIProviderConfig
 ): OpenAIProviderConfig => {
-  const urls = getProtocolUrls(entry.baseUrl);
   const models = buildModelAliases(entry.models, true);
-  const apiKey = sponsorEntryApiKey(entry);
-  const firstExistingEntry = existing?.apiKeyEntries?.[0];
-  const apiKeyEntries = apiKey
-    ? [
-        {
-          ...(firstExistingEntry ?? {}),
-          apiKey,
-          proxyUrl: entry.proxyUrl.trim() || undefined,
-          weight: entry.weight,
-        },
-      ]
-    : [];
-
+  const apiKey = kimiApiKey(entry);
   return {
     ...(existing ?? {}),
-    name: providerName,
-    baseUrl: urls.openai,
     ...pickProviderBehavior(entry, 'openaiCompatibility'),
-    prefix: entry.prefix.trim() || undefined,
+    ...kimiCommonFields(entry),
+    name: KIMI_PROVIDER_NAME,
+    baseUrl: getKimiProtocolUrls(entry.baseUrl).openai,
     disabled: entry.disabled,
-    disableCooling: entry.disableCooling,
-    ...(entry.runtimePolicy ? buildRuntimePolicy(entry.runtimePolicy) : {}),
-    priority: entry.priority,
-    apiKeyEntries,
+    apiKeyEntries: apiKey
+      ? [
+          {
+            ...(existing?.apiKeyEntries?.[0] ?? {}),
+            apiKey,
+            proxyUrl: entry.proxyUrl.trim() || undefined,
+            weight: entry.weight,
+          },
+        ]
+      : [],
     models: models.length ? models : undefined,
   };
 };
 
-const buildSponsorProviderKeyConfig = (
-  entry: SponsorKeyEntryInput,
+const buildKimiKeyConfig = (
+  entry: KimiKeyInput,
   protocol: 'claude' | 'codex',
-  getProtocolUrls: (value: string | undefined | null) => SponsorProtocolUrls,
   existing?: ProviderKeyConfig
 ): ProviderKeyConfig => {
-  const urls = getProtocolUrls(entry.baseUrl);
   const models = buildModelAliases(entry.models);
-  const apiKey = sponsorEntryApiKey(entry);
-  const excluded = entry.disabled
-    ? withDisableAllModelsRule(stripDisableAllModelsRule(existing?.excludedModels))
-    : withoutDisableAllModelsRule(existing?.excludedModels);
-
   return {
     ...(existing ?? {}),
-    apiKey,
-    baseUrl: protocol === 'claude' ? urls.anthropic : urls.codex,
     ...pickProviderBehavior(entry, protocol),
+    ...kimiCommonFields(entry),
+    apiKey: kimiApiKey(entry),
+    baseUrl: getKimiProtocolUrls(entry.baseUrl)[protocol],
     proxyUrl: entry.proxyUrl.trim() || undefined,
-    prefix: entry.prefix.trim() || undefined,
-    priority: entry.priority,
     weight: entry.weight,
-    disableCooling: entry.disableCooling,
-    ...(entry.runtimePolicy ? buildRuntimePolicy(entry.runtimePolicy) : {}),
-    excludedModels: excluded,
+    excludedModels: entry.disabled
+      ? withDisableAllModelsRule(stripDisableAllModelsRule(existing?.excludedModels))
+      : withoutDisableAllModelsRule(existing?.excludedModels),
     models: models.length ? models : undefined,
   };
 };
 
-const buildSponsorGeminiConfig = (
-  entry: SponsorKeyEntryInput,
-  getProtocolUrls: (value: string | undefined | null) => SponsorProtocolUrls,
-  existing?: GeminiKeyConfig
-): GeminiKeyConfig => {
-  const urls = getProtocolUrls(entry.baseUrl);
-  const models = buildModelAliases(entry.models);
-  const apiKey = sponsorEntryApiKey(entry);
-  const excluded = entry.disabled
-    ? withDisableAllModelsRule(stripDisableAllModelsRule(existing?.excludedModels))
-    : withoutDisableAllModelsRule(existing?.excludedModels);
-
-  return {
-    ...(existing ?? {}),
-    apiKey,
-    baseUrl: urls.gemini,
-    proxyUrl: entry.proxyUrl.trim() || undefined,
-    prefix: entry.prefix.trim() || undefined,
-    priority: entry.priority,
-    weight: entry.weight,
-    disableCooling: entry.disableCooling,
-    ...(entry.runtimePolicy ? buildRuntimePolicy(entry.runtimePolicy) : {}),
-    excludedModels: excluded,
-    models: models.length ? models : undefined,
-  };
+const KIMI_KEY_WRITERS = {
+  codex: {
+    create: (config: ProviderKeyConfig) => providersApi.createCodexConfig(config),
+    update: (current: ProviderKeyConfig, next: ProviderKeyConfig) =>
+      providersApi.updateCodexConfig(current.apiKey, current.baseUrl, next),
+    remove: (current: ProviderKeyConfig) =>
+      providersApi.deleteCodexConfig(current.apiKey, current.baseUrl, current.source),
+  },
+  claude: {
+    create: (config: ProviderKeyConfig) => providersApi.createClaudeConfig(config),
+    update: (current: ProviderKeyConfig, next: ProviderKeyConfig) =>
+      providersApi.updateClaudeConfig(current.apiKey, current.baseUrl, next),
+    remove: (current: ProviderKeyConfig) =>
+      providersApi.deleteClaudeConfig(current.apiKey, current.baseUrl, current.source),
+  },
 };
+const KIMI_KEY_PROTOCOLS = ['codex', 'claude'] as const;
 
-const normalizeSponsorKeyEntries = (
-  entries: SponsorKeyEntryInput[] | undefined
-): SponsorKeyEntryInput[] => (entries ?? []).filter((entry) => sponsorEntryApiKey(entry));
+/** One config write per protocol, in order, and none after the connection changed. */
+async function saveKimi(entries: KimiKeyInput[], raw: KimiRaw, assertConnection: () => void) {
+  const entryOf = (protocol: KimiKeyInput['protocol']) =>
+    entries.find((entry) => entry.protocol === protocol && kimiApiKey(entry));
 
-const toggleSponsorConfig = async (
-  raw: SponsorProviderRaw,
-  disabled: boolean,
-  assertConnection: () => void
-) => {
-  for (const item of raw.gemini) {
-    const excludedModels = disabled
-      ? withDisableAllModelsRule(item.config.excludedModels)
-      : withoutDisableAllModelsRule(item.config.excludedModels);
+  for (const protocol of KIMI_KEY_PROTOCOLS) {
+    const entry = entryOf(protocol);
+    const current = raw[protocol][0]?.config;
+    if (!entry && !current) continue;
+    const writer = KIMI_KEY_WRITERS[protocol];
     assertConnection();
-    await providersApi.updateGeminiKey(item.config.apiKey, item.config.baseUrl, {
-      ...item.config,
-      excludedModels,
-    });
+    if (!entry) await writer.remove(current);
+    else if (!current) await writer.create(buildKimiKeyConfig(entry, protocol));
+    else {
+      const next = buildKimiKeyConfig(entry, protocol, current);
+      await writer.update(current, { ...next, source: current.source });
+    }
   }
-  for (const item of raw.codex) {
-    const excludedModels = disabled
-      ? withDisableAllModelsRule(item.config.excludedModels)
-      : withoutDisableAllModelsRule(item.config.excludedModels);
+
+  const entry = entryOf('openai');
+  const current = raw.openai[0];
+  if (!entry && !current) return;
+  assertConnection();
+  if (!entry) await providersApi.deleteOpenAIProvider(current.index, current.config.source);
+  else if (!current) await providersApi.createOpenAIProvider(buildKimiOpenAIConfig(entry));
+  else {
+    await providersApi.updateOpenAIProvider(
+      current.config.name,
+      current.index,
+      buildKimiOpenAIConfig(entry, current.config)
+    );
+  }
+}
+
+async function toggleKimi(raw: KimiRaw, disabled: boolean, assertConnection: () => void) {
+  for (const protocol of KIMI_KEY_PROTOCOLS) {
+    for (const { config } of raw[protocol]) {
+      assertConnection();
+      await KIMI_KEY_WRITERS[protocol].update(config, {
+        ...config,
+        excludedModels: disabled
+          ? withDisableAllModelsRule(config.excludedModels)
+          : withoutDisableAllModelsRule(config.excludedModels),
+      });
+    }
+  }
+  for (const { index, config } of raw.openai) {
     assertConnection();
-    await providersApi.updateCodexConfig(item.config.apiKey, item.config.baseUrl, {
-      ...item.config,
-      excludedModels,
-    });
+    await providersApi.updateOpenAIProviderDisabled(index, disabled, config.source);
   }
-  for (const item of raw.claude) {
-    const excludedModels = disabled
-      ? withDisableAllModelsRule(item.config.excludedModels)
-      : withoutDisableAllModelsRule(item.config.excludedModels);
-    assertConnection();
-    await providersApi.updateClaudeConfig(item.config.apiKey, item.config.baseUrl, {
-      ...item.config,
-      excludedModels,
-    });
-  }
-  for (const item of raw.openai) {
-    assertConnection();
-    await providersApi.updateOpenAIProviderDisabled(item.index, disabled, item.config.source);
-  }
-};
+}
 
 export const buildProviderGroups = (config: Config): ProviderGroup[] => {
-  const bundles = new Map<SponsorProviderBrand, ReturnType<typeof resolveSponsorBundle>>();
-  const claimed = new Set<ProviderKeyConfig | OpenAIProviderConfig>();
-  for (const brand of PROVIDER_BRAND_ORDER.filter(isMultiProtocolSponsorBrand)) {
-    const resolution = resolveSponsorBundle(brand, config);
-    bundles.set(brand, resolution);
-    const { bundle } = resolution;
-    for (const protocol of [bundle.openai, bundle.gemini, bundle.codex, bundle.claude]) {
-      for (const row of protocol) claimed.add(row.config);
-    }
-  }
-  return PROVIDER_BRAND_ORDER.reduce<ProviderGroup[]>((groups, brand) => {
-    let resources: ProviderResource[];
-    switch (brand) {
-      case 'gemini':
-        resources = (config.geminiApiKeys ?? []).reduce<ProviderResource[]>((out, item, index) => {
-          if (!claimed.has(item)) {
-            out.push(geminiToResource(item, index));
-          }
-          return out;
-        }, []);
-        break;
-      case 'interactions':
-        resources = (config.interactionsApiKeys ?? []).map((item, index) =>
-          interactionsToResource(item, index)
-        );
-        break;
-      case 'codex':
-        resources = (config.codexApiKeys ?? []).reduce<ProviderResource[]>((out, item, index) => {
-          if (!claimed.has(item)) {
-            out.push(codexToResource(item, index));
-          }
-          return out;
-        }, []);
-        break;
-      case 'meta':
-        resources = (config.metaApiKeys ?? []).map((item, index) => metaToResource(item, index));
-        break;
-      case 'xai':
-        resources = (config.xaiApiKeys ?? []).map((item, index) => xaiToResource(item, index));
-        break;
-      case 'claude':
-        resources = (config.claudeApiKeys ?? []).reduce<ProviderResource[]>((out, item, index) => {
-          if (!claimed.has(item)) {
-            out.push(claudeToResource(item, index));
-          }
-          return out;
-        }, []);
-        break;
-      case 'vertex':
-        resources = (config.vertexApiKeys ?? []).map((item, index) =>
-          vertexToResource(item, index)
-        );
-        break;
-      case 'openaiCompatibility':
-        resources = (config.openaiCompatibility ?? []).reduce<ProviderResource[]>(
-          (out, item, index) => {
-            if (!claimed.has(item)) {
-              out.push(openaiToResource(item, index));
-            }
-            return out;
-          },
-          []
-        );
-        break;
-      case 'apikeyFun': {
-        const sponsorResource = apiKeyFunToResource(bundles.get(brand)!.bundle);
-        resources = sponsorResource ? [sponsorResource] : [];
-        break;
-      }
-      case 'fennoAI': {
-        const sponsorResource = fennoAIToResource(bundles.get(brand)!.bundle);
-        resources = sponsorResource ? [sponsorResource] : [];
-        break;
-      }
-      case 'qiniuCloud': {
-        const sponsorResource = qiniuCloudToResource(bundles.get(brand)!.bundle);
-        resources = sponsorResource ? [sponsorResource] : [];
-        break;
-      }
-      case 'aiCodeMirror': {
-        const sponsorResource = aiCodeMirrorToResource(bundles.get(brand)!.bundle);
-        resources = sponsorResource ? [sponsorResource] : [];
-        break;
-      }
-      case 'modelGo': {
-        const sponsorResource = modelGoToResource(bundles.get(brand)!.bundle);
-        resources = sponsorResource ? [sponsorResource] : [];
-        break;
-      }
-      case 'kimi': {
-        const sponsorResource = kimiToResource(bundles.get(brand)!.bundle);
-        resources = sponsorResource ? [sponsorResource] : [];
-        break;
-      }
-      default:
-        return groups;
-    }
-    groups.push({
-      ...(isNativeFamily(brand)
-        ? { nativeSections: buildNativeSections(config, brand, resources) }
-        : {}),
-      ...(isMultiProtocolSponsorBrand(brand)
-        ? { ambiguousProtocols: bundles.get(brand)!.ambiguousProtocols }
-        : {}),
-      id: brand,
-      resources,
-    });
-    return groups;
-  }, []);
+  const { bundle, ambiguousProtocols } = resolveKimiBundle(config);
+  const claimed = new Set<ProviderKeyConfig | OpenAIProviderConfig>(
+    [...bundle.openai, ...bundle.codex, ...bundle.claude].map((row) => row.config)
+  );
+  // Every entry belongs to its own provider type, except the few the Kimi form edits.
+  const list = <T extends ProviderKeyConfig | OpenAIProviderConfig>(
+    items: T[] | undefined,
+    toResource: (item: T, index: number) => ProviderResource
+  ) => (items ?? []).flatMap((item, index) => (claimed.has(item) ? [] : [toResource(item, index)]));
+
+  const kimi = kimiToResource(bundle);
+  const resources: Record<ProviderBrand, ProviderResource[]> = {
+    gemini: list(config.geminiApiKeys, geminiToResource),
+    interactions: list(config.interactionsApiKeys, interactionsToResource),
+    codex: list(config.codexApiKeys, codexToResource),
+    meta: list(config.metaApiKeys, metaToResource),
+    xai: list(config.xaiApiKeys, xaiToResource),
+    claude: list(config.claudeApiKeys, claudeToResource),
+    vertex: list(config.vertexApiKeys, vertexToResource),
+    openaiCompatibility: list(config.openaiCompatibility, openaiToResource),
+    kimi: kimi ? [kimi] : [],
+  };
+  const kimiSections = {
+    codex: bundle.codex.map((row) => row.config.source?.groupIndex),
+    claude: bundle.claude.map((row) => row.config.source?.groupIndex),
+  };
+
+  return PROVIDER_BRAND_ORDER.map((brand) => ({
+    id: brand,
+    resources: resources[brand],
+    ...(isNativeFamily(brand)
+      ? {
+          nativeSections: buildNativeSections(
+            config,
+            brand,
+            resources[brand],
+            brand === 'codex' || brand === 'claude' ? kimiSections[brand] : []
+          ),
+        }
+      : {}),
+    ...(brand === 'kimi' ? { ambiguousProtocols } : {}),
+  }));
 };
 
 /* -------------------------------------------------------------------------- */
@@ -627,10 +537,6 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
     }
   }, [fetchConfig]);
 
-  const refreshSnapshot = useCallback(() => {
-    setFetchedAt(new Date().toISOString());
-  }, []);
-
   useEffect(() => {
     if (hasFetchedRef.current) return;
     if (!connected) return;
@@ -650,131 +556,11 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
 
   /* ------------------- mutations ------------------- */
 
-  const persistSponsorConfig = useCallback(
-    async (brand: SponsorProviderBrand, input: ProviderEntryFormInput) => {
-      const definition = getSponsorProviderDefinition(brand);
-      const entries = normalizeSponsorKeyEntries(input.sponsorKeyEntries);
-      const raw = prepareSponsorWrite(brand, config, entries, t);
-      await runSponsorMutationWithRecovery(async (assertConnection) => {
-        const openaiEntry = entries.find((entry) => entry.protocol === 'openai');
-        const claudeEntry = entries.find((entry) => entry.protocol === 'claude');
-        const codexEntry = entries.find((entry) => entry.protocol === 'codex');
-        const geminiEntry = entries.find((entry) => entry.protocol === 'gemini');
-
-        if (definition.protocols.includes('gemini')) {
-          const current = raw.gemini[0];
-          if (geminiEntry) {
-            const next = buildSponsorGeminiConfig(
-              geminiEntry,
-              definition.getProtocolUrls,
-              current?.config
-            );
-            if (current) {
-              assertConnection();
-              await providersApi.updateGeminiKey(current.config.apiKey, current.config.baseUrl, {
-                ...next,
-                source: current.config.source,
-              });
-            } else {
-              assertConnection();
-              await providersApi.createGeminiKey(next);
-            }
-          } else {
-            for (const item of raw.gemini) {
-              assertConnection();
-              await providersApi.deleteGeminiKey(
-                item.config.apiKey,
-                item.config.baseUrl,
-                item.config.source
-              );
-            }
-          }
-        }
-
-        const currentCodex = raw.codex[0];
-        if (codexEntry) {
-          const next = buildSponsorProviderKeyConfig(
-            codexEntry,
-            'codex',
-            definition.getProtocolUrls,
-            currentCodex?.config
-          );
-          if (currentCodex) {
-            assertConnection();
-            await providersApi.updateCodexConfig(
-              currentCodex.config.apiKey,
-              currentCodex.config.baseUrl,
-              { ...next, source: currentCodex.config.source }
-            );
-          } else {
-            assertConnection();
-            await providersApi.createCodexConfig(next);
-          }
-        } else {
-          for (const item of raw.codex) {
-            assertConnection();
-            await providersApi.deleteCodexConfig(
-              item.config.apiKey,
-              item.config.baseUrl,
-              item.config.source
-            );
-          }
-        }
-
-        const currentClaude = raw.claude[0];
-        if (claudeEntry) {
-          const next = buildSponsorProviderKeyConfig(
-            claudeEntry,
-            'claude',
-            definition.getProtocolUrls,
-            currentClaude?.config
-          );
-          if (currentClaude) {
-            assertConnection();
-            await providersApi.updateClaudeConfig(
-              currentClaude.config.apiKey,
-              currentClaude.config.baseUrl,
-              { ...next, source: currentClaude.config.source }
-            );
-          } else {
-            assertConnection();
-            await providersApi.createClaudeConfig(next);
-          }
-        } else {
-          for (const item of raw.claude) {
-            assertConnection();
-            await providersApi.deleteClaudeConfig(
-              item.config.apiKey,
-              item.config.baseUrl,
-              item.config.source
-            );
-          }
-        }
-
-        const currentOpenAI = raw.openai[0];
-        if (openaiEntry) {
-          const next = buildSponsorOpenAIConfig(
-            openaiEntry,
-            definition.providerName,
-            definition.getProtocolUrls,
-            currentOpenAI?.config
-          );
-          if (currentOpenAI) {
-            assertConnection();
-            await providersApi.updateOpenAIProvider(
-              currentOpenAI.config.name,
-              currentOpenAI.index,
-              next
-            );
-          } else {
-            assertConnection();
-            await providersApi.createOpenAIProvider(next);
-          }
-        } else if (currentOpenAI) {
-          assertConnection();
-          await providersApi.deleteOpenAIProvider(currentOpenAI.index, currentOpenAI.config.source);
-        }
-      }, refetch);
+  const persistKimi = useCallback(
+    async (input: ProviderEntryFormInput) => {
+      const entries = (input.kimiKeys ?? []).filter((entry) => kimiApiKey(entry));
+      const raw = prepareKimiWrite(config, entries, t);
+      await runMutationWithRecovery((assert) => saveKimi(entries, raw, assert), refetch);
     },
     [config, refetch, t]
   );
@@ -786,8 +572,8 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
       try {
         if (brand === 'openaiCompatibility') {
           await providersApi.createOpenAIProvider(buildOpenAIConfig(input));
-        } else if (isMultiProtocolSponsorBrand(brand)) {
-          await persistSponsorConfig(brand, input);
+        } else if (brand === 'kimi') {
+          await persistKimi(input);
         }
         assertConnection();
         await refetch();
@@ -796,7 +582,7 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
         setMutating(false);
       }
     },
-    [persistSponsorConfig, refetch]
+    [persistKimi, refetch]
   );
 
   const updateProvider = useCallback(
@@ -812,8 +598,8 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
             selector.index,
             buildOpenAIConfig(input, resource.raw as OpenAIProviderConfig)
           );
-        } else if (isMultiProtocolSponsorBrand(brand)) {
-          await persistSponsorConfig(brand, input);
+        } else if (brand === 'kimi') {
+          await persistKimi(input);
         }
         assertConnection();
         await refetch();
@@ -822,7 +608,7 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
         setMutating(false);
       }
     },
-    [persistSponsorConfig, refetch]
+    [persistKimi, refetch]
   );
 
   const deleteProvider = useCallback(
@@ -840,44 +626,11 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
             (item, index) => (item.sourceIndex ?? index) !== sel.index
           );
           updateConfigValue('openai-compatibility', next);
-        } else if (isMultiProtocolSponsorBrand(sel.brand)) {
-          await runSponsorMutationWithRecovery(async (assertConnection) => {
-            const raw = resource.raw as SponsorProviderRaw;
-            for (const item of raw.gemini) {
-              assertConnection();
-              await providersApi.deleteGeminiKey(
-                item.config.apiKey,
-                item.config.baseUrl,
-                item.config.source
-              );
-            }
-            for (const item of raw.codex) {
-              assertConnection();
-              await providersApi.deleteCodexConfig(
-                item.config.apiKey,
-                item.config.baseUrl,
-                item.config.source
-              );
-            }
-            for (const item of raw.claude) {
-              assertConnection();
-              await providersApi.deleteClaudeConfig(
-                item.config.apiKey,
-                item.config.baseUrl,
-                item.config.source
-              );
-            }
-            const openAIIndices = raw.openai
-              .map((item) => item.index)
-              .sort((left, right) => right - left);
-            for (const index of openAIIndices) {
-              assertConnection();
-              await providersApi.deleteOpenAIProvider(
-                index,
-                raw.openai.find((item) => item.index === index)?.config.source
-              );
-            }
-          }, refetch);
+        } else if (sel.brand === 'kimi') {
+          await runMutationWithRecovery(
+            (assert) => saveKimi([], resource.raw as KimiRaw, assert),
+            refetch
+          );
         }
         assertConnection();
         await refetch();
@@ -902,9 +655,9 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
             disabled,
             (resource.raw as OpenAIProviderConfig).source
           );
-        } else if (isMultiProtocolSponsorBrand(brand)) {
-          await runSponsorMutationWithRecovery(
-            (check) => toggleSponsorConfig(resource.raw as SponsorProviderRaw, disabled, check),
+        } else if (brand === 'kimi') {
+          await runMutationWithRecovery(
+            (assert) => toggleKimi(resource.raw as KimiRaw, disabled, assert),
             refetch
           );
         }
@@ -961,6 +714,5 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
     deleteProvider,
     toggleDisabled,
     mutating,
-    refreshSnapshot,
   };
 }

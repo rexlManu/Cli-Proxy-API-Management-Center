@@ -4,26 +4,10 @@ import type { StatusBarData, StatusBlockDetail } from '@/utils/recentRequests';
 
 const defaultStyles: Record<string, string> = {};
 
-/**
- * 根据成功率 (0–1) 在三个色标之间做 RGB 线性插值
- * 0 → 红 (#ef4444)  →  0.5 → 金黄 (#facc15)  →  1 → 绿 (#22c55e)
- */
-const COLOR_STOPS = [
-  { r: 239, g: 68, b: 68 }, // #ef4444
-  { r: 250, g: 204, b: 21 }, // #facc15
-  { r: 34, g: 197, b: 94 }, // #22c55e
-] as const;
-
-function rateToColor(rate: number): string {
-  const t = Math.max(0, Math.min(1, rate));
-  const segment = t < 0.5 ? 0 : 1;
-  const localT = segment === 0 ? t * 2 : (t - 0.5) * 2;
-  const from = COLOR_STOPS[segment];
-  const to = COLOR_STOPS[segment + 1];
-  const r = Math.round(from.r + (to.r - from.r) * localT);
-  const g = Math.round(from.g + (to.g - from.g) * localT);
-  const b = Math.round(from.b + (to.b - from.b) * localT);
-  return `rgb(${r}, ${g}, ${b})`;
+/** Healthy is the normal state and stays ink. Only failures get a status colour. */
+function blockColor(rate: number): string {
+  if (rate >= 0.9) return 'var(--text-secondary)';
+  return rate >= 0.5 ? 'var(--warning-color)' : 'var(--error-color)';
 }
 
 function formatTime(timestamp: number): string {
@@ -127,7 +111,7 @@ export function ProviderStatusBar({ statusData, styles: stylesProp }: ProviderSt
       <div className={s.statusBlocks} ref={blocksRef}>
         {statusData.blockDetails.map((detail, idx) => {
           const isIdle = detail.rate === -1;
-          const blockStyle = isIdle ? undefined : { backgroundColor: rateToColor(detail.rate) };
+          const blockStyle = isIdle ? undefined : { backgroundColor: blockColor(detail.rate) };
           const isActive = activeTooltip === idx;
 
           return (
@@ -147,7 +131,7 @@ export function ProviderStatusBar({ statusData, styles: stylesProp }: ProviderSt
           );
         })}
       </div>
-      <span className={`${s.statusRate} ${rateClass}`}>
+      <span className={`${s.statusRate} ${rateClass ?? ''}`}>
         {hasData ? formatSuccessRate(statusData.successRate) : '--'}
       </span>
     </div>

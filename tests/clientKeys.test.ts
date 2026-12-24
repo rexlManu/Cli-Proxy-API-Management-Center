@@ -3,7 +3,8 @@ import {
   clientKeyId,
   draftFromPolicy,
   externalScope,
-  isLimitReached,
+  isValidLimit,
+  keyLimitLines,
   policyFromDraft,
   summarizeUsage,
 } from '@/features/apiKeys/model';
@@ -74,10 +75,51 @@ describe('client key policies', () => {
     );
   });
 
-  test('a limit counts as reached at its exact value and only in its own window', () => {
-    const standing = { provider: 'claude', window: '5h' as const, accounts: 2, used: 80, own: 10 };
-    expect(isLimitReached(standing, { account_5h: 80 })).toBe(true);
-    expect(isLimitReached(standing, { own_5h: 11, account_weekly: 1 })).toBe(false);
+  test('percent fields accept a decimal comma and refuse everything outside 0 to 100', () => {
+    for (const text of ['', ' ', '0.5', '12,5', '100']) expect(isValidLimit(text)).toBe(true);
+    for (const text of ['0', '-1', '100.1', 'abc', '1e9']) expect(isValidLimit(text)).toBe(false);
+    const draft = draftFromPolicy(null, []);
+    draft.limits.own_weekly = '12,5';
+    expect(policyFromDraft(draft)).toMatchObject({ limits: { own_weekly: 12.5 } });
+  });
+
+  test('an untouched new key stores an empty policy, which means full access', () => {
+    expect(policyFromDraft(draftFromPolicy(null, ['a', 'external:x']))).toEqual({
+      label: '',
+      restrict: false,
+      accounts: {},
+      limits: {},
+    });
+  });
+});
+
+describe('limit lines of a key', () => {
+  const standing = { accounts: 2, used: 80, own: 10 };
+  const standings = [
+    { ...standing, provider: 'claude', window: '5h' as const },
+    { ...standing, provider: 'claude', window: 'weekly' as const, reset_at: 5 },
+    { ...standing, provider: 'codex', window: 'weekly' as const, used: 79.9 },
+  ];
+
+  test('no limits give no lines, whatever the usage', () => {
+    expect(keyLimitLines(null, standings)).toEqual([]);
+    expect(keyLimitLines({ limits: {} }, standings)).toEqual([]);
+  });
+
+  test('a limit is reached at its exact value, only in its own window and for its own kind', () => {
+    const lines = keyLimitLines({ limits: { account_weekly: 80, own_5h: 11 } }, standings);
+    expect(lines.map((line) => [line.field, line.provider, line.value, line.reached])).toEqual([
+      ['account_weekly', 'claude', 80, true],
+      ['account_weekly', 'codex', 79.9, false],
+      ['own_5h', 'claude', 10, false],
+    ]);
+    expect(lines[0].resetAt).toBe(5);
+  });
+
+  test('a limit without a quota reading is still listed', () => {
+    expect(keyLimitLines({ limits: { own_weekly: 30 } }, [])).toEqual([
+      { field: 'own_weekly', provider: null, value: 0, limit: 30, reached: false },
+    ]);
   });
 });
 

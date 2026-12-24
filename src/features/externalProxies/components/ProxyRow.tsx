@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/Button';
+import { Link } from 'react-router-dom';
+import rows from '@/components/providers/RowList.module.scss';
+import { RowMenu } from '@/components/providers/RowMenu';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { getTypeLabel } from '@/features/authFiles/constants';
 import { externalProxiesApi } from '@/services/api';
 import type { ExternalProxy, ExternalSeat } from '@/services/api/externalProxies';
@@ -10,25 +13,30 @@ import styles from '../ExternalProxiesPage.module.scss';
 
 const REFRESH_MS = 5 * 60_000;
 
-interface ProxyCardProps {
+interface ProxyRowProps {
   proxy: ExternalProxy;
   /** Changes when the user asks for fresh data. */
   refreshToken: number;
   nowMs: number;
   /** Labels of the API keys that may use this proxy. */
   usedBy: string[];
+  /** A change of this proxy is being saved. */
+  busy: boolean;
+  onToggle: (enabled: boolean) => void;
   onEdit: () => void;
   onDelete: () => void;
 }
 
-export function ProxyCard({
+export function ProxyRow({
   proxy,
   refreshToken,
   nowMs,
   usedBy,
+  busy,
+  onToggle,
   onEdit,
   onDelete,
-}: ProxyCardProps) {
+}: ProxyRowProps) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
   const [seats, setSeats] = useState<ExternalSeat[] | null>(null);
@@ -60,49 +68,63 @@ export function ProxyCard({
   }, [load, proxy.disabled, proxy.base_url, refreshToken]);
 
   const active = (seats ?? []).filter((seat) => !seat.disabled);
-  const facts = [
-    new URL(proxy.base_url).host,
-    proxy.disabled ? t('external_proxies.off') : '',
-    seats ? t('external_proxies.seat_count', { value: active.length }) : '',
-    t('external_proxies.model_count', { value: proxy.models.length }),
-  ].filter(Boolean);
+  const problem = proxy.disabled ? '' : error;
 
   return (
-    <article className={styles.card} aria-labelledby={titleId}>
-      <header className={styles.cardHead}>
-        <div className={styles.cardTitle}>
-          <h2 id={titleId}>{proxy.name}</h2>
-          <p>
-            {facts.map((fact) => (
-              <span key={fact}>{fact}</span>
-            ))}
-          </p>
-          <p className={usedBy.length === 0 ? styles.unused : undefined}>
-            {usedBy.length === 0
-              ? t('external_proxies.unused')
-              : t('external_proxies.used_by', { names: usedBy.join(', ') })}
-          </p>
+    <li
+      data-row={proxy.id}
+      className={proxy.disabled ? `${rows.row} ${rows.off}` : rows.row}
+      aria-labelledby={titleId}
+    >
+      <div className={styles.proxyGrid}>
+        <div className={styles.name}>
+          <h2 className={rows.name}>
+            <button id={titleId} type="button" onClick={onEdit}>
+              {proxy.name}
+            </button>
+          </h2>
+          <span className={`${rows.fact} ${rows.mono}`}>{new URL(proxy.base_url).host}</span>
         </div>
-        <div className={styles.cardActions}>
-          <Button variant="ghost" size="sm" onClick={onDelete}>
-            {t('common.delete')}
-          </Button>
-          <Button variant="secondary" size="sm" onClick={onEdit}>
-            {t('common.edit')}
-          </Button>
+        <div className={`${rows.fact} ${styles.counts}`}>
+          {seats && !proxy.disabled && (
+            <span>{t('external_proxies.seat_count', { value: active.length })}</span>
+          )}
+          <span>{t('external_proxies.model_count', { value: proxy.models.length })}</span>
         </div>
-      </header>
+        <div className={`${rows.fact} ${styles.usedBy}`}>
+          {usedBy.length > 0 ? (
+            t('external_proxies.used_by', { names: usedBy.join(', ') })
+          ) : (
+            <Link to="/api-keys">{t('external_proxies.unused')}</Link>
+          )}
+        </div>
+        <div className={`${rows.actions} ${styles.actions}`}>
+          <ToggleSwitch
+            checked={!proxy.disabled}
+            disabled={busy}
+            ariaLabel={t('row_list.enable', { name: proxy.name })}
+            onChange={onToggle}
+          />
+          <RowMenu
+            label={t('row_list.actions', { name: proxy.name })}
+            items={[
+              { label: t('common.edit'), onSelect: onEdit },
+              { label: t('common.delete'), onSelect: onDelete, danger: true },
+            ]}
+          />
+        </div>
+      </div>
 
-      {error && (
-        <p className={styles.cardError} role="alert">
-          {t('external_proxies.seats_failed', { message: error })}
+      {problem && (
+        <p className={`${styles.note} ${rows.failed}`} role="alert">
+          {t('external_proxies.seats_failed', { message: problem })}
         </p>
       )}
       {!proxy.disabled && !seats && !error && (
-        <p className={styles.quiet}>{t('external_proxies.loading')}</p>
+        <p className={styles.note}>{t('external_proxies.loading')}</p>
       )}
       {!proxy.disabled && seats?.length === 0 && (
-        <p className={styles.quiet}>{t('external_proxies.no_seats')}</p>
+        <p className={styles.note}>{t('external_proxies.no_seats')}</p>
       )}
       {!proxy.disabled && seats && seats.length > 0 && (
         <ul className={styles.seats}>
@@ -120,13 +142,18 @@ export function ProxyCard({
                     .join(' · ')}
                 </small>
               </span>
-              {(['5h', 'weekly'] as const).map((window) => {
+              {(['weekly', '5h'] as const).map((window) => {
                 const quota = seat.quota.find((entry) => entry.window === window);
                 if (!quota) return <span key={window} className={styles.noQuota} />;
                 return (
                   <span key={window} className={styles.quota}>
                     <span>
                       {t(`client_keys.window_${window}`)} <strong>{Math.round(quota.used)}%</strong>
+                      <small>
+                        {t('client_keys.resets', {
+                          time: formatRelativeInstant(quota.reset_at * 1000, nowMs, i18n.language),
+                        })}
+                      </small>
                     </span>
                     <span
                       className={
@@ -134,13 +161,8 @@ export function ProxyCard({
                       }
                       aria-hidden="true"
                     >
-                      <i style={{ width: `${Math.min(100, quota.used)}%` }} />
+                      <i style={{ transform: `scaleX(${Math.min(1, quota.used / 100)})` }} />
                     </span>
-                    <small>
-                      {t('client_keys.resets', {
-                        time: formatRelativeInstant(quota.reset_at * 1000, nowMs, i18n.language),
-                      })}
-                    </small>
                   </span>
                 );
               })}
@@ -148,6 +170,6 @@ export function ProxyCard({
           ))}
         </ul>
       )}
-    </article>
+    </li>
   );
 }

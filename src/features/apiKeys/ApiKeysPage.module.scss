@@ -1,266 +1,191 @@
-@use '../../styles/mixins' as *;
+/* ---------- list ---------- */
 
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: 100%;
-  min-width: 0;
-}
-
-.header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px 24px;
-}
-
-.title {
-  @include page-title;
-}
-
-.meta {
-  @include page-meta;
-  margin-top: 6px;
-}
-
-.error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-  border: 1px solid var(--failure-badge-border);
-  border-radius: 0;
-  background: var(--failure-badge-bg);
-  color: var(--failure-badge-text);
-  font-size: 13px;
-}
-
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-/* ---------- key card ---------- */
-
-.card {
-  min-width: 0;
-  border: 1px solid var(--border-color);
-  border-radius: 0;
+.panel {
   background: var(--bg-primary);
 }
 
-.cardHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  padding: 16px 18px 0;
+.keyGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2.6fr) 64px 64px 72px;
+  align-items: start;
+  gap: 4px 24px;
 }
 
-.cardTitle {
+.columns {
+  padding: 12px 12px 10px 18px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 12px;
+  color: var(--text-secondary);
+
+  > :nth-child(4),
+  > :nth-child(5) {
+    text-align: right;
+  }
+}
+
+// The column heads carry these on wide screens.
+.cellLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.keyName {
+  display: grid;
   min-width: 0;
-
-  h2 {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.35;
-    color: var(--text-primary);
-    overflow-wrap: anywhere;
-  }
-
-  p {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 12px;
-    margin: 3px 0 0;
-    font-size: 13px;
-    color: var(--text-secondary);
-  }
-
-  code {
-    padding: 0;
-    background: none;
-    font-size: 12px;
-    color: var(--text-tertiary);
-  }
 }
 
-.cardActions {
-  display: flex;
+.keyAccess {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.keyLimits {
+  min-width: 0;
+}
+
+.noLimit {
+  display: block;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.limits {
+  display: grid;
   gap: 6px;
-  margin-left: auto;
-}
-
-.cardBody {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
-  gap: 20px 36px;
-  padding: 16px 18px 18px;
-
-  @media (max-width: 1000px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.quiet {
-  margin: 0;
-  font-size: 13px;
-  color: var(--text-tertiary);
-}
-
-.standings {
-  display: grid;
-  align-content: start;
-  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
+
+  > li {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(48px, 0.8fr);
+    align-items: start;
+    gap: 0 12px;
+    font-size: 13px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
 }
 
-.standing {
-  display: grid;
-  gap: 5px;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+.limitField {
+  color: var(--text-secondary);
 }
 
-.standingName {
-  display: flex;
-  gap: 8px;
+.limitUse {
   font-weight: 550;
   color: var(--text-primary);
 
   em {
+    display: block;
     font-style: normal;
+    font-weight: 450;
+  }
+}
+
+/* Full means the limit is reached, so the bar answers "how close" without reading numbers. */
+.meter {
+  height: 6px;
+  margin-top: 7px;
+  overflow: hidden;
+  background: var(--bg-hover);
+
+  i {
+    display: block;
+    height: 100%;
+    background: var(--primary-color);
+    transform-origin: left;
+    transition: transform 260ms var(--ease-out-strong);
+  }
+}
+
+.reached {
+  .limitUse {
     color: var(--failure-badge-text);
   }
-}
 
-.standingValues {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 16px;
-  color: var(--text-secondary);
-
-  strong {
-    font-weight: 600;
-    color: var(--text-primary);
-  }
-}
-
-/* One track: the pale part is everybody's usage, the solid part belongs to this key. */
-.meter {
-  position: relative;
-  height: 8px;
-  border-radius: 0;
-  background: var(--bg-tertiary);
-}
-
-.meterUsed,
-.meterOwn {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 0;
-}
-
-.meterUsed {
-  background: color-mix(in srgb, var(--primary-color) 28%, transparent);
-}
-
-.meterOwn {
-  background: var(--primary-color);
-}
-
-.meterReached {
-  .meterUsed {
-    background: color-mix(in srgb, var(--error-color) 30%, transparent);
-  }
-
-  .meterOwn {
+  .meter i {
     background: var(--error-color);
   }
 }
 
-.meterLimit {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 2px;
-  margin-left: -1px;
-  border-radius: 0;
-  background: var(--text-primary);
+.keyTokens {
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text-primary);
 }
 
-/* ---------- usage ---------- */
-
-.usage {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-  min-width: 0;
+.keyActions {
+  gap: 4px;
+  margin-top: -6px;
 }
 
-.usageFigures {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 28px;
-  margin: 0;
+.fold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) ease-out,
+    color var(--dur-hover) ease-out;
 
-  dt {
-    font-size: 12px;
-    color: var(--text-secondary);
+  svg {
+    transition: transform 200ms var(--ease-out-strong);
   }
 
-  dd {
-    margin: 1px 0 0;
-    font-size: 16px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
+  &[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+
+  &:hover {
+    background: var(--field-bg-hover);
     color: var(--text-primary);
   }
 
-  small {
-    font-size: 12px;
-    font-weight: 400;
-    color: var(--text-tertiary);
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
   }
 }
 
-.bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 44px;
-  border-bottom: 1px solid var(--border-color);
+/* ---------- folded usage ---------- */
 
-  i {
-    flex: 1;
-    min-width: 0;
-    border-radius: 0;
-    background: var(--primary-color);
-  }
-}
-
-.details {
-  border-top: 1px solid var(--border-color);
+.usage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 40px;
+  padding: 24px 6px 12px 0;
   font-size: 13px;
+  color: var(--text-primary);
 
-  summary {
-    padding: 11px 18px;
-    cursor: pointer;
+  section {
+    min-width: 0;
+  }
+
+  h3 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
     color: var(--text-secondary);
-
-    &:focus-visible {
-      outline: 2px solid var(--primary-color);
-      outline-offset: -2px;
-    }
   }
 
   table {
@@ -271,32 +196,163 @@
 
   th,
   td {
-    padding: 7px 14px 7px 0;
+    padding: 7px 16px 7px 0;
     text-align: right;
     white-space: nowrap;
+
+    &:first-child {
+      text-align: left;
+    }
+
+    &:last-child {
+      padding-right: 0;
+    }
   }
 
   th {
-    font-weight: 500;
+    font-weight: 450;
     color: var(--text-secondary);
   }
 
   td {
     border-top: 1px solid var(--border-color);
   }
+}
 
-  :is(th, td):nth-child(-n + 2) {
+.wide {
+  grid-column: 1 / -1;
+
+  :is(th, td):nth-child(2) {
     text-align: left;
-  }
-
-  :is(th, td):last-child {
-    padding-right: 0;
   }
 }
 
 .tableWrap {
   overflow-x: auto;
-  padding: 0 18px 14px;
+}
+
+.chart {
+  display: flex;
+  height: 72px;
+  margin-top: 12px;
+  border-bottom: 1px solid var(--border-primary);
+
+  // The whole column reacts to the pointer, not only its bar.
+  > span {
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    min-width: 0;
+    padding: 0 1px;
+
+    &:hover {
+      background: var(--field-bg);
+    }
+  }
+
+  i {
+    width: 100%;
+    background: var(--primary-color);
+    transition: height 260ms var(--ease-out-strong);
+  }
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.rules {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+
+  span + span {
+    color: var(--text-secondary);
+  }
+}
+
+@media (max-width: 1100px) {
+  .columns {
+    display: none;
+  }
+
+  .cellLabel {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    font-size: 12px;
+    font-weight: 450;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+
+  .keyGrid {
+    grid-template:
+      'name name actions'
+      'limits limits limits'
+      'access today total' / minmax(0, 1fr) auto auto;
+    gap: 12px 20px;
+  }
+
+  .keyName {
+    grid-area: name;
+  }
+
+  .keyLimits {
+    grid-area: limits;
+    padding-right: 10px;
+  }
+
+  .keyAccess {
+    grid-area: access;
+  }
+
+  .keyActions {
+    grid-area: actions;
+  }
+
+  .today {
+    grid-area: today;
+  }
+
+  .total {
+    grid-area: total;
+    padding-right: 10px;
+  }
+
+  .usage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: $breakpoint-mobile) {
+  .fold {
+    width: 40px;
+    height: 40px;
+  }
+
+  .limits > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 12px;
+
+    .limitUse {
+      text-align: right;
+    }
+
+    .meter {
+      grid-column: 1 / -1;
+      margin-top: 0;
+    }
+  }
 }
 
 /* ---------- editor ---------- */
@@ -304,7 +360,7 @@
 .editor {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 28px;
 
   :global(.form-group) {
     margin: 0;
@@ -327,12 +383,12 @@
   h3 {
     margin: 0;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--text-primary);
   }
 
   > p {
-    margin: 4px 0 12px;
+    margin: 4px 0 14px;
     max-width: 68ch;
     font-size: 13px;
     line-height: 1.5;
@@ -350,15 +406,52 @@
 
   label > span:last-child {
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 550;
+  }
+}
+
+.listToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  svg {
+    transition: transform 200ms var(--ease-out-strong);
+  }
+
+  &[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+
+  &:hover {
+    color: var(--text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
   }
 }
 
 .limitGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 108px 108px;
-  align-items: center;
-  gap: 8px 10px;
+  grid-template-columns: minmax(0, 1fr) 112px 112px;
+  gap: 12px 10px;
+}
+
+.limitRow {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: start;
 }
 
 .limitHead {
@@ -367,29 +460,54 @@
 }
 
 .limitName {
+  padding-top: 8px;
   font-size: 13px;
-  line-height: 1.35;
+  font-weight: 550;
+  line-height: 1.4;
   color: var(--text-primary);
+
+  small {
+    display: block;
+    max-width: 44ch;
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 450;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
 }
 
 .percentField {
   position: relative;
 
   :global(.input) {
-    width: 100%;
+    height: 36px;
     padding-right: 26px;
-    appearance: textfield;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+
+    &[aria-invalid='true']:not(:focus) {
+      outline: 1px solid var(--error-color);
+      outline-offset: -1px;
+    }
   }
 
   > span {
     position: absolute;
-    right: 10px;
     top: 50%;
+    right: 10px;
     transform: translateY(-50%);
     font-size: 13px;
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
     pointer-events: none;
   }
+}
+
+.fieldError {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+  color: var(--failure-badge-text);
 }
 
 .accountList {
@@ -397,27 +515,22 @@
   padding: 0;
   list-style: none;
 
-  > li {
-    padding: 10px 0;
+  > li + li {
     border-top: 1px solid var(--border-color);
-  }
-
-  .limitGrid {
-    padding: 10px 0 4px;
   }
 }
 
 .accountOff .accountName {
-  opacity: 0.65;
+  color: var(--text-secondary);
 }
 
 .accountRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 8px 16px;
-  min-height: 36px;
+  min-height: 52px;
+  padding: 8px 0;
 }
 
 .accountName {
@@ -431,40 +544,55 @@
     font-size: 12px;
     font-variant-numeric: tabular-nums;
     color: var(--text-secondary);
+
+    &:empty {
+      display: none;
+    }
   }
+}
+
+.accountRules {
+  display: grid;
+  gap: 14px;
+  padding: 4px 0 18px 26px;
 }
 
 .accountControls {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-left: auto;
-}
 
-.accountControls button[aria-haspopup='listbox'] {
-  min-width: 150px;
+  button[aria-haspopup='listbox'] {
+    min-width: 150px;
+    height: 36px;
+  }
 }
 
 .weightField {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 10px;
   font-size: 13px;
-  color: var(--text-secondary);
+  font-weight: 550;
+  color: var(--text-primary);
 
   :global(.input) {
-    width: 64px;
-    padding: 6px 8px;
+    width: 112px;
+    height: 36px;
+    font-size: 13px;
   }
-}
 
-.dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-left: 6px;
-  border-radius: 50%;
-  background: var(--primary-color);
+  .accountControls & {
+    font-weight: 450;
+    color: var(--text-secondary);
+
+    :global(.input) {
+      width: 64px;
+    }
+  }
 }
 
 .editorFooter {
@@ -472,18 +600,64 @@
   align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
   width: 100%;
 }
 
 .editorError {
   flex: 1 1 200px;
+
+  @media (max-width: $breakpoint-mobile) {
+    flex-basis: 100%;
+  }
+
   font-size: 13px;
   color: var(--failure-badge-text);
 }
 
-@media (max-width: 520px) {
+@media (max-width: $breakpoint-mobile) {
+  .sectionHead label,
+  .accountRow > label {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 560px) {
   .limitGrid {
-    grid-template-columns: minmax(0, 1fr) 84px 84px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+    // The name takes its own line. Each field names its window in the accessible label.
+    > span:first-child {
+      display: none;
+    }
+  }
+
+  .limitName {
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+
+  .limitRow {
+    gap: 8px 10px;
+  }
+
+  .percentField :global(.input),
+  .weightField :global(.input),
+  .accountControls button[aria-haspopup='listbox'],
+  .accountRow button[aria-expanded] {
+    height: 40px;
+  }
+
+  .accountRules {
+    padding-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meter i,
+  .chart i,
+  .fold svg,
+  .listToggle svg {
+    transition: none;
   }
 }

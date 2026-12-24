@@ -5,6 +5,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRowTravel } from '@/components/providers/hooks/useRowTravel';
+import rows from '@/components/providers/RowList.module.scss';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -16,9 +18,8 @@ import type { ExternalProxy, ExternalProxyInput } from '@/services/api/externalP
 import { useAuthStore, useNotificationStore } from '@/stores';
 import { getErrorMessage } from '@/utils/helpers';
 import { externalScope } from '@/features/apiKeys/model';
-import { ProxyCard } from './components/ProxyCard';
 import { ProxyForm } from './components/ProxyForm';
-import styles from './ExternalProxiesPage.module.scss';
+import { ProxyRow } from './components/ProxyRow';
 
 export function ExternalProxiesPage() {
   const apiBase = useAuthStore((state) => state.apiBase);
@@ -41,6 +42,8 @@ function ScopedExternalProxiesPage() {
     proxy: null,
   });
   const [formOpen, setFormOpen] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const listRef = useRowTravel<HTMLUListElement>();
   const requestRef = useRef(0);
 
   const load = useCallback(async () => {
@@ -96,6 +99,24 @@ function ScopedExternalProxiesPage() {
     await refresh();
   };
 
+  const handleToggle = async (proxy: ExternalProxy, enabled: boolean) => {
+    setBusyId(proxy.id);
+    try {
+      // Empty keys keep the stored ones, because the endpoint stays the same.
+      await externalProxiesApi.save(proxy.id, {
+        name: proxy.name,
+        base_url: proxy.base_url,
+        api_key: '',
+        management_key: '',
+        disabled: !enabled,
+      });
+    } catch (cause: unknown) {
+      showNotification(getErrorMessage(cause, t('external_proxies.save_failed')), 'error');
+    }
+    await load();
+    setBusyId(null);
+  };
+
   const handleDelete = (proxy: ExternalProxy) =>
     showConfirmation({
       title: t('external_proxies.delete_title'),
@@ -112,41 +133,52 @@ function ScopedExternalProxiesPage() {
       },
     });
 
+  const addButton = (
+    <Button onClick={() => openForm(null)} disabled={!connected}>
+      {t('external_proxies.add')}
+    </Button>
+  );
+
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <h1 className={styles.title}>{t('nav.external_proxies')}</h1>
-          <p className={styles.meta}>{t('external_proxies.intro')}</p>
-        </div>
-        <Button onClick={() => openForm(null)} disabled={!connected || !data}>
-          {t('external_proxies.add')}
-        </Button>
+    <div className={rows.page} aria-busy={(!data && !error) || undefined}>
+      <header className={rows.header}>
+        <h1>{t('nav.external_proxies')}</h1>
+        {data && data.proxies.length > 0 && addButton}
       </header>
 
       {error && (
-        <p className={styles.cardError} role="alert">
-          {error}
-        </p>
+        <div className={rows.error} role="alert">
+          <span>{t('external_proxies.load_failed', { message: error })}</span>
+          <Button variant="secondary" size="sm" onClick={() => void refresh()}>
+            {t('common.refresh')}
+          </Button>
+        </div>
       )}
-      {!data && !error && connected && <Skeleton height={180} />}
+      {!data && !error && connected && <Skeleton height={160} />}
       {data?.proxies.length === 0 && (
         <EmptyState
           title={t('external_proxies.empty')}
           description={t('external_proxies.empty_hint')}
+          action={addButton}
         />
       )}
-      {data?.proxies.map((proxy) => (
-        <ProxyCard
-          key={proxy.id}
-          proxy={proxy}
-          refreshToken={refreshToken}
-          nowMs={nowMs}
-          usedBy={usedBy.get(proxy.account) ?? []}
-          onEdit={() => openForm(proxy)}
-          onDelete={() => handleDelete(proxy)}
-        />
-      ))}
+      {data && data.proxies.length > 0 && (
+        <ul className={rows.list} ref={listRef}>
+          {data.proxies.map((proxy) => (
+            <ProxyRow
+              key={proxy.id}
+              proxy={proxy}
+              refreshToken={refreshToken}
+              nowMs={nowMs}
+              usedBy={usedBy.get(proxy.account) ?? []}
+              busy={busyId !== null || !connected}
+              onToggle={(enabled) => void handleToggle(proxy, enabled)}
+              onEdit={() => openForm(proxy)}
+              onDelete={() => handleDelete(proxy)}
+            />
+          ))}
+        </ul>
+      )}
 
       <ProxyForm
         key={form.session}

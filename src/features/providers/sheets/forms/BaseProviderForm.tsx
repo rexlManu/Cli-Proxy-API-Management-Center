@@ -20,6 +20,7 @@ import {
   IconX,
 } from '@/components/ui/icons';
 import { Select } from '@/components/ui/Select';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import {
   DISABLE_ALL_RULE,
   ExcludedModelsPicker,
@@ -550,6 +551,14 @@ function ProviderFields({
     updateField('models', removeModelAt(modelsList, idx));
   };
 
+  const routingCount = [
+    form.prefix,
+    form.priority,
+    form.weight,
+    form.proxyUrl,
+    form.fingerprintProfile,
+    form.websockets,
+  ].filter(Boolean).length;
   const filledApiKeyEntries = apiKeyEntries.filter(
     (e) => e.apiKey.trim() || e.existingApiKey?.trim()
   ).length;
@@ -582,65 +591,47 @@ function ProviderFields({
 
   return (
     <>
-      <FormSection title={t('providersPage.form.sections.connection')}>
-        {scope === 'shared' || descriptor.supportsName ? (
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor={`${fid}-name`}>
-              {t(scope === 'shared' ? 'providersPage.nativeGroup.name' : 'providersPage.form.name')}
-            </label>
-            <input
-              id={`${fid}-name`}
-              className={styles.input}
-              value={form.name}
-              onChange={(e) => updateField('name', e.target.value)}
-              disabled={mutating}
-            />
-          </div>
-        ) : null}
-
-        {scope !== 'member' && descriptor.supportsBaseUrl ? (
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor={`${fid}-baseUrl`}>
-              {t('providersPage.form.baseUrl')}
-            </label>
-            <input
-              id={`${fid}-baseUrl`}
-              className={styles.input}
-              value={form.baseUrl}
-              onChange={(e) => updateField('baseUrl', e.target.value)}
-              placeholder="https://api.example.com"
-              aria-required={descriptor.baseUrlRequired || undefined}
-              disabled={mutating}
-            />
-          </div>
-        ) : null}
-
-        {descriptor.supportsProxyUrl ? (
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor={`${fid}-proxy`}>
-              {t('providersPage.form.proxyUrl')}
-            </label>
-            {memberField(
-              'proxyUrl',
-              t('providersPage.form.proxyUrl'),
+      {scope !== 'member' && (
+        <div className={styles.section}>
+          {scope === 'shared' || descriptor.supportsName ? (
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor={`${fid}-name`}>
+                {t('providersPage.form.name')}
+              </label>
               <input
-                id={`${fid}-proxy`}
+                id={`${fid}-name`}
                 className={styles.input}
-                value={form.proxyUrl}
-                onChange={(e) => updateField('proxyUrl', e.target.value)}
-                placeholder="http://127.0.0.1:7890"
+                value={form.name}
+                onChange={(e) => updateField('name', e.target.value)}
                 disabled={mutating}
-              />,
-              `${fid}-proxy`
-            )}
-          </div>
-        ) : null}
-      </FormSection>
+              />
+            </div>
+          ) : null}
+
+          {descriptor.supportsBaseUrl ? (
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor={`${fid}-baseUrl`}>
+                {t('providersPage.form.baseUrl')}
+              </label>
+              <input
+                id={`${fid}-baseUrl`}
+                className={styles.input}
+                value={form.baseUrl}
+                onChange={(e) => updateField('baseUrl', e.target.value)}
+                placeholder="https://api.example.com"
+                aria-required={descriptor.baseUrlRequired || undefined}
+                disabled={mutating}
+              />
+            </div>
+          ) : null}
+        </div>
+      )}
 
       {keyList}
       {descriptor.supportsApiKeyEntries && form.apiKeyEntries ? (
         <FormSection
-          title={`${t('providersPage.form.apiKeyEntriesSection')} · ${filledApiKeyEntries}`}
+          title={t('providersPage.form.apiKeyEntriesSection')}
+          count={filledApiKeyEntries > 1 ? filledApiKeyEntries : undefined}
         >
           <ApiKeyEntriesEditor
             entries={apiKeyEntries}
@@ -672,499 +663,530 @@ function ProviderFields({
       ) : null}
 
       {descriptor.supportsTestModel ? (
-        <FormSection title={t('providersPage.form.sections.connectivity')}>
-          <div className={styles.field}>
-            <FieldLabel
-              className={styles.labelLine}
-              labelClassName={styles.label}
-              htmlFor={`${fid}-testModel`}
-              label={t('providersPage.form.testModel')}
-              hint={t('providersPage.form.testModelHint')}
-              hintId={`${fid}-testModel-hint`}
+        <div className={styles.field}>
+          <FieldLabel
+            className={styles.labelLine}
+            labelClassName={styles.label}
+            htmlFor={`${fid}-testModel`}
+            label={t('providersPage.form.testModel')}
+            hint={t('providersPage.form.testModelHint')}
+            hintId={`${fid}-testModel-hint`}
+          />
+          <div className={styles.inlineControl}>
+            <Select
+              id={`${fid}-testModel`}
+              value={form.testModel ?? ''}
+              options={testModelOptions}
+              onChange={(value) => updateField('testModel', value)}
+              disabled={mutating}
+              ariaLabel={t('providersPage.form.testModel')}
+              ariaDescribedBy={`${fid}-testModel-hint`}
             />
-            <div className={styles.inlineControl}>
-              <Select
-                id={`${fid}-testModel`}
-                value={form.testModel ?? ''}
-                options={testModelOptions}
-                onChange={(value) => updateField('testModel', value)}
-                disabled={mutating}
-                ariaLabel={t('providersPage.form.testModel')}
-                ariaDescribedBy={`${fid}-testModel-hint`}
-              />
-              {singleConnectivity ? (
-                <button
-                  type="button"
-                  className={styles.connectivityBtn}
-                  disabled={mutating || connectivity.isTestingAny}
-                  onClick={() => void singleConnectivity.run()}
-                >
-                  {singleConnectivity.status.state === 'loading' ? (
-                    <span className={`${styles.statusIcon} ${styles.statusIconLoading}`}>
-                      <IconLoader2 size={13} />
-                    </span>
-                  ) : null}
-                  <span>{t('providersPage.connectivity.test')}</span>
-                </button>
-              ) : null}
-            </div>
-            {singleConnectivity?.status.state === 'success' ? (
-              <div className={styles.connectivityRow} role="status">
-                <ConnectivityStatusIcon state="success" />
-                <span className={styles.connectivityHintSuccess}>
-                  {t('providersPage.connectivity.success')}
-                </span>
-              </div>
-            ) : null}
-            {singleConnectivity?.status.state === 'error' ? (
-              <div className={styles.connectivityError} role="status">
-                {singleConnectivity.status.message}
-              </div>
+            {singleConnectivity ? (
+              <button
+                type="button"
+                className={styles.connectivityBtn}
+                disabled={mutating || connectivity.isTestingAny}
+                onClick={() => void singleConnectivity.run()}
+              >
+                {singleConnectivity.status.state === 'loading' ? (
+                  <span className={`${styles.statusIcon} ${styles.statusIconLoading}`}>
+                    <IconLoader2 size={13} />
+                  </span>
+                ) : null}
+                <span>{t('providersPage.connectivity.test')}</span>
+              </button>
             ) : null}
           </div>
-        </FormSection>
+          {singleConnectivity?.status.state === 'success' ? (
+            <div className={styles.connectivityRow} role="status">
+              <ConnectivityStatusIcon state="success" />
+              <span className={styles.connectivityHintSuccess}>
+                {t('providersPage.connectivity.success')}
+              </span>
+            </div>
+          ) : null}
+          {singleConnectivity?.status.state === 'error' ? (
+            <div className={styles.connectivityError} role="status">
+              {singleConnectivity.status.message}
+            </div>
+          ) : null}
+        </div>
       ) : null}
 
-      <FormSection title={t('providersPage.form.sections.routing')}>
-        {descriptor.supportsPrefix ? (
-          <div className={styles.fieldRow}>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor={`${fid}-prefix`}>
-                {t('providersPage.form.prefix')}
-              </label>
-              {memberField(
-                'prefix',
-                t('providersPage.form.prefix'),
-                <input
-                  id={`${fid}-prefix`}
-                  className={styles.input}
-                  value={form.prefix}
-                  onChange={(e) => updateField('prefix', e.target.value)}
-                  disabled={mutating}
-                />,
-                `${fid}-prefix`
-              )}
-            </div>
-            {descriptor.supportsPriority ? (
+      <div className={styles.disclosureGroup}>
+        {descriptor.supportsModels ? (
+          <FormDisclosure
+            label={t('providersPage.form.modelsSection')}
+            count={existingModelNames.size || undefined}
+            defaultOpen={mode === 'create' && brand === 'openaiCompatibility'}
+          >
+            {memberField(
+              'models',
+              t('providersPage.form.modelsSection'),
+              <div className={styles.entriesList}>
+                {discovery.available ? (
+                  <div className={styles.entriesToolbar}>
+                    <button
+                      type="button"
+                      className={styles.connectivityBtn}
+                      onClick={openDiscovery}
+                      disabled={mutating}
+                    >
+                      <IconDownload size={13} />
+                      <span>{t('providersPage.discovery.openButton')}</span>
+                    </button>
+                  </div>
+                ) : null}
+                {discovery.available && discoveryOpen ? (
+                  <ModelDiscoveryPanel
+                    loading={discovery.loading}
+                    error={discovery.error}
+                    models={discovery.models}
+                    hasFetched={discovery.hasFetched}
+                    existingNames={existingModelNames}
+                    mutating={mutating}
+                    onApply={applyDiscoveredModels}
+                    onReload={() => void discovery.fetch()}
+                    onClose={closeDiscovery}
+                  />
+                ) : null}
+                <ModelEntriesEditor
+                  providerBrand={brand}
+                  models={modelsList}
+                  supportsImage={supportsModelImage}
+                  supportsThinking
+                  mutating={mutating}
+                  removeDisabled={false}
+                  onUpdate={updateModelEntry}
+                  onAdd={() => updateField('models', [...modelsList, emptyModel()])}
+                  onRemove={removeModelEntry}
+                />
+              </div>
+            )}
+          </FormDisclosure>
+        ) : null}
+
+        <FormDisclosure
+          label={t('providersPage.form.sections.routing')}
+          count={routingCount || undefined}
+        >
+          {descriptor.supportsPrefix ? (
+            <div className={styles.fieldRow}>
               <div className={styles.field}>
-                <label className={styles.label} htmlFor={`${fid}-prio`}>
-                  {t('providersPage.form.priority')}
+                <label className={styles.label} htmlFor={`${fid}-prefix`}>
+                  {t('providersPage.form.prefix')}
                 </label>
                 {memberField(
-                  'priority',
-                  t('providersPage.form.priority'),
+                  'prefix',
+                  t('providersPage.form.prefix'),
                   <input
-                    id={`${fid}-prio`}
-                    type="number"
+                    id={`${fid}-prefix`}
                     className={styles.input}
-                    value={form.priority ?? ''}
-                    onChange={(e) =>
-                      updateField(
-                        'priority',
-                        e.target.value === '' ? undefined : Number(e.target.value)
-                      )
-                    }
+                    value={form.prefix}
+                    onChange={(e) => updateField('prefix', e.target.value)}
                     disabled={mutating}
                   />,
-                  `${fid}-prio`
+                  `${fid}-prefix`
                 )}
               </div>
+              {descriptor.supportsPriority ? (
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor={`${fid}-prio`}>
+                    {t('providersPage.form.priority')}
+                  </label>
+                  {memberField(
+                    'priority',
+                    t('providersPage.form.priority'),
+                    <input
+                      id={`${fid}-prio`}
+                      type="number"
+                      className={styles.input}
+                      value={form.priority ?? ''}
+                      onChange={(e) =>
+                        updateField(
+                          'priority',
+                          e.target.value === '' ? undefined : Number(e.target.value)
+                        )
+                      }
+                      disabled={mutating}
+                    />,
+                    `${fid}-prio`
+                  )}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {scope !== 'shared' && brand !== 'openaiCompatibility' ? (
+            <div className={styles.field}>
+              <FieldLabel
+                className={styles.labelLine}
+                labelClassName={styles.label}
+                htmlFor={`${fid}-weight`}
+                label={t('providersPage.form.weight')}
+                hint={t('providersPage.form.weightHint')}
+                hintId={`${fid}-weight-hint`}
+              />
+              <input
+                id={`${fid}-weight`}
+                type="number"
+                step="1"
+                max={MAX_CREDENTIAL_WEIGHT}
+                className={styles.input}
+                value={form.weight ?? ''}
+                placeholder="1"
+                aria-describedby={`${fid}-weight-hint`}
+                onChange={(e) =>
+                  updateField('weight', e.target.value === '' ? undefined : Number(e.target.value))
+                }
+                disabled={mutating}
+              />
+            </div>
+          ) : null}
+
+          {scope !== 'shared' && isClaudeLikeBrand(brand) ? (
+            <div className={styles.field}>
+              <FieldLabel
+                className={styles.labelLine}
+                labelClassName={styles.label}
+                id={`${fid}-fingerprint-profile-label`}
+                label={t('providersPage.form.fingerprintProfile')}
+                hint={t('providersPage.form.fingerprintProfileHint')}
+                hintId={`${fid}-fingerprint-profile-hint`}
+              />
+              <Select
+                id={`${fid}-fingerprint-profile`}
+                value={form.fingerprintProfile ?? ''}
+                options={[
+                  {
+                    value: '',
+                    label: t('providersPage.form.fingerprintProfileDefault'),
+                  },
+                  {
+                    value: 'claude-code-cli',
+                    label: t('providersPage.form.fingerprintProfileClaudeCodeCli'),
+                  },
+                ]}
+                onChange={(value) => updateField('fingerprintProfile', value)}
+                disabled={mutating}
+                ariaLabelledBy={`${fid}-fingerprint-profile-label`}
+                ariaDescribedBy={`${fid}-fingerprint-profile-hint`}
+              />
+            </div>
+          ) : null}
+
+          <div className={styles.switchList}>
+            {scope !== 'shared' && descriptor.supportsWebsockets ? (
+              <label className={styles.checkboxRow}>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className={styles.checkboxBox}
+                  checked={form.websockets ?? false}
+                  disabled={mutating}
+                  onChange={(e) => updateField('websockets', e.target.checked)}
+                />
+                <span className={styles.checkboxText}>{t('providersPage.form.websockets')}</span>
+              </label>
             ) : null}
           </div>
-        ) : null}
-
-        {scope !== 'shared' && brand !== 'openaiCompatibility' ? (
-          <div className={styles.field}>
-            <FieldLabel
-              className={styles.labelLine}
-              labelClassName={styles.label}
-              htmlFor={`${fid}-weight`}
-              label={t('providersPage.form.weight')}
-              hint={t('providersPage.form.weightHint')}
-              hintId={`${fid}-weight-hint`}
-            />
-            <input
-              id={`${fid}-weight`}
-              type="number"
-              step="1"
-              max={MAX_CREDENTIAL_WEIGHT}
-              className={styles.input}
-              value={form.weight ?? ''}
-              placeholder="1"
-              aria-describedby={`${fid}-weight-hint`}
-              onChange={(e) =>
-                updateField('weight', e.target.value === '' ? undefined : Number(e.target.value))
-              }
-              disabled={mutating}
-            />
-          </div>
-        ) : null}
-
-        {scope !== 'shared' && isClaudeLikeBrand(brand) ? (
-          <div className={styles.field}>
-            <FieldLabel
-              className={styles.labelLine}
-              labelClassName={styles.label}
-              id={`${fid}-fingerprint-profile-label`}
-              label={t('providersPage.form.fingerprintProfile')}
-              hint={t('providersPage.form.fingerprintProfileHint')}
-              hintId={`${fid}-fingerprint-profile-hint`}
-            />
-            <Select
-              id={`${fid}-fingerprint-profile`}
-              value={form.fingerprintProfile ?? ''}
-              options={[
-                {
-                  value: '',
-                  label: t('providersPage.form.fingerprintProfileDefault'),
-                },
-                {
-                  value: 'claude-code-cli',
-                  label: t('providersPage.form.fingerprintProfileClaudeCodeCli'),
-                },
-              ]}
-              onChange={(value) => updateField('fingerprintProfile', value)}
-              disabled={mutating}
-              ariaLabelledBy={`${fid}-fingerprint-profile-label`}
-              ariaDescribedBy={`${fid}-fingerprint-profile-hint`}
-            />
-          </div>
-        ) : null}
-
-        <div className={styles.switchList}>
-          {scope !== 'shared' && descriptor.supportsWebsockets ? (
-            <label className={styles.checkboxRow}>
-              <input
-                type="checkbox"
-                role="switch"
-                className={styles.checkboxBox}
-                checked={form.websockets ?? false}
-                disabled={mutating}
-                onChange={(e) => updateField('websockets', e.target.checked)}
-              />
-              <span className={styles.checkboxText}>{t('providersPage.form.websockets')}</span>
-            </label>
-          ) : null}
-
-          {scope === 'standard' && descriptor.supportsDisabled ? (
-            <label className={styles.checkboxRow}>
-              <input
-                type="checkbox"
-                role="switch"
-                className={styles.checkboxBox}
-                checked={form.disabled}
-                disabled={mutating}
-                onChange={(e) => updateField('disabled', e.target.checked)}
-              />
-              <span className={styles.checkboxText}>{t('providersPage.form.disabled')}</span>
-            </label>
-          ) : null}
-        </div>
-      </FormSection>
-
-      <FormSection title={t('providersPage.form.sections.advanced')}>
-        <div className={styles.disclosureGroup}>
-          {descriptor.supportsModels ? (
-            <FormDisclosure
-              label={t('providersPage.form.modelsSection')}
-              count={existingModelNames.size}
-            >
+          {descriptor.supportsProxyUrl ? (
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor={`${fid}-proxy`}>
+                {t('providersPage.form.proxyUrl')}
+              </label>
               {memberField(
-                'models',
-                t('providersPage.form.modelsSection'),
-                <div className={styles.entriesList}>
-                  {discovery.available ? (
-                    <div className={styles.entriesToolbar}>
-                      <button
-                        type="button"
-                        className={styles.connectivityBtn}
-                        onClick={openDiscovery}
-                        disabled={mutating}
-                      >
-                        <IconDownload size={13} />
-                        <span>{t('providersPage.discovery.openButton')}</span>
-                      </button>
-                    </div>
-                  ) : null}
-                  {discovery.available && discoveryOpen ? (
-                    <ModelDiscoveryPanel
-                      loading={discovery.loading}
-                      error={discovery.error}
-                      models={discovery.models}
-                      hasFetched={discovery.hasFetched}
-                      existingNames={existingModelNames}
-                      mutating={mutating}
-                      onApply={applyDiscoveredModels}
-                      onReload={() => void discovery.fetch()}
-                      onClose={closeDiscovery}
-                    />
-                  ) : null}
-                  <ModelEntriesEditor
-                    providerBrand={brand}
-                    models={modelsList}
-                    supportsImage={supportsModelImage}
-                    supportsThinking
-                    mutating={mutating}
-                    removeDisabled={false}
-                    onUpdate={updateModelEntry}
-                    onAdd={() => updateField('models', [...modelsList, emptyModel()])}
-                    onRemove={removeModelEntry}
-                  />
-                </div>
-              )}
-            </FormDisclosure>
-          ) : null}
-
-          {descriptor.supportsHeaders ? (
-            <FormDisclosure
-              label={t('providersPage.form.headersSection')}
-              count={headersList.filter((entry) => entry.key.trim()).length || undefined}
-            >
-              {memberField(
-                'headers',
-                t('providersPage.form.headersSection'),
-                <div className={styles.entriesList}>
-                  {headersList.map((entry, idx) => (
-                    <div key={idx} className={styles.headerRow}>
-                      <input
-                        className={`${styles.input} ${styles.mono}`}
-                        placeholder="X-Custom-Header"
-                        aria-label={t('providersPage.form.headerName')}
-                        value={entry.key}
-                        onChange={(e) =>
-                          updateField(
-                            'headers',
-                            headersList.map((it, i) =>
-                              i === idx ? { ...it, key: e.target.value } : it
-                            )
-                          )
-                        }
-                        disabled={mutating}
-                      />
-                      <input
-                        className={styles.input}
-                        placeholder="value"
-                        aria-label={t('providersPage.form.headerValue')}
-                        value={entry.value}
-                        onChange={(e) =>
-                          updateField(
-                            'headers',
-                            headersList.map((it, i) =>
-                              i === idx ? { ...it, value: e.target.value } : it
-                            )
-                          )
-                        }
-                        disabled={mutating}
-                      />
-                      <button
-                        type="button"
-                        className={styles.removeBtn}
-                        disabled={mutating || headersList.length <= 1}
-                        aria-label={t('providersPage.actions.delete')}
-                        title={t('providersPage.actions.delete')}
-                        onClick={() =>
-                          updateField(
-                            'headers',
-                            headersList.filter((_, i) => i !== idx)
-                          )
-                        }
-                      >
-                        <IconX size={14} />
-                      </button>
-                    </div>
-                  ))}
-                  <button
-                    type="button"
-                    className={styles.addBtn}
-                    disabled={mutating}
-                    onClick={() => updateField('headers', [...headersList, emptyHeader()])}
-                  >
-                    <IconPlus size={13} />
-                    <span>{t('providersPage.form.addHeader')}</span>
-                  </button>
-                </div>
-              )}
-            </FormDisclosure>
-          ) : null}
-
-          {descriptor.supportsExcludedModels ? (
-            <FormDisclosure
-              label={t('providersPage.form.excludedSection')}
-              count={excludedRules.length || undefined}
-            >
-              {memberField(
-                'excludedModelsText',
-                t('providersPage.form.excludedSection'),
-                <div className={styles.field}>
-                  <ExcludedModelsPicker
-                    value={excludedRules}
-                    onChange={(next) =>
-                      updateField('excludedModelsText', formatExcludedRulesText(next))
-                    }
-                    candidates={excludedCandidates}
-                    catalogState={excludedCatalogState}
-                    onRetryCatalog={discovery.available ? () => void discovery.fetch() : undefined}
-                    disabled={mutating}
-                    // `'*'` = 该 provider 已停用，唯一所有者是上面的停用开关。
-                    // 传进来后 picker 双向过滤它，用户手打 `*` 也会被拦下并解释原因。
-                    reservedRules={DISABLE_ALL_RULES}
-                    reservedRuleMessage={t('providersPage.form.excludedDisabledNote')}
-                  />
-                </div>
-              )}
-            </FormDisclosure>
-          ) : null}
-
-          {scope !== 'shared' && descriptor.supportsCloak && form.cloak ? (
-            <FormDisclosure label={t('providersPage.form.cloakSection')}>
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor={`${fid}-cloak-mode`}>
-                  {t('providersPage.form.cloakMode')}
-                </label>
+                'proxyUrl',
+                t('providersPage.form.proxyUrl'),
                 <input
-                  id={`${fid}-cloak-mode`}
+                  id={`${fid}-proxy`}
                   className={styles.input}
-                  value={form.cloak.mode}
-                  onChange={(e) => updateCloak('mode', e.target.value)}
-                  placeholder="auto / always / never"
+                  value={form.proxyUrl}
+                  onChange={(e) => updateField('proxyUrl', e.target.value)}
+                  placeholder="http://127.0.0.1:7890"
                   disabled={mutating}
-                />
-              </div>
-              <div className={styles.switchList}>
-                <label className={styles.checkboxRow}>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    className={styles.checkboxBox}
-                    checked={form.cloak.strictMode}
-                    disabled={mutating}
-                    onChange={(e) => updateCloak('strictMode', e.target.checked)}
-                  />
-                  <span className={styles.checkboxText}>{t('providersPage.form.cloakStrict')}</span>
-                </label>
-                <CheckboxField
-                  label={t('providersPage.form.cloakCacheUserId')}
-                  hint={t('providersPage.form.cloakCacheUserIdHint')}
-                  checked={form.cloak.cacheUserId}
-                  disabled={mutating}
-                  onChange={(checked) => updateCloak('cacheUserId', checked)}
-                />
-              </div>
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor={`${fid}-cloak-words`}>
-                  {t('providersPage.form.cloakSensitiveWords')}
-                </label>
-                <textarea
-                  id={`${fid}-cloak-words`}
-                  className={styles.textarea}
-                  rows={3}
-                  value={form.cloak.sensitiveWordsText}
-                  onChange={(e) => updateCloak('sensitiveWordsText', e.target.value)}
-                  disabled={mutating}
-                />
-              </div>
-              <div
-                className={styles.field}
-                role="group"
-                aria-labelledby={`${fid}-cloak-literal-label`}
-              >
-                <FieldLabel
-                  className={styles.labelLine}
-                  labelClassName={styles.label}
-                  id={`${fid}-cloak-literal-label`}
-                  label={t('sensitive_replacements.literal_title')}
-                  hint={t('sensitive_replacements.literal_hint')}
-                  hintId={`${fid}-cloak-literal-hint`}
-                />
-                <LiteralReplacementEditor
-                  value={form.cloak.sensitiveWordsReplace}
-                  onChange={(value) => updateCloak('sensitiveWordsReplace', value)}
-                  disabled={mutating}
-                  describedBy={`${fid}-cloak-literal-hint`}
-                  inputClassName={styles.input}
-                  addButtonClassName={styles.addBtn}
-                  addButtonIcon
-                />
-              </div>
-              <div
-                className={styles.field}
-                role="group"
-                aria-labelledby={`${fid}-cloak-pattern-label`}
-              >
-                <FieldLabel
-                  className={styles.labelLine}
-                  labelClassName={styles.label}
-                  id={`${fid}-cloak-pattern-label`}
-                  label={t('sensitive_replacements.pattern_title')}
-                />
-                {/* Evaluation order and silently dropped patterns: visible, not an InfoTip. */}
-                <p id={`${fid}-cloak-pattern-hint`} className={styles.sectionDesc}>
-                  {t('sensitive_replacements.pattern_hint')}
-                </p>
-                <PatternReplacementEditor
-                  value={form.cloak.sensitivePatternsReplace}
-                  onChange={(value) => updateCloak('sensitivePatternsReplace', value)}
-                  disabled={mutating}
-                  describedBy={`${fid}-cloak-pattern-hint`}
-                  inputClassName={styles.input}
-                  addButtonClassName={styles.addBtn}
-                  addButtonIcon
-                />
-              </div>
-            </FormDisclosure>
-          ) : null}
-
-          {brand !== 'openaiCompatibility' && (
-            <ConnectionPoolEditor
-              value={form.connectionPool}
-              onChange={(pool) => updateField('connectionPool', pool)}
-              disabled={mutating}
-            />
-          )}
-          {scope !== 'shared' && (brand === 'claude' || brand === 'vertex') ? (
-            <FormDisclosure label={t('providersPage.nativeKey.routing')}>
-              {(brand === 'claude'
-                ? (['nativeToolSearch'] as const)
-                : (['interactions', 'openapi'] as const)
-              ).map((key) => (
-                <OptionalBooleanField
-                  key={key}
-                  label={t(`providersPage.nativeKey.${key}`)}
-                  value={form[key]}
-                  disabled={mutating}
-                  onChange={(value) => updateField(key, value)}
-                />
-              ))}
-              {brand === 'vertex' && (
-                <label className={styles.field}>
-                  <span className={styles.label}>{t('providersPage.nativeKey.location')}</span>
-                  <input
-                    className={styles.input}
-                    disabled={mutating}
-                    value={form.openapiLocation ?? ''}
-                    onChange={(e) => updateField('openapiLocation', e.target.value)}
-                  />
-                </label>
+                />,
+                `${fid}-proxy`
               )}
-            </FormDisclosure>
+            </div>
           ) : null}
-          {scope !== 'shared' && (
-            <ProviderBehaviorEditor
-              brand={brand}
-              value={form}
-              onChange={(patch) => setForm((current) => ({ ...current, ...patch }))}
-              disabled={mutating}
-            />
-          )}
-          <RuntimePolicyEditor
-            value={form.runtimePolicy ?? readRuntimePolicy()}
-            onChange={(value) => updateField('runtimePolicy', value)}
+        </FormDisclosure>
+
+        {descriptor.supportsHeaders ? (
+          <FormDisclosure
+            label={t('providersPage.form.headersSection')}
+            count={headersList.filter((entry) => entry.key.trim()).length || undefined}
+          >
+            {memberField(
+              'headers',
+              t('providersPage.form.headersSection'),
+              <div className={styles.entriesList}>
+                {headersList.map((entry, idx) => (
+                  <div key={idx} className={styles.headerRow}>
+                    <input
+                      className={`${styles.input} ${styles.mono}`}
+                      placeholder="X-Custom-Header"
+                      aria-label={t('providersPage.form.headerName')}
+                      value={entry.key}
+                      onChange={(e) =>
+                        updateField(
+                          'headers',
+                          headersList.map((it, i) =>
+                            i === idx ? { ...it, key: e.target.value } : it
+                          )
+                        )
+                      }
+                      disabled={mutating}
+                    />
+                    <input
+                      className={styles.input}
+                      placeholder="value"
+                      aria-label={t('providersPage.form.headerValue')}
+                      value={entry.value}
+                      onChange={(e) =>
+                        updateField(
+                          'headers',
+                          headersList.map((it, i) =>
+                            i === idx ? { ...it, value: e.target.value } : it
+                          )
+                        )
+                      }
+                      disabled={mutating}
+                    />
+                    <button
+                      type="button"
+                      className={styles.removeBtn}
+                      disabled={mutating || headersList.length <= 1}
+                      aria-label={t('providersPage.actions.delete')}
+                      title={t('providersPage.actions.delete')}
+                      onClick={() =>
+                        updateField(
+                          'headers',
+                          headersList.filter((_, i) => i !== idx)
+                        )
+                      }
+                    >
+                      <IconX size={14} />
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className={styles.addBtn}
+                  disabled={mutating}
+                  onClick={() => updateField('headers', [...headersList, emptyHeader()])}
+                >
+                  <IconPlus size={13} />
+                  <span>{t('providersPage.form.addHeader')}</span>
+                </button>
+              </div>
+            )}
+          </FormDisclosure>
+        ) : null}
+
+        {descriptor.supportsExcludedModels ? (
+          <FormDisclosure
+            label={t('providersPage.form.excludedSection')}
+            count={excludedRules.length || undefined}
+          >
+            {memberField(
+              'excludedModelsText',
+              t('providersPage.form.excludedSection'),
+              <div className={styles.field}>
+                <ExcludedModelsPicker
+                  value={excludedRules}
+                  onChange={(next) =>
+                    updateField('excludedModelsText', formatExcludedRulesText(next))
+                  }
+                  candidates={excludedCandidates}
+                  catalogState={excludedCatalogState}
+                  onRetryCatalog={discovery.available ? () => void discovery.fetch() : undefined}
+                  disabled={mutating}
+                  // `'*'` = 该 provider 已停用，唯一所有者是上面的停用开关。
+                  // 传进来后 picker 双向过滤它，用户手打 `*` 也会被拦下并解释原因。
+                  reservedRules={DISABLE_ALL_RULES}
+                  reservedRuleMessage={t('providersPage.form.excludedDisabledNote')}
+                />
+              </div>
+            )}
+          </FormDisclosure>
+        ) : null}
+
+        {scope !== 'shared' && descriptor.supportsCloak && form.cloak ? (
+          <FormDisclosure label={t('providersPage.form.cloakSection')}>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor={`${fid}-cloak-mode`}>
+                {t('providersPage.form.cloakMode')}
+              </label>
+              <input
+                id={`${fid}-cloak-mode`}
+                className={styles.input}
+                value={form.cloak.mode}
+                onChange={(e) => updateCloak('mode', e.target.value)}
+                placeholder="auto / always / never"
+                disabled={mutating}
+              />
+            </div>
+            <div className={styles.switchList}>
+              <label className={styles.checkboxRow}>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className={styles.checkboxBox}
+                  checked={form.cloak.strictMode}
+                  disabled={mutating}
+                  onChange={(e) => updateCloak('strictMode', e.target.checked)}
+                />
+                <span className={styles.checkboxText}>{t('providersPage.form.cloakStrict')}</span>
+              </label>
+              <CheckboxField
+                label={t('providersPage.form.cloakCacheUserId')}
+                hint={t('providersPage.form.cloakCacheUserIdHint')}
+                checked={form.cloak.cacheUserId}
+                disabled={mutating}
+                onChange={(checked) => updateCloak('cacheUserId', checked)}
+              />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor={`${fid}-cloak-words`}>
+                {t('providersPage.form.cloakSensitiveWords')}
+              </label>
+              <textarea
+                id={`${fid}-cloak-words`}
+                className={styles.textarea}
+                rows={3}
+                value={form.cloak.sensitiveWordsText}
+                onChange={(e) => updateCloak('sensitiveWordsText', e.target.value)}
+                disabled={mutating}
+              />
+            </div>
+            <div
+              className={styles.field}
+              role="group"
+              aria-labelledby={`${fid}-cloak-literal-label`}
+            >
+              <FieldLabel
+                className={styles.labelLine}
+                labelClassName={styles.label}
+                id={`${fid}-cloak-literal-label`}
+                label={t('sensitive_replacements.literal_title')}
+                hint={t('sensitive_replacements.literal_hint')}
+                hintId={`${fid}-cloak-literal-hint`}
+              />
+              <LiteralReplacementEditor
+                value={form.cloak.sensitiveWordsReplace}
+                onChange={(value) => updateCloak('sensitiveWordsReplace', value)}
+                disabled={mutating}
+                describedBy={`${fid}-cloak-literal-hint`}
+                inputClassName={styles.input}
+                addButtonClassName={styles.addBtn}
+                addButtonIcon
+              />
+            </div>
+            <div
+              className={styles.field}
+              role="group"
+              aria-labelledby={`${fid}-cloak-pattern-label`}
+            >
+              <FieldLabel
+                className={styles.labelLine}
+                labelClassName={styles.label}
+                id={`${fid}-cloak-pattern-label`}
+                label={t('sensitive_replacements.pattern_title')}
+              />
+              {/* Evaluation order and silently dropped patterns: visible, not an InfoTip. */}
+              <p id={`${fid}-cloak-pattern-hint`} className={styles.sectionDesc}>
+                {t('sensitive_replacements.pattern_hint')}
+              </p>
+              <PatternReplacementEditor
+                value={form.cloak.sensitivePatternsReplace}
+                onChange={(value) => updateCloak('sensitivePatternsReplace', value)}
+                disabled={mutating}
+                describedBy={`${fid}-cloak-pattern-hint`}
+                inputClassName={styles.input}
+                addButtonClassName={styles.addBtn}
+                addButtonIcon
+              />
+            </div>
+          </FormDisclosure>
+        ) : null}
+
+        {brand !== 'openaiCompatibility' && (
+          <ConnectionPoolEditor
+            value={form.connectionPool}
+            onChange={(pool) => updateField('connectionPool', pool)}
             disabled={mutating}
-            supportsErrors={descriptor.supportsRequestScopedErrors}
           />
-        </div>
-      </FormSection>
+        )}
+        {scope !== 'shared' && (brand === 'claude' || brand === 'vertex') ? (
+          <FormDisclosure label={t('providersPage.nativeKey.routing')}>
+            {(brand === 'claude'
+              ? (['nativeToolSearch'] as const)
+              : (['interactions', 'openapi'] as const)
+            ).map((key) => (
+              <OptionalBooleanField
+                key={key}
+                label={t(`providersPage.nativeKey.${key}`)}
+                value={form[key]}
+                disabled={mutating}
+                onChange={(value) => updateField(key, value)}
+              />
+            ))}
+            {brand === 'vertex' && (
+              <label className={styles.field}>
+                <span className={styles.label}>{t('providersPage.nativeKey.location')}</span>
+                <input
+                  className={styles.input}
+                  disabled={mutating}
+                  value={form.openapiLocation ?? ''}
+                  onChange={(e) => updateField('openapiLocation', e.target.value)}
+                />
+              </label>
+            )}
+          </FormDisclosure>
+        ) : null}
+        {scope !== 'shared' && (
+          <ProviderBehaviorEditor
+            brand={brand}
+            value={form}
+            onChange={(patch) => setForm((current) => ({ ...current, ...patch }))}
+            disabled={mutating}
+          />
+        )}
+        <RuntimePolicyEditor
+          value={form.runtimePolicy ?? readRuntimePolicy()}
+          onChange={(value) => updateField('runtimePolicy', value)}
+          disabled={mutating}
+          supportsErrors={descriptor.supportsRequestScopedErrors}
+        />
+      </div>
     </>
+  );
+}
+
+function EnabledSwitch({
+  enabled,
+  disabled,
+  hint,
+  onChange,
+}: {
+  enabled: boolean;
+  disabled: boolean;
+  hint?: string;
+  onChange: (enabled: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.enabledRow}>
+      <ToggleSwitch
+        checked={enabled}
+        disabled={disabled}
+        label={t('providersPage.form.enabled')}
+        onChange={onChange}
+      />
+      {hint && <span>{hint}</span>}
+    </div>
   );
 }
 
@@ -1203,6 +1225,7 @@ function MemberRow({
   mutating,
   shared,
   disabled,
+  showSwitch,
   update,
   setDisabled,
   remove,
@@ -1213,6 +1236,8 @@ function MemberRow({
   mutating: boolean;
   shared: ProviderEntryFormInput;
   disabled: boolean;
+  /** A single key follows the connection's own switch. */
+  showSwitch: boolean;
   update: Dispatch<SetStateAction<ProviderEntryFormInput>>;
   setDisabled: (disabled: boolean) => void;
   remove: () => void;
@@ -1227,7 +1252,8 @@ function MemberRow({
       <div className={styles.inlineKeyRow} data-off={disabled || undefined}>
         <label className={styles.keyIndex} htmlFor={id}>
           <span className="visually-hidden">{label}</span>
-          <span aria-hidden="true">{index + 1}</span>
+          {/* The number only matters to tell several keys apart. */}
+          {showSwitch && <span aria-hidden="true">{index + 1}</span>}
         </label>
         <div className={styles.passwordField}>
           <input
@@ -1260,18 +1286,14 @@ function MemberRow({
             {visible ? <IconEyeOff size={15} /> : <IconEye size={15} />}
           </button>
         </div>
-        <label className={styles.keySwitch} title={t('providersPage.nativeKey.disableKey')}>
-          <input
-            type="checkbox"
-            role="switch"
-            className={styles.checkboxBox}
-            checked={disabled}
+        {showSwitch && (
+          <ToggleSwitch
+            checked={!disabled}
             disabled={mutating}
-            aria-label={`${t('providersPage.nativeKey.disableKey')} (${label})`}
-            onChange={(e) => setDisabled(e.target.checked)}
+            ariaLabel={`${t('providersPage.form.enabled')} (${label})`}
+            onChange={(enabled) => setDisabled(!enabled)}
           />
-          <span aria-hidden="true">{t('providersPage.nativeKey.disableShort')}</span>
-        </label>
+        )}
         <button
           type="button"
           className={styles.entryCardIconBtn}
@@ -1354,7 +1376,10 @@ function NativeConnectionForm({
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
   const keyList = (
-    <FormSection title={`${t('providersPage.form.apiKeyEntriesSection')} · ${rows.length}`}>
+    <FormSection
+      title={t('providersPage.form.apiKeyEntriesSection')}
+      count={rows.length > 1 ? rows.length : undefined}
+    >
       <div className={styles.entriesList}>
         {rows.map((row, index) => (
           <MemberRow
@@ -1365,6 +1390,7 @@ function NativeConnectionForm({
             shared={form}
             mutating={mutating}
             disabled={rowDisabled(row)}
+            showSwitch={rows.length > 1}
             setDisabled={(value) =>
               setRows((current) =>
                 current.map((r) => (r.id === row.id ? { ...r, disabled: value } : r))
@@ -1438,29 +1464,23 @@ function NativeConnectionForm({
         }
       }}
     >
-      <label className={styles.groupSwitch}>
-        <span className={styles.groupSwitchText}>
-          <span className={styles.groupSwitchLabel}>{t('providersPage.nativeGroup.disabled')}</span>
-          <span className={styles.groupSwitchHint}>
-            {t('providersPage.connections.keysActive', {
-              active: rows.filter((row) => !rowDisabled(row)).length,
-              count: rows.length,
-            })}
-          </span>
-        </span>
-        <input
-          type="checkbox"
-          role="switch"
-          className={styles.checkboxBox}
-          checked={groupDisabled}
-          disabled={mutating}
-          onChange={(e) => {
-            setAllDisabled(e.target.checked);
-            // The group switch is authoritative: it resets any per-key choices.
-            setRows((current) => current.map((r) => ({ ...r, disabled: undefined })));
-          }}
-        />
-      </label>
+      <EnabledSwitch
+        enabled={!groupDisabled}
+        disabled={mutating}
+        hint={
+          rows.length > 1
+            ? t('providersPage.connections.keysActive', {
+                active: rows.filter((row) => !rowDisabled(row)).length,
+                count: rows.length,
+              })
+            : undefined
+        }
+        onChange={(enabled) => {
+          setAllDisabled(!enabled);
+          // The connection switch is authoritative: it resets any per-key choices.
+          setRows((current) => current.map((r) => ({ ...r, disabled: undefined })));
+        }}
+      />
       <ProviderFields
         brand={brand}
         scope="shared"
@@ -1519,6 +1539,11 @@ function StandardProviderForm({
         }
       }}
     >
+      <EnabledSwitch
+        enabled={!form.disabled}
+        disabled={mutating}
+        onChange={(enabled) => setForm((prev) => ({ ...prev, disabled: !enabled }))}
+      />
       <ProviderFields
         scope="standard"
         brand={brand}
