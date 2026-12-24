@@ -1,14 +1,39 @@
 import { describe, expect, test } from 'bun:test';
+import { createInstance } from 'i18next';
+import en from '../src/i18n/locales/en.json';
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '../src/utils/time/durations';
 import { formatCompactNumber, formatPercent } from '../src/utils/format';
 import { getProviderKeyCounts } from '../src/features/dashboard/hooks/useDashboardOverview';
 import {
   axisMax,
+  formatQuotaReset,
   niceCeil,
   providerLabel,
   splitWindowMinutes,
   toneForRemaining,
   toneForSuccessRate,
 } from '../src/features/dashboard/utils';
+
+describe('weekly reset countdown', () => {
+  const i18n = createInstance();
+  void i18n.init({ lng: 'en', resources: { en: { translation: en } } });
+  const t = i18n.getFixedT('en');
+
+  test('shows days and whole hours until the final day', () => {
+    expect(formatQuotaReset(t, 2 * DAY_MS + 4 * HOUR_MS + 45 * MINUTE_MS)).toBe('resets in 2d 4h');
+    expect(formatQuotaReset(t, DAY_MS)).toBe('resets in 1d');
+    expect(formatQuotaReset(t, DAY_MS - 1)).toBe('resets in 23h 59m');
+  });
+
+  test('counts down to minutes without showing zero or expired resets', () => {
+    expect(formatQuotaReset(t, HOUR_MS)).toBe('resets in 1h');
+    expect(formatQuotaReset(t, HOUR_MS - 1)).toBe('resets in 59m');
+    expect(formatQuotaReset(t, 1)).toBe('resets in 1m');
+    expect(formatQuotaReset(t, 0)).toBe('');
+    expect(formatQuotaReset(t, -MINUTE_MS)).toBe('');
+    expect(formatQuotaReset(t, Number.NaN)).toBe('');
+  });
+});
 
 describe('formatCompactNumber', () => {
   test('leaves values below one thousand alone', () => {

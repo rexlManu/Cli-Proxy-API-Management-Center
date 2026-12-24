@@ -88,11 +88,13 @@
 
 .accounts {
   display: grid;
-  row-gap: 2px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px max-content;
+  gap: 2px 12px;
 
   li {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px 132px;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
     column-gap: 12px;
     min-height: 26px;
@@ -122,6 +124,7 @@
 
 @include mobile {
   .accounts {
+    grid-template-columns: minmax(0, 1fr);
     row-gap: 14px;
 
     li {

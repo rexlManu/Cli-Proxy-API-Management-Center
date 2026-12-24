@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { formatCompactNumber, formatPercent } from '@/utils/format';
 import type { ProviderTraffic, TrafficWindow } from '../types';
-import { providerLabel, splitWindowMinutes, toneForSuccessRate } from '../utils';
+import { formatWindowMinutes, providerLabel, toneForSuccessRate } from '../utils';
 import { ThroughputChart } from './ThroughputChart';
 import styles from './TrafficPanel.module.scss';
 
@@ -26,13 +26,7 @@ export function TrafficPanel({ traffic, providers }: TrafficPanelProps) {
     );
   }
 
-  const { hours, minutes } = splitWindowMinutes(traffic.windowMinutes);
-  const window =
-    hours === 0
-      ? t('dashboard.window_m', { minutes })
-      : minutes === 0
-        ? t('dashboard.window_h', { hours })
-        : t('dashboard.window_hm', { hours, minutes });
+  const window = formatWindowMinutes(t, traffic.windowMinutes);
 
   return (
     <section className={styles.panel} aria-labelledby="dashboard-traffic">

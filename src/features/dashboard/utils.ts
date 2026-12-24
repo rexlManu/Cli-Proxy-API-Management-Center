@@ -1,3 +1,6 @@
+import type { TFunction } from 'i18next';
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/utils/time/durations';
+
 /** 供应商展示名。均为专有名词，不进入 i18n。 */
 const PROVIDER_LABELS: Record<string, string> = {
   gemini: 'Gemini',
@@ -36,6 +39,26 @@ export interface WindowParts {
 export function splitWindowMinutes(totalMinutes: number): WindowParts {
   const safe = Math.max(0, Math.round(totalMinutes));
   return { hours: Math.floor(safe / 60), minutes: safe % 60 };
+}
+
+export function formatWindowMinutes(t: TFunction, totalMinutes: number): string {
+  const { hours, minutes } = splitWindowMinutes(totalMinutes);
+  if (!hours) return t('dashboard.window_m', { minutes });
+  if (!minutes) return t('dashboard.window_h', { hours });
+  return t('dashboard.window_hm', { hours, minutes });
+}
+
+/** Fit the two largest units in the account row, even on a phone. */
+export function formatQuotaReset(t: TFunction, remainingMs: number): string {
+  if (!Number.isFinite(remainingMs) || remainingMs <= 0) return '';
+  const days = Math.floor(remainingMs / DAY_MS);
+  const hours = Math.floor((remainingMs % DAY_MS) / HOUR_MS);
+  const time = days
+    ? hours
+      ? t('dashboard.window_dh', { days, hours })
+      : t('dashboard.window_d', { days })
+    : formatWindowMinutes(t, Math.max(1, Math.floor(remainingMs / MINUTE_MS)));
+  return t('dashboard.quota_resets', { time });
 }
 
 export type MeterTone = 'good' | 'warning' | 'critical' | 'idle';

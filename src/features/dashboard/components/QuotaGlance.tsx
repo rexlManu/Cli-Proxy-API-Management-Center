@@ -15,7 +15,7 @@ import { normalizeAuthIndex } from '@/utils/authIndex';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import type { ResolvedTheme } from '@/types';
 import type { AuthFileItem } from '@/types/authFile';
-import { toneForRemaining } from '../utils';
+import { formatQuotaReset, toneForRemaining } from '../utils';
 import { Meter } from './Meter';
 import styles from './QuotaGlance.module.scss';
 
@@ -139,8 +139,7 @@ export function QuotaGlance({ files, accountName, resolvedTheme }: QuotaGlancePr
                         />
                         <span className={styles.value}>{Math.round(last.remaining)}%</span>
                         <span className={styles.reset}>
-                          {last.resetAtMs > now &&
-                            t('dashboard.quota_resets', { time: dayTime.format(last.resetAtMs) })}
+                          {formatQuotaReset(t, last.resetAtMs - now)}
                         </span>
                       </>
                     ) : loading ? (
