@@ -5,22 +5,9 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
-import { InfoTip, Tooltip } from '@/components/ui/Tooltip';
-import {
-  IconCheck,
-  IconCopy,
-  IconLock,
-  IconModelCluster,
-  IconSearch,
-  IconTrash2,
-  IconGithub,
-  IconBookOpen,
-  IconExternalLink,
-  IconCode,
-  IconDownload,
-  IconRefreshCw,
-  IconSlidersHorizontal,
-} from '@/components/ui/icons';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { Tooltip } from '@/components/ui/Tooltip';
+import { IconCheck, IconChevronDown, IconCopy, IconSearch } from '@/components/ui/icons';
 import {
   useAuthStore,
   useConfigStore,
@@ -30,7 +17,7 @@ import {
 } from '@/stores';
 import { apiClient, configApi, modelsApi, versionApi } from '@/services/api';
 import { useApiKeyForModels } from '@/hooks/useApiKeysForModels';
-import { useRevealGroup } from '@/hooks/motion';
+import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { formatDateTimeValue } from '@/utils/format';
 import { compareVersions } from '@/utils/compareVersions';
 import { classifyModels } from '@/utils/models';
@@ -74,19 +61,21 @@ const MODEL_CATEGORY_ICONS: Record<string, string | { light: string; dark: strin
   stepfun: { light: iconStepfun, dark: iconStepfunDark },
 };
 
-const resources = [
+const LINKS = [
+  { href: 'https://github.com/kevin0xf/CLIProxyAPI', label: 'system_info.link_main_repo' },
   {
-    href: 'https://github.com/router-for-me/CLIProxyAPI',
-    Icon: IconGithub,
-    label: 'system_info.link_main_repo',
-  },
-  {
-    href: 'https://github.com/router-for-me/Cli-Proxy-API-Management-Center',
-    Icon: IconCode,
+    href: 'https://github.com/kevin0xf/Cli-Proxy-API-Management-Center',
     label: 'system_info.link_webui_repo',
   },
-  { href: 'https://help.router-for.me/', Icon: IconBookOpen, label: 'system_info.link_docs' },
+  { href: 'https://help.router-for.me/', label: 'system_info.link_docs' },
 ] as const;
+
+/**
+ * A build from source is named by `git describe`, such as v8.1.37-2-gae24fb1: two commits
+ * after v8.1.37. Compare it as that release, or it would look older than the release itself.
+ */
+const releaseOf = (version: string | null) =>
+  version?.replace(/(?:-\d+-g[\da-f]{7,})?(?:-dirty)?$/i, '');
 
 function CopyValue({
   value,
@@ -115,6 +104,7 @@ function CopyValue({
   return (
     <button
       type="button"
+      className={styles.copy}
       title={description}
       aria-label={t('system_info.copy_value', { value })}
       aria-description={label}
@@ -123,8 +113,8 @@ function CopyValue({
       <span>{value}</span>
       {label && <small>{label}</small>}
       <span className={styles.copyGlyph} data-copied={copied} aria-hidden="true">
-        <IconCopy size={14} />
-        <IconCheck size={14} />
+        <IconCopy size={13} />
+        <IconCheck size={13} />
       </span>
       <span className="visually-hidden" role="status">
         {copied ? t('auth_login.copied') : ''}
@@ -164,14 +154,22 @@ export function SystemPage() {
   const [requestLogTouched, setRequestLogTouched] = useState(false);
   const [requestLogSaving, setRequestLogSaving] = useState(false);
   const [checkingVersion, setCheckingVersion] = useState(false);
+  const [versionResult, setVersionResult] = useState<{
+    tone?: 'update' | 'error';
+    message: string;
+  }>();
 
   const versionTapCount = useRef(0);
   const modelsRequestId = useRef(0);
   const catalogRequestId = useRef(0);
   const versionTapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const pageRef = useRevealGroup<HTMLDivElement>();
   const [query, setQuery] = useState('');
+  // On a phone the whole list is several screens long, so each family opens on its own.
+  const [collapsible] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches
+  );
+  const [openFamilies, setOpenFamilies] = useState<readonly string[]>([]);
   const filteredModels = useMemo(() => {
     const term = query.trim().toLowerCase();
     if (!term) return models;
@@ -190,8 +188,7 @@ export function SystemPage() {
 
   const appVersion = __APP_VERSION__ || t('system_info.version_unknown');
   const apiVersion = serverVersion || t('system_info.version_unknown');
-  const buildTime =
-    formatDateTimeValue(serverBuildDate, i18n.language) || t('system_info.version_unknown');
+  const buildTime = formatDateTimeValue(serverBuildDate, i18n.language);
 
   const connectionLabel =
     connectionStatus === 'error' ? t('common.error') : t(`common.${connectionStatus}_status`);
@@ -205,10 +202,7 @@ export function SystemPage() {
 
   const resolveApiKey = useApiKeyForModels();
 
-  const fetchModels = async ({
-    forceRefresh = false,
-    notify = false,
-  }: { forceRefresh?: boolean; notify?: boolean } = {}) => {
+  const fetchModels = async (forceRefresh = false) => {
     const requestId = ++modelsRequestId.current;
     const revision = apiClient.getConnectionRevision();
     const isCurrent = () =>
@@ -229,25 +223,19 @@ export function SystemPage() {
     setModelStatus(undefined);
     setModelsRequestLoading(true);
     try {
-      const list = await fetchModelsFromStore(apiBase, resolveApiKey, forceRefresh);
-      if (!isCurrent()) return;
-      if (notify) {
-        showNotification(
-          t('system_info.models_refresh_success', { count: list.length }),
-          'success'
-        );
-      }
+      await fetchModelsFromStore(apiBase, resolveApiKey, forceRefresh);
     } catch (err: unknown) {
       if (!isCurrent()) return;
       const message = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
       const suffix = message ? `: ${message}` : '';
       const text = `${t('system_info.models_error')}${suffix}`;
       setModelStatus({ type: 'error', message: text });
-      if (notify) showNotification(text, 'error');
     } finally {
       if (isCurrent()) setModelsRequestLoading(false);
     }
   };
+
+  useHeaderRefresh(() => fetchModels(true), connectionStatus === 'connected');
 
   const handleCatalogRefresh = async () => {
     if (syncingModelCatalog || modelsLoading || connectionStatus !== 'connected') return;
@@ -259,7 +247,7 @@ export function SystemPage() {
     try {
       await modelsApi.refreshCatalog(isCurrent);
       if (!isCurrent()) return;
-      await fetchModels({ forceRefresh: true });
+      await fetchModels(true);
       if (!isCurrent()) return;
       showNotification(t('system_info.models_catalog_refresh_success'), 'success');
     } catch (error: unknown) {
@@ -276,10 +264,10 @@ export function SystemPage() {
 
   const handleClearLoginStorage = () => {
     showConfirmation({
-      title: t('system_info.clear_login_title', { defaultValue: 'Clear Login Storage' }),
+      title: t('system_info.clear_login_button'),
       message: t('system_info.clear_login_confirm'),
       variant: 'danger',
-      confirmText: t('common.confirm'),
+      confirmText: t('system_info.clear_login_button'),
       onConfirm: () => {
         logout();
         if (typeof localStorage === 'undefined') return;
@@ -349,38 +337,40 @@ export function SystemPage() {
     }
   };
 
-  const handleVersionCheck = useCallback(async () => {
+  const handleVersionCheck = async () => {
     setCheckingVersion(true);
+    setVersionResult(undefined);
     try {
       const data = await versionApi.checkLatest();
-      const latestRaw = data?.['latest-version'] ?? data?.latest_version ?? data?.latest ?? '';
-      const latest = typeof latestRaw === 'string' ? latestRaw : String(latestRaw ?? '');
-      const comparison = compareVersions(latest, serverVersion);
-
+      const latest = String(data?.['latest-version'] ?? '');
       if (!latest) {
-        showNotification(t('system_info.version_check_error'), 'error');
+        setVersionResult({ tone: 'error', message: t('system_info.version_check_error') });
         return;
       }
-
+      const comparison = compareVersions(latest, releaseOf(serverVersion));
       if (comparison === null) {
-        showNotification(t('system_info.version_current_missing'), 'warning');
-        return;
-      }
-
-      if (comparison > 0) {
-        showNotification(t('system_info.version_update_available', { version: latest }), 'info');
+        setVersionResult({
+          message: t('system_info.version_current_missing', { version: latest }),
+        });
+      } else if (comparison > 0) {
+        setVersionResult({
+          tone: 'update',
+          message: t('system_info.version_update_available', { version: latest }),
+        });
       } else {
-        showNotification(t('system_info.version_is_latest'), 'success');
+        setVersionResult({ message: t('system_info.version_is_latest') });
       }
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : typeof error === 'string' ? error : '';
-      const suffix = message ? `: ${message}` : '';
-      showNotification(`${t('system_info.version_check_error')}${suffix}`, 'error');
+      setVersionResult({
+        tone: 'error',
+        message: `${t('system_info.version_check_error')}${message ? `: ${message}` : ''}`,
+      });
     } finally {
       setCheckingVersion(false);
     }
-  }, [serverVersion, showNotification, t]);
+  };
 
   useEffect(() => {
     fetchConfig().catch(() => {
@@ -414,142 +404,174 @@ export function SystemPage() {
   }, [connectionStatus, apiBase, managementKey]);
 
   return (
-    <div className={styles.page} ref={pageRef}>
-      <header className={styles.header} data-reveal>
-        <div className={styles.identity}>
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div>
           <h1>{t('system_info.title')}</h1>
-          <div className={styles.connection} data-status={connectionStatus}>
-            <span role="status">{connectionLabel}</span>
-            {apiBase && (
-              <>
-                <span className={styles.dot} aria-hidden="true">
-                  ·
-                </span>
-                <CopyValue key={apiBase} value={apiBase} />
-              </>
-            )}
-            {config?.serverId && (
-              <>
-                <span className={styles.dot} aria-hidden="true">
-                  ·
-                </span>
-                <span className={styles.deployment}>
-                  {t('config_management.visual.serverExtras.serverId.label')} {config.serverId}
-                </span>
-              </>
-            )}
-          </div>
+          <p className={styles.meta} data-status={connectionStatus} role="status">
+            {connectionLabel}
+          </p>
         </div>
-        <Button
-          type="button"
-          className={styles.update}
-          onClick={() => void handleVersionCheck()}
-          loading={checkingVersion}
-        >
-          {!checkingVersion && <IconRefreshCw size={14} />}
+        <Button onClick={() => void handleVersionCheck()} loading={checkingVersion}>
           {t('system_info.version_check_button')}
         </Button>
       </header>
 
-      <section className={styles.panorama} data-reveal>
-        <h2>{t('system_info.about_title')}</h2>
-        <div className={styles.versions}>
-          <button type="button" onClick={handleInfoVersionTap}>
-            <span>{t('footer.version')}</span>
-            <strong>{appVersion}</strong>
-          </button>
+      <section className={styles.panel} aria-label={t('system_info.title')}>
+        <p className={styles.result} role="status" data-tone={versionResult?.tone}>
+          {versionResult?.message}
+        </p>
+        <dl className={styles.facts}>
           <div>
-            <span>{t('footer.api_version')}</span>
-            <strong>{apiVersion}</strong>
+            <dt>{t('footer.api_version')}</dt>
+            <dd>{apiVersion}</dd>
           </div>
-          <div>
-            <span>{t('footer.build_date')}</span>
-            <strong>{buildTime}</strong>
-          </div>
-        </div>
-      </section>
-
-      <div className={styles.workspace}>
-        <section data-reveal>
-          <header className={styles.catalogHeader}>
-            <div className={styles.heading}>
-              <h2>{t('system_info.models_title')}</h2>
-              <InfoTip
-                content={t('system_info.models_desc')}
-                label={t('system_info.models_title')}
-              />
-              {models.length > 0 && (
-                <span className={styles.total} role="status">
-                  <span aria-hidden="true">{filteredModels.length}</span>
-                  <span className="visually-hidden">
-                    {t('system_info.models_count', { count: filteredModels.length })}
-                  </span>
-                </span>
-              )}
-            </div>
-            <div className={styles.actions}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => void fetchModels({ forceRefresh: true, notify: true })}
-                loading={modelsLoading}
-                disabled={syncingModelCatalog || connectionStatus !== 'connected'}
-              >
-                {!modelsLoading && <IconRefreshCw size={15} />}
-                {t('system_info.models_refresh_button')}
-              </Button>
-              <Tooltip content={t('system_info.models_catalog_refresh_hint')}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => void handleCatalogRefresh()}
-                  loading={syncingModelCatalog}
-                  disabled={modelsLoading || connectionStatus !== 'connected'}
-                >
-                  {!syncingModelCatalog && <IconDownload size={15} />}
-                  {t('system_info.models_catalog_refresh_button')}
-                </Button>
-              </Tooltip>
-            </div>
-          </header>
-          <div className={styles.toolbar}>
-            <div className={styles.search}>
-              <IconSearch size={17} />
-              <Input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={t('system_info.models_search')}
-                aria-label={t('system_info.models_search')}
-              />
-            </div>
-            <Link to="/config?field=modelCatalog">
-              <IconSlidersHorizontal size={15} />
-              {t('system_info.models_catalog_sources_link')}
-            </Link>
-          </div>
-
-          {groupedModels.length === 0 && (
-            <div className={styles.notice} role="status" data-tone={modelStatus?.type}>
-              <IconModelCluster size={32} />
-              {models.length > 0
-                ? t('system_info.models_no_matches')
-                : modelsLoading
-                  ? t('system_info.models_loading')
-                  : (modelStatus?.message ?? t('system_info.models_empty'))}
+          {buildTime && (
+            <div>
+              <dt>{t('footer.build_date')}</dt>
+              <dd>{buildTime}</dd>
             </div>
           )}
-          {groupedModels.map((group) => {
-            const icon = getIconForCategory(group.id);
-            return (
-              <div key={group.id} className={styles.family}>
-                <h3>
-                  {icon ? <img src={icon} alt="" /> : <IconModelCluster size={20} />}
-                  {group.label}
-                  <span>{group.items.length}</span>
-                </h3>
+          <div>
+            <dt>{t('footer.version')}</dt>
+            <dd>
+              {/* Seven quick clicks open the request log setting. */}
+              <button
+                type="button"
+                aria-label={`${t('footer.version')} ${appVersion}`}
+                onClick={handleInfoVersionTap}
+              >
+                {appVersion}
+              </button>
+            </dd>
+          </div>
+          {apiBase && (
+            <div>
+              <dt>{t('common.base_url')}</dt>
+              <dd>
+                <CopyValue key={apiBase} value={apiBase} />
+              </dd>
+            </div>
+          )}
+          {config?.serverId && (
+            <div>
+              <dt>{t('config_management.visual.serverExtras.serverId.label')}</dt>
+              <dd>
+                <CopyValue key={config.serverId} value={config.serverId} />
+              </dd>
+            </div>
+          )}
+        </dl>
+      </section>
+
+      <div className={styles.links}>
+        <nav aria-label={t('system_info.quick_links_title')}>
+          {LINKS.map(({ href, label }) => (
+            <a href={href} key={href} target="_blank" rel="noopener noreferrer">
+              {t(label)}
+            </a>
+          ))}
+        </nav>
+        <Button variant="ghost" size="sm" onClick={handleClearLoginStorage}>
+          {t('system_info.clear_login_button')}
+        </Button>
+      </div>
+
+      <section className={styles.panel} aria-labelledby="system-models">
+        <header className={styles.catalogHeader}>
+          <h2 id="system-models">
+            {t('system_info.models_title')}
+            {models.length > 0 && (
+              <span className={styles.count} role="status">
+                <span aria-hidden="true">{filteredModels.length}</span>
+                <span className="visually-hidden">
+                  {t('system_info.models_count', { count: filteredModels.length })}
+                </span>
+              </span>
+            )}
+          </h2>
+          <div className={styles.search}>
+            <IconSearch size={16} aria-hidden="true" />
+            <Input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t('system_info.models_search')}
+              aria-label={t('system_info.models_search')}
+            />
+          </div>
+          <Tooltip content={t('system_info.models_catalog_refresh_hint')}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void handleCatalogRefresh()}
+              loading={syncingModelCatalog}
+              disabled={modelsLoading || connectionStatus !== 'connected'}
+            >
+              {t('system_info.models_catalog_refresh_button')}
+            </Button>
+          </Tooltip>
+          <Link to="/config?field=modelCatalog">
+            {t('system_info.models_catalog_sources_link')}
+          </Link>
+        </header>
+
+        {modelsLoading && models.length === 0 ? (
+          <div className={styles.loading} role="status">
+            <span className="visually-hidden">{t('system_info.models_loading')}</span>
+            <Skeleton height={14} width="70%" />
+            <Skeleton height={14} width="85%" />
+            <Skeleton height={14} width="60%" />
+          </div>
+        ) : modelStatus ? (
+          <p className={styles.notice} role="status" data-tone={modelStatus.type}>
+            {modelStatus.message}
+            {modelStatus.type === 'error' && (
+              <Button variant="secondary" size="sm" onClick={() => void fetchModels(true)}>
+                {t('system_info.models_retry')}
+              </Button>
+            )}
+          </p>
+        ) : (
+          groupedModels.length === 0 && (
+            <p className={styles.notice} role="status">
+              {t(models.length > 0 ? 'system_info.models_no_matches' : 'system_info.models_empty')}
+            </p>
+          )
+        )}
+        {groupedModels.map((group) => {
+          const icon = getIconForCategory(group.id);
+          const open = !collapsible || query.trim() !== '' || openFamilies.includes(group.id);
+          const heading = (
+            <>
+              {icon && <img src={icon} alt="" width={18} height={18} />}
+              {group.label}
+              <span className={styles.count}>{group.items.length}</span>
+            </>
+          );
+          return (
+            <div key={group.id} className={styles.family}>
+              <h3>
+                {collapsible ? (
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() =>
+                      setOpenFamilies((current) =>
+                        current.includes(group.id)
+                          ? current.filter((id) => id !== group.id)
+                          : [...current, group.id]
+                      )
+                    }
+                  >
+                    {heading}
+                    <IconChevronDown size={16} />
+                  </button>
+                ) : (
+                  heading
+                )}
+              </h3>
+              {open && (
                 <ul>
                   {group.items.map((model) => (
                     <li key={model.name}>
@@ -561,43 +583,11 @@ export function SystemPage() {
                     </li>
                   ))}
                 </ul>
-              </div>
-            );
-          })}
-        </section>
-
-        <aside className={styles.sidebar}>
-          <section className={styles.resources} data-reveal>
-            <header>
-              <h2>{t('system_info.quick_links_title')}</h2>
-            </header>
-            <div>
-              {resources.map(({ href, Icon, label }) => (
-                <a href={href} key={href} target="_blank" rel="noopener noreferrer">
-                  <span>
-                    <Icon size={18} />
-                  </span>
-                  <span>{t(label)}</span>
-                  <span aria-hidden="true">
-                    <IconExternalLink size={15} />
-                  </span>
-                </a>
-              ))}
+              )}
             </div>
-          </section>
-          <section className={styles.session} data-reveal>
-            <h2>
-              <IconLock size={18} />
-              {t('system_info.clear_login_title')}
-            </h2>
-            <p>{t('system_info.clear_login_desc')}</p>
-            <Button variant="ghost" onClick={handleClearLoginStorage} fullWidth>
-              <IconTrash2 size={15} />
-              {t('system_info.clear_login_button')}
-            </Button>
-          </section>
-        </aside>
-      </div>
+          );
+        })}
+      </section>
 
       <Modal
         open={requestLogModalOpen}

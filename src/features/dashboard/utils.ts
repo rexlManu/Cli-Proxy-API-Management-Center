@@ -48,6 +48,12 @@ export function toneForSuccessRate(rate: number | null): MeterTone {
   return 'critical';
 }
 
+/** Severity of what is left of a quota, as a share of the whole. */
+export function toneForRemaining(share: number): MeterTone {
+  if (share < 15) return 'critical';
+  return share < 35 ? 'warning' : 'good';
+}
+
 /** 刻度阶梯。比 1/2/5 更细，避免峰值 112 被抬到 200 这种浪费半张图的情况。 */
 const STEP_LADDER = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10] as const;
 

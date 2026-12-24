@@ -1,7 +1,7 @@
 import { useId, useRef, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
-import { IconAlertTriangle, IconCheck, IconEye, IconEyeOff } from '@/components/ui/icons';
+import { IconCheck, IconEye, IconEyeOff } from '@/components/ui/icons';
 import styles from './LoginForm.module.scss';
 
 export interface LoginFormProps {
@@ -56,7 +56,7 @@ export function LoginForm({
 
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
-      <div className={styles.field} data-stagger>
+      <div>
         <div className={styles.labelRow}>
           <label className={styles.label} htmlFor={editingBase ? baseId : undefined}>
             {editingBase ? t('login.custom_connection_label') : t('login.connection_current')}
@@ -96,12 +96,12 @@ export function LoginForm({
             className={`${styles.readout} ${styles.mono}`}
             title={apiBase || detectedBase}
           >
-            <span className={styles.readoutText}>{apiBase || detectedBase}</span>
+            {apiBase || detectedBase}
           </div>
         )}
       </div>
 
-      <div className={styles.field} data-stagger>
+      <div>
         <label className={styles.label} htmlFor={keyId}>
           {t('login.management_key_label')}
         </label>
@@ -109,7 +109,7 @@ export function LoginForm({
           <input
             ref={keyInputRef}
             id={keyId}
-            className={`${styles.input} ${styles.inputWithAction}`}
+            className={styles.input}
             type={showKey ? 'text' : 'password'}
             name="cpa-management-key"
             autoComplete="current-password"
@@ -135,16 +135,14 @@ export function LoginForm({
         </div>
       </div>
 
-      <div className={styles.options} data-stagger>
-        <SelectionCheckbox
-          checked={rememberPassword}
-          onChange={onRememberPasswordChange}
-          label={t('login.remember_password_label')}
-          labelClassName={styles.checkboxLabel}
-        />
-      </div>
+      <SelectionCheckbox
+        checked={rememberPassword}
+        onChange={onRememberPasswordChange}
+        label={t('login.remember_password_label')}
+        labelClassName={styles.checkboxLabel}
+      />
 
-      <div className={styles.actions} data-stagger>
+      <div>
         <button
           type="submit"
           className={styles.submit}
@@ -165,9 +163,8 @@ export function LoginForm({
           )}
         </button>
         {error && (
-          <p id={errorId} className={styles.error} role="alert" title={error}>
-            <IconAlertTriangle size={14} aria-hidden="true" />
-            <span>{error}</span>
+          <p id={errorId} className={styles.error} role="alert">
+            {error}
           </p>
         )}
       </div>

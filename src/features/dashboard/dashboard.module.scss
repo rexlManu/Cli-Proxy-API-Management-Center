@@ -7,276 +7,45 @@
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
-}
 
-.title {
-  @include page-title;
+  h1 {
+    @include page-title;
+  }
 }
 
 .meta {
   @include page-meta;
 
   margin-top: 4px;
-}
 
-/* One surface with hairlines between the numbers, not four boxes. */
-.statsRow {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  overflow: hidden;
-  border-radius: $radius-lg;
-  background: var(--border-color);
-
-  @media (max-width: 900px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  &[data-status='disconnected'],
+  &[data-status='error'] {
+    color: var(--error-color);
   }
-}
-
-.statTile {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  padding: 16px 20px;
-  background: var(--bg-primary);
-}
-
-.statLabelRow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 20px;
-}
-
-.statLabel {
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-
-.statValue {
-  font-size: 28px;
-  font-weight: 650;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-}
-
-.statMeter {
-  height: 4px;
-  margin-top: 4px;
 }
 
 .panel {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  padding: 18px 20px;
-  border-radius: $radius-lg;
-  background: var(--bg-primary);
-}
-
-.panelHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.panelTitle {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 650;
-}
-
-.panelLink {
-  color: var(--primary-active);
-  font-size: 13px;
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
-}
-
-.detailGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-
-  @media (max-width: 1100px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.fleetRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(60px, 1fr) auto minmax(72px, 0.7fr);
-  align-items: center;
-  gap: $spacing-md;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border-color);
-
-  &:last-child {
-    border-bottom: none;
-  }
-
-  @media (max-width: 760px) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: $spacing-sm;
-  }
-}
-
-.togglePill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 9px;
-  border-radius: 0;
-  background: var(--bg-tertiary);
-  color: var(--text-secondary);
-  font-size: 12px;
-
-  b {
-    font-weight: 600;
-  }
-}
-
-.toggleOn b {
-  color: var(--success-badge-text);
-}
-
-.toggleOff b {
-  color: var(--text-tertiary);
-}
-
-.emptyNote {
-  margin: 0;
-  padding: $spacing-lg 0;
-  text-align: center;
-  font-size: 13px;
-  color: var(--text-tertiary);
-}
-
-.fleetList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.fleetIdentity {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.fleetName {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary);
-  @include text-ellipsis;
-}
-
-.fleetMeta {
-  font-size: 12px;
-  color: var(--text-tertiary);
-}
-
-.fleetSpark {
-  height: 28px;
-
-  @media (max-width: 760px) {
-    grid-column: 1 / -1;
-    order: 3;
-  }
-}
-
-.fleetNumbers {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1px;
-}
-
-.fleetTotal {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.fleetTotalLabel {
-  font-size: 12px;
-  color: var(--text-tertiary);
-}
-
-.fleetRate {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.fleetRateValue {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.fleetMeter {
-  height: 5px;
-}
-
-.specList {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.specRow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: $spacing-md;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--border-color);
-
-  &:last-child {
-    border-bottom: none;
-  }
-}
-
-.specLabel {
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.specValue {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-  text-align: right;
-  min-width: 0;
-  font-variant-numeric: tabular-nums;
-  @include text-ellipsis;
-}
-
-.specMono {
-  font-family: $font-mono;
-  font-weight: 500;
-  font-size: 12px;
-}
-
-.toggleList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 18px 20px;
+  background: var(--bg-primary);
+
+  > p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  > :global(.empty-state) {
+    flex: 1;
+    flex-wrap: wrap;
+    padding: 6px 0;
+  }
+}
+
+.loading {
+  display: grid;
+  gap: 16px;
 }

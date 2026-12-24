@@ -6,6 +6,7 @@ import {
   niceCeil,
   providerLabel,
   splitWindowMinutes,
+  toneForRemaining,
   toneForSuccessRate,
 } from '../src/features/dashboard/utils';
 
@@ -94,6 +95,16 @@ describe('toneForSuccessRate', () => {
     expect(toneForSuccessRate(94.9)).toBe('warning');
     expect(toneForSuccessRate(80)).toBe('warning');
     expect(toneForSuccessRate(79.9)).toBe('critical');
+  });
+});
+
+describe('toneForRemaining', () => {
+  test('warns before a quota runs out', () => {
+    expect(toneForRemaining(100)).toBe('good');
+    expect(toneForRemaining(35)).toBe('good');
+    expect(toneForRemaining(34.9)).toBe('warning');
+    expect(toneForRemaining(14.9)).toBe('critical');
+    expect(toneForRemaining(0)).toBe('critical');
   });
 });
 
