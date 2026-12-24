@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/Button';
 import { IconLoader2, IconRefreshCw, IconSearch } from '@/components/ui/icons';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
 import type { ModelInfo } from '@/utils/models';
@@ -173,22 +174,12 @@ export function ModelDiscoveryPanel({
       )}
 
       <div className={styles.discoveryFooter}>
-        <button
-          type="button"
-          className={`${styles.footerBtn} ${styles.footerBtnGhost} ${styles.discoveryApplyBtn}`}
-          onClick={onClose}
-          disabled={mutating}
-        >
+        <Button type="button" variant="secondary" size="sm" onClick={onClose} disabled={mutating}>
           {t('providersPage.discovery.close')}
-        </button>
-        <button
-          type="button"
-          className={`${styles.footerBtn} ${styles.footerBtnPrimary} ${styles.discoveryApplyBtn}`}
-          onClick={handleApply}
-          disabled={!canApply}
-        >
+        </Button>
+        <Button type="button" size="sm" onClick={handleApply} disabled={!canApply}>
           {t('providersPage.discovery.applyChanges', diff)}
-        </button>
+        </Button>
       </div>
     </div>
   );

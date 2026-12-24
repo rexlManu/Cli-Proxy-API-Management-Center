@@ -104,7 +104,6 @@
   },
   "nav": {
     "dashboard": "Pano",
-    "quick_start": "Hızlı Başlangıç",
     "ai_providers": "AI Sağlayıcıları",
     "external_proxies": "Harici Proxy'ler",
     "api_keys": "API Anahtarları",
@@ -124,7 +123,6 @@
   },
   "nav_meta": {
     "dashboard": "İşletim Özeti",
-    "quick_start": "APIKEY.FUN Kurulumu",
     "ai_providers": "Yukarı Akış Model Yönlendirmesi",
     "external_proxies": "Diğer CLIProxyAPI sunucuları",
     "api_keys": "Erişim, sınırlar ve kullanım",
@@ -2016,41 +2014,18 @@
   },
   "providersPage": {
     "connections": {
-      "edit": "Bağlantıyı düzenle",
-      "create": "Bağlantı ekle",
-      "search": "Bağlantı, anahtar, URL veya ön ek ara…",
+      "search": "Ad, anahtar, URL veya ön ek ara…",
       "keyCount_one": "{{count}} anahtar",
       "keyCount_other": "{{count}} anahtar",
       "keysActive_one": "{{active}}/{{count}} anahtar etkin",
-      "keysActive_other": "{{active}}/{{count}} anahtar etkin",
-      "disableKeys": "“{{name}}” içindeki tüm anahtarları devre dışı bırak",
-      "enableKeys": "“{{name}}” içindeki tüm anahtarları etkinleştir"
+      "keysActive_other": "{{active}}/{{count}} anahtar etkin"
     },
     "nativeGroup": {
-      "defaults": "Bağlantı varsayılanları",
-      "description": "Anahtarlar kendi ayarlarını belirtmedikçe bu değerleri devralır. Temel URL tüm anahtarlar için geçerlidir.",
-      "name": "Bağlantı adı",
-      "headersJson": "İstek başlıkları (JSON nesnesi)",
-      "excluded": "Hariç tutulan modeller (her satıra bir model)",
-      "pool": "Bağlantı havuzu",
-      "configurePool": "Bağlantı havuzunu yapılandır",
-      "poolHint": "Havuz eklemek varsayılan olarak bağlantıları yeniden kullanmayı etkinleştirir. Her anahtarın bağlantıları ayrıdır. Zaman aşımı veya sınır sıfır ya da negatifse bağlantılar yeniden kullanılmaz.",
-      "poolEnabled": "Bağlantıları yeniden kullan",
-      "poolAuto": "Varsayılan (etkin)",
-      "poolTimeout": "Boşta kalan bağlantı zaman aşımı",
-      "poolLimit": "Sunucu başına en fazla boşta kalan bağlantı",
       "invalidLimit": "En fazla boşta kalan bağlantı sayısı güvenli bir tam sayı olmalıdır.",
-      "modelNameRequired": "Her model için sağlayıcıdaki model adını girin.",
-      "disabled": "Bu anahtar grubunu devre dışı bırak"
+      "modelNameRequired": "Her model için sağlayıcıdaki model adını girin."
     },
     "groupActions": {
-      "search": "Bağlantı, anahtar, URL veya önek ara…",
-      "create": "Bağlantı oluştur",
-      "edit": "Bağlantıyı düzenle",
-      "delete": "Bağlantıyı sil",
-      "append": "Anahtar ekle",
-      "confirm": "“{{name}}” bağlantısı ve tüm anahtarları ({{count}}) silinsin mi?",
-      "settings": "Bağlantı ayarları"
+      "confirm": "“{{name}}”, anahtarlarıyla ({{count}}) birlikte yapılandırmadan silinir."
     },
     "behavior": {
       "title": "Sağlayıcıya Özel Davranış",
@@ -2107,9 +2082,7 @@
       "invalidMaxIdle": "Boşta bağlantı sınırı güvenli bir tam sayı olmalıdır.",
       "empty": "Boş",
       "valueSource": "{{field}}: değer kaynağı",
-      "inheritHint": "Devralınan alanlar bağlantı ayarlarını izler. Bu anahtara boş bir değer vermek veya özel bir değer belirlemek için ilgili seçeneği seçin.",
-      "disableKey": "Bu anahtarı devre dışı bırak",
-      "disableShort": "Kapalı"
+      "inheritHint": "Devralınan alanlar bağlantı ayarlarını izler. Bu anahtara boş bir değer vermek veya özel bir değer belirlemek için ilgili seçeneği seçin."
     },
     "runtimePolicy": {
       "title": "Gelişmiş Çalışma Zamanı İlkesi",
@@ -2155,34 +2128,15 @@
       }
     },
     "header": {
-      "title": "AI Sağlayıcıları",
-      "activeResources": "{{active}} / {{total}} Aktif Kaynak",
-      "providerFamilies": "{{count}} Sağlayıcı Ailesi",
-      "updatedAt": "Güncellendi {{time}}"
+      "title": "AI Sağlayıcıları"
     },
     "actions": {
-      "refresh": "Yenile",
-      "syncing": "Eşitleniyor",
-      "new": "Yeni",
       "edit": "Düzenle",
-      "view": "Gör",
       "delete": "Sil",
-      "cancel": "İptal",
-      "save": "Kaydet",
-      "create": "Oluştur",
-      "enable": "Etkinleştir",
-      "disable": "Devre Dışı Bırak",
-      "newFor": "{{provider}} ekle",
-      "addProvider": "Sağlayıcı ekle"
-    },
-    "categories": {
-      "title": "Sağlayıcılar",
-      "quickFill": "Hızlı Doldur",
-      "activeCount": "{{active}} / {{total}} Aktif"
+      "addProvider": "Sağlayıcı ekle",
+      "addType": "{{provider}} ekle"
     },
     "providerNames": {
-      "aiCodeMirror": "AIcodemirror",
-      "modelGo": "ModelGo",
       "meta": "Muse (Meta)",
       "gemini": "Gemini",
       "interactions": "Interactions API",
@@ -2191,120 +2145,45 @@
       "claude": "Claude",
       "vertex": "Vertex",
       "openaiCompatibility": "OpenAI Uyumlu",
-      "apikeyFun": "APIKEY.FUN",
-      "fennoAI": "FennoAI",
-      "qiniuCloud": "Qiniu Cloud",
       "kimi": "Kimi"
     },
     "table": {
       "metrics": {
         "models": "Modeller",
-        "keys": "Anahtarlar",
-        "headers": "Üst Bilgiler"
+        "keys": "Anahtarlar"
       },
-      "websocketsTag": "WebSockets",
-      "cloakTag": "Cloak",
-      "cliProfileTag": "CLI Profili",
-      "filterPlaceholder": "Anahtar, URL veya Önek Ara…",
-      "emptyBrand": "Henüz {{provider}} yapılandırması yok",
-      "noMatch": "Geçerli filtrelerle eşleşen kaynak yok"
+      "noMatch": "Eşleşen sağlayıcı yok"
     },
-    "sponsor": {
-      "protocolSummary": "Anthropic / OpenAI / Gemini / Codex API (Responses)",
-      "detailHint": "{{provider}} Protokole Göre Eşleşen API Anahtarı Yapılandırmalarına Yazılır. Bu Görünüm Onları Birlikte Yönetir.",
-      "registerLink": "Buradan Kaydol",
-      "registerNow": "Hemen Kaydol",
-      "dashboardLink": "Pano",
-      "emptyRegisterHint": "Henüz Yapılandırma Yok.",
-      "apiKeyHint": "Bu Anahtar Yalnızca Seçilen Grup/Protokol Yapılandırmasına Yazılır.",
-      "usageCheck": "Kullanımı Kontrol Et",
-      "usageChecking": "Kontrol Ediliyor",
-      "usageRemaining": "Kalan: {{amount}} {{unit}}",
-      "usageBreakdown": "Kullanılan {{used}} / Sınır {{limit}}",
-      "usageStatus": "Durum: {{status}}",
-      "usageInvalid": "Geçersiz Anahtar",
-      "usageEmpty": "Uç Nokta Kullanım Verisi Döndürmedi.",
-      "usageApiKeyRequired": "API Anahtarı Gerekli",
-      "ambiguousProtocols": "{{protocols}} için birden fazla grup eşleşiyor. Bu grupları ilgili sağlayıcı düzenleyicisinde düzenleyin.",
-      "aggregationConflict": "Bu Gruplanmış Sağlayıcı Birden Fazla Arka Uç Yapılandırması veya OpenAI Anahtarı İçeriyor. Veri Kaybını Önlemek için Kaynak Yapılandırmada Düzenle.",
-      "partialMutationWarning": "Bir veya Daha Fazla Protokol Güncellenmiş Olabilecekken İşlem Başarısız Oldu. En Son Yapılandırma Yeniden Yüklendi. Yeniden Denemeden Önce İncele.",
-      "groupedKeysTitle": "Gruplanmış Anahtarlar",
-      "groupedKeysHint": "Platform Anahtarları Oluşturulurken Bir Gruba Bağlanabilir. Buradaki Her Gruplanmış Anahtar Bir Protokolü Yönetir. Model Keşfi Yalnızca O Protokolü Kullanır.",
-      "groupedKey": "Gruplanmış Anahtar #{{index}}",
-      "addGroupedKey": "Gruplanmış Anahtar Ekle",
-      "removeGroupedKey": "Gruplanmış Anahtarı Kaldır",
-      "protocol": "Grup/Protokol",
-      "protocolEndpoint": "Geçerli Protokol Uç Noktası",
-      "urlMode": "{{provider}} URL'si",
-      "urlHint": "Tüm URL'ler Aynı API Kurallarını Kullanır. Kayıt Yalnızca Geçerli Gruplanmış Protokolün Uç Noktasını Yazar.",
-      "urlOptions": {
-        "aiCodeMirrorGlobal": "Yüksek Korumalı Küresel Rota",
-        "aiCodeMirrorDomestic": "Çin Ana Karası için Optimize Edilmiş Rota",
-        "standard": "Standart URL",
-        "apikeyFunGlobal": "Küresel hızlandırma",
-        "apikeyFunMainland": "Çin ana karası için optimize edilmiş",
-        "domestic": "Çin Ana Karası Rotası",
-        "overseas": "Yurt Dışı Rotası",
-        "mainlandChina": "Çin Ana Karası (Önerilen)",
-        "global": "Küresel"
-      },
-      "urlOptionDescriptions": {
-        "aiCodeMirrorGlobal": "Küresel erişim için yüksek korumalı bir rota.",
-        "aiCodeMirrorDomestic": "Çin ana karasındaki ağlar için optimize edilmiş bir rota.",
-        "domestic": "Çin Ana Karasındaki Kullanıcılar ve İş Yükleri için. Ana Kara Ağlarında Genellikle Daha Düşük Gecikme.",
-        "overseas": "Yurt Dışı Dağıtımlar, Sınır Ötesi Erişim veya Yurt Dışı Modeller Gerektiren İş Yükleri için.",
-        "mainlandChinaRecommended": "Çin Ana Karası Ağlarındaki Kullanıcılar ve İş Yükleri için Önerilir.",
-        "global": "Diğer Tüm Bölgelerdeki Kullanıcılar ve İş Yükleri için."
-      },
-      "modelsTitle": "Protokol Model Ayarları",
-      "modelsHint": "Codex API, Anthropic, Gemini ve OpenAI Uyumlu Rotalar için Model İzin Listelerini veya Takma Adları Ayrı Yapılandır.",
-      "protocolModels": {
-        "codex": "Codex API Modelleri",
-        "anthropic": "Anthropic Modelleri",
-        "gemini": "Gemini Modelleri",
-        "openai": "OpenAI Uyumlu Modeller"
-      },
-      "validation": {
-        "keyRequired": "Her Gruplanmış Anahtar için Bir API Anahtarı Gir.",
-        "protocolDuplicate": "Her Protokolün Yalnızca Bir Gruplanmış Anahtarı Olabilir."
-      },
-      "openaiEntries": "OpenAI Uyumlu Anahtarlar",
-      "codexEntries": "Codex API Anahtarları",
-      "anthropicEntries": "Anthropic Anahtarları",
-      "geminiEntries": "Gemini Anahtarları",
+    "kimi": {
+      "ambiguousProtocols": "{{protocols}} kullanan birden fazla Kimi kaydı var. Bunları sağlayıcı listesinde kendi türleri altında düzenleyin.",
+      "partialMutationWarning": "Değişiklik yarıda kaldı, bazı protokoller kaydedilmiş olabilir. Liste güncel durumu gösterir. Yeniden denemeden önce kontrol edin.",
+      "protocol": "Protokol",
       "protocols": {
-        "anthropic": "Anthropic",
         "openai": "OpenAI Uyumlu",
-        "gemini": "Gemini",
-        "codexResponses": "Codex API (Responses)"
+        "claude": "Anthropic",
+        "codex": "Codex (Responses)"
+      },
+      "endpoints": {
+        "domestic": "Çin ana karası",
+        "overseas": "Uluslararası"
       }
     },
     "status": {
-      "active": "Aktif",
       "disabled": "Devre Dışı",
-      "notSet": "Ayarlanmadı",
-      "none": "Yok",
-      "notConfigured": "Yapılandırılmadı",
-      "defaultSuffix": "(Varsayılan)"
+      "notConfigured": "Yapılandırılmadı"
     },
     "detail": {
       "title": "Ayrıntılar",
-      "metadataTitle": "Üst Veri",
       "fields": {
-        "identifier": "Tanımlayıcı",
         "baseUrl": "Temel URL",
-        "proxyUrl": "Proxy URL",
         "prefix": "Önek",
-        "models": "Modeller",
         "headers": "Üst Bilgiler",
-        "authIndex": "Auth Dizini",
-        "excludedModels": "Hariç Tutulan Modeller",
-        "apiKeyEntries": "API Anahtarı Girdileri"
-      }
+        "excludedModels": "Hariç Tutulan Modeller"
+      },
+      "requests": "Son istekler",
+      "noRequests": "Henüz istek yok."
     },
     "form": {
-      "createEyebrow": "Yeni",
-      "editEyebrow": "Düzenle",
       "name": "Ad",
       "apiKey": "API Anahtarı",
       "apiKeyCreatePlaceholder": "API Anahtarını Gir",
@@ -2315,7 +2194,6 @@
       "priority": "Öncelik",
       "weight": "Zamanlama Ağırlığı",
       "weightHint": "Varsayılan 1 · ≤ 0 Hariç · Üst Sınır 1.000.000",
-      "disabled": "Bu Girdiyi Devre Dışı Bırak",
       "websockets": "WebSockets Etkinleştir",
       "testModel": "Test Modeli",
       "testModelHint": "Yalnızca Bağlantı Testi için Kullanılır. Kaydedilmez",
@@ -2327,18 +2205,16 @@
       "headersSection": "İstek Üst Bilgileri",
       "addHeader": "Üst Bilgi Ekle",
       "excludedSection": "Hariç Tutulan Modeller",
-      "excludedDisabledNote": "“*” Sağlayıcının Tümünün Devre Dışı Olduğu Anlamına Gelir. Bunun Yerine Yukarıdaki Devre Dışı Anahtarını Kullan.",
+      "excludedDisabledNote": "“*” sağlayıcının tamamını kapatır. Bunun yerine üstteki Etkin anahtarını kullanın.",
       "cloakSection": "Cloak Ayarları",
       "cloakMode": "Mod",
       "cloakStrict": "Sıkı Mod",
       "cloakSensitiveWords": "Hassas Sözcükler (Satır Başına Bir)",
-      "apiKeyEntriesSection": "API Anahtarı Girdileri",
+      "apiKeyEntriesSection": "API anahtarları",
       "apiKeyEntry": "Anahtar #{{index}}",
-      "addApiKeyEntry": "Anahtar Girdisi Ekle",
+      "addApiKeyEntry": "Anahtar ekle",
       "showApiKey": "API Anahtarını Göster",
       "hideApiKey": "API Anahtarını Gizle",
-      "disableCooling": "Soğumayı Devre Dışı Bırak",
-      "disableCoolingHint": "Hata Soğuma Pencerelerini Yalnızca Bu Kimlik Bilgisi veya Sağlayıcı için Devre Dışı Bırak",
       "modelImage": "Görüntü Uç Noktalarına İzin Ver",
       "modelImageHint": "Bu Modelin /v1/images/generations ve /v1/images/edits Üzerinde Kullanılmasına İzin Ver",
       "showAllEntries": "Tümünü Göster ({{count}})",
@@ -2372,17 +2248,15 @@
         "weightMax": "Zamanlama Ağırlığı {{max}} Değerini Aşamaz"
       },
       "sections": {
-        "connection": "Bağlantı",
-        "connectivity": "Bağlantı testi",
         "routing": "Yönlendirme",
         "advanced": "Gelişmiş"
       },
       "headerName": "Başlık adı",
-      "headerValue": "Başlık değeri"
+      "headerValue": "Başlık değeri",
+      "enabled": "Etkin"
     },
     "delete": {
-      "title": "Kaynağı Sil",
-      "confirm": "{{name}} Silinsin Mi? Bu Eylem Geri Alınamaz."
+      "title": "Sağlayıcıyı sil"
     },
     "toast": {
       "created": "Oluşturuldu",
@@ -2419,7 +2293,6 @@
       "selectAll": "Arama Sonuçlarını Seç",
       "clearAll": "Arama Sonuçlarının Seçimini Kaldır",
       "selectedCount": "{{selected}} / {{total}}",
-      "alreadyAdded": "Zaten Eklendi",
       "close": "Kapat",
       "apply": "Uygula ({{count}})",
       "applyChanges": "Uygula (+{{added}} / −{{removed}})",
@@ -2443,22 +2316,17 @@
       },
       "clearFilters": "Filtreleri temizle"
     },
-    "modelCatalog": {
-      "notLoaded": "Yüklenmedi"
-    },
-    "card": {
-      "requests": "İstekler"
-    },
     "picker": {
-      "featured": "Hızlı bağlantı",
-      "featuredBadge": "Önerilen",
-      "oneKey": "Tek anahtarla {{count}} protokol",
-      "official": "Resmî API’ler",
-      "custom": "Özel",
-      "connect": "Bağla",
-      "connected": "{{count}} bağlı",
       "onboardingTitle": "İlk yapay zekâ sağlayıcınızı bağlayın",
-      "moreQuickConnect": "Diğer hızlı bağlantı ortakları"
+      "compatibleHint": "OpenAI tarzı API sunan diğer tüm hizmetler",
+      "onboardingHint": "Bir tür seçip API anahtarını girin. Oturum açılan hesaplar Hesaplar sayfasına eklenir."
+    },
+    "loadFailed": "Sağlayıcılar yüklenemedi: {{message}}",
+    "row": {
+      "failing": "Son {{total}} isteğin {{failed}} tanesi başarısız",
+      "defaultEndpoint": "Varsayılan adres",
+      "modelCount_one": "{{count}} model",
+      "modelCount_other": "{{count}} model"
     }
   },
   "claude_reset": {
@@ -2571,11 +2439,14 @@
     "group_settings": "Ayarlar",
     "group_models": "Modeller"
   },
+  "row_list": {
+    "actions": "{{name}} için işlemler",
+    "enable": "{{name}} etkin"
+  },
   "client_keys": {
     "label": "Etiket",
     "add": "API anahtarı ekle",
     "edit": "API anahtarını düzenle",
-    "intro": "Proxy'yi kimin, hangi hesaplarla ve hangi sınıra kadar kullanabileceği",
     "empty": "Henüz API anahtarı yok",
     "empty_hint": "Bir istemcinin proxy'yi kullanabilmesi için anahtar ekleyin.",
     "unnamed": "Adsız anahtar",
@@ -2588,17 +2459,15 @@
     "error_no_accounts": "En az bir hesap seçin.",
     "error_duplicate": "Bu API anahtarı zaten var.",
     "error_save": "API anahtarı kaydedilemedi.",
-    "global_limits": "Tüm hesaplar için sınırlar",
-    "global_limits_hint": "Bu anahtarın kullanabildiği tüm hesapların ortalamasıyla, Claude ve Codex için ayrı ayrı karşılaştırılır. Anahtarın kendi payı token'larına göre tahmin edilir.",
     "window_5h": "5 sa",
     "window_weekly": "Haftalık",
-    "limit_account": "Hesap kullanımı şuna ulaşınca durdur",
-    "limit_own": "Bu anahtarın kullanımı şuna ulaşınca durdur",
+    "limit_account": "Hesap sınırı",
+    "limit_own": "Kendi sınırı",
     "limit_account_5h": "Hesap sınırı, 5 sa",
     "limit_account_weekly": "Hesap sınırı, haftalık",
     "limit_own_5h": "Kendi sınırı, 5 sa",
     "limit_own_weekly": "Kendi sınırı, haftalık",
-    "no_limit": "Yok",
+    "no_limit": "Sınırsız",
     "limits": "Sınırlar",
     "accounts": "Hesaplar",
     "accounts_hint": "Yeni oturumlar ağırlığa göre dağıtılır. Boş ağırlık 1 sayılır, 0 ise hesabı yalnızca başka hesap yoksa kullanır. Hiç ağırlık yoksa normal yönlendirme karar verir.",
@@ -2607,17 +2476,13 @@
     "disabled": "Devre dışı",
     "account_missing": "Hesap artık yok",
     "access_all": "Tüm hesaplar",
-    "access_some": "Hesaplar: {{value}}",
-    "has_weights": "Ağırlıklı",
-    "has_account_limits": "Hesap sınırları",
     "no_quota": "Henüz kota verisi yok.",
     "own": "Bu anahtar",
     "account_used": "Hesaplar",
-    "of_limit": "{{value}} (sınır {{limit}})",
+    "of_limit": "{{value}} / {{limit}}",
     "limit_reached": "Sınıra ulaşıldı",
     "resets": "Sıfırlanma: {{time}}",
     "today": "Bugün",
-    "last_days": "Son {{value}} gün",
     "tokens": "token",
     "requests": "İstekler",
     "breakdown": "Hesap ve modele göre kullanım",
@@ -2632,10 +2497,29 @@
     "external_scope": "Modeller",
     "external_scope_all": "Claude ve Codex",
     "external_scope_codex": "Yalnızca Codex",
-    "external_scope_claude": "Yalnızca Claude"
+    "external_scope_claude": "Yalnızca Claude",
+    "up_to": "en fazla {{limit}}",
+    "line_own_weekly": "Bu anahtar, haftalık",
+    "line_own_5h": "Bu anahtar, 5 sa",
+    "line_account_weekly": "Hesap, haftalık",
+    "line_account_5h": "Hesap, 5 sa",
+    "days": "{{value}} gün",
+    "show_usage": "{{name}} kullanımı",
+    "copy": "Anahtarı kopyala",
+    "tokens_per_day": "Günlük token",
+    "not_used": "Son {{value}} günde kullanılmadı.",
+    "usage_total": "{{value}} günde {{requests}} istekle {{tokens}} token",
+    "quota_use": "Kota kullanımı",
+    "window": "Dönem",
+    "reset": "Sıfırlanma",
+    "rules": "Kurallar",
+    "account_rules": "Tek tek hesaplar için kurallar",
+    "rules_per_account": "Tek tek hesaplar için ağırlık ve sınırlar",
+    "limits_hint": "Kotanın yüzdesi olarak, Claude ve Codex için ayrı ayrı. Anahtar birden fazla hesap kullanabiliyorsa ortalamaları geçerlidir. Boş alan sınır yok demektir.",
+    "limit_own_hint": "Yalnızca bu anahtar o payı kullandığında anahtarı durdurur. Pay, token'larına göre tahmin edilir.",
+    "limit_account_hint": "Kim kullanmış olursa olsun, hesap o kadar kullanıldığında bu anahtarı durdurur."
   },
   "external_proxies": {
-    "intro": "Kendi hesaplarınızdan ayrı, diğer CLIProxyAPI sunucuları",
     "add": "Harici proxy ekle",
     "edit": "Harici proxy'yi düzenle",
     "empty": "Henüz harici proxy yok",
@@ -2659,6 +2543,7 @@
     "unused": "Bu proxy'yi henüz hiçbir API anahtarı kullanamaz. API Anahtarları sayfasında izin verin.",
     "used_by": "Kullanan: {{names}}",
     "delete_title": "Harici proxy'yi sil",
-    "delete_message": "\"{{name}}\" kayıtlı anahtarlarıyla birlikte silinir. Onu kullanan API anahtarları erişimi hemen kaybeder."
+    "delete_message": "\"{{name}}\" kayıtlı anahtarlarıyla birlikte silinir. Onu kullanan API anahtarları erişimi hemen kaybeder.",
+    "load_failed": "Harici proxy'ler yüklenemedi: {{message}}"
   }
 }

@@ -2,12 +2,7 @@
  * AI 提供商 Workbench 视图模型(归一化各 brand 的异构 config)
  */
 
-import type {
-  GeminiKeyConfig,
-  OpenAIProviderConfig,
-  ProviderKeyConfig,
-  ProviderSource,
-} from '@/types';
+import type { OpenAIProviderConfig, ProviderKeyConfig, ProviderSource } from '@/types';
 import type { MemberModes } from '@/services/api/nativeProviderGroups';
 import type { ThinkingLevel } from './thinkingLevels';
 import type { RuntimePolicyDraft } from './runtimePolicy';
@@ -23,15 +18,7 @@ export type ProviderBrand =
   | 'claude'
   | 'vertex'
   | 'openaiCompatibility'
-  | 'apikeyFun'
-  | 'fennoAI'
-  | 'qiniuCloud'
-  | 'aiCodeMirror'
-  | 'modelGo'
   | 'kimi';
-
-export type SponsorProviderBrand =
-  'apikeyFun' | 'fennoAI' | 'qiniuCloud' | 'aiCodeMirror' | 'modelGo' | 'kimi';
 
 export const PROVIDER_SORT_BY_VALUES = ['name', 'priority', 'recent-success'] as const;
 export type ProviderSortBy = (typeof PROVIDER_SORT_BY_VALUES)[number];
@@ -48,54 +35,12 @@ export type ProviderResourceSelector =
   | { brand: 'claude'; apiKey: string; baseUrl?: string; index: number }
   | { brand: 'vertex'; apiKey: string; baseUrl?: string; index: number }
   | { brand: 'openaiCompatibility'; name: string; index: number }
-  | {
-      brand: 'apikeyFun';
-      openaiIndices: number[];
-      claudeIndices: number[];
-      codexIndices: number[];
-      geminiIndices: number[];
-    }
-  | {
-      brand: 'fennoAI';
-      openaiIndices: number[];
-      claudeIndices: number[];
-      codexIndices: number[];
-      geminiIndices: number[];
-    }
-  | {
-      brand: 'qiniuCloud';
-      openaiIndices: number[];
-      claudeIndices: number[];
-      codexIndices: number[];
-      geminiIndices: number[];
-    }
-  | {
-      brand: 'aiCodeMirror';
-      openaiIndices: number[];
-      claudeIndices: number[];
-      codexIndices: number[];
-      geminiIndices: number[];
-    }
-  | {
-      brand: 'modelGo';
-      openaiIndices: number[];
-      claudeIndices: number[];
-      codexIndices: number[];
-      geminiIndices: number[];
-    }
-  | {
-      brand: 'kimi';
-      openaiIndices: number[];
-      claudeIndices: number[];
-      codexIndices: number[];
-      geminiIndices: number[];
-    };
+  | { brand: 'kimi' };
 
 export interface ProviderResourceFlags {
   cloakEnabled?: boolean;
   claudeCodeCliProfile?: boolean;
   websockets?: boolean;
-  protocols?: string[];
 }
 
 export interface ProviderResource {
@@ -145,7 +90,8 @@ export interface NativeSection {
 }
 
 export interface ProviderGroup {
-  ambiguousProtocols?: SponsorProtocol[];
+  /** Kimi protocols whose entries cannot be edited together. */
+  ambiguousProtocols?: KimiProtocol[];
   nativeSections?: NativeSection[];
   id: ProviderBrand;
   resources: ProviderResource[];
@@ -156,11 +102,12 @@ export interface ProviderSnapshot {
   groups: ProviderGroup[];
 }
 
-export interface SponsorProviderRaw {
+export type KimiProtocol = 'openai' | 'codex' | 'claude';
+
+export interface KimiRaw {
   openai: Array<{ config: OpenAIProviderConfig; index: number }>;
   claude: Array<{ config: ProviderKeyConfig; index: number }>;
   codex: Array<{ config: ProviderKeyConfig; index: number }>;
-  gemini: Array<{ config: GeminiKeyConfig; index: number }>;
 }
 
 /**
@@ -181,10 +128,8 @@ export interface ModelEntryInput extends ModelOptionsInput {
   thinkingLevelsTouched?: boolean;
 }
 
-export type SponsorProtocol = 'openai' | 'codex' | 'claude' | 'gemini';
-
-export interface SponsorKeyEntryInput extends ProviderBehaviorOptions {
-  protocol: SponsorProtocol;
+export interface KimiKeyInput extends ProviderBehaviorOptions {
+  protocol: KimiProtocol;
   apiKey: string;
   existingApiKey?: string;
   baseUrl: string;
@@ -245,6 +190,6 @@ export interface ProviderEntryFormInput extends ProviderBehaviorOptions, NativeK
   /** Temporary selection for connectivity tests only; never persisted in backend config. */
   testModel?: string;
   apiKeyEntries?: ApiKeyEntryInput[];
-  /** APIKEY.FUN stores one grouped key per platform protocol. */
-  sponsorKeyEntries?: SponsorKeyEntryInput[];
+  /** Kimi stores one key per protocol. */
+  kimiKeys?: KimiKeyInput[];
 }

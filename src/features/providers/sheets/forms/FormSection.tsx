@@ -4,16 +4,18 @@ import styles from './sharedForm.module.scss';
 
 interface FormSectionProps {
   title: string;
+  count?: number;
   children: ReactNode;
 }
 
 /** A titled run of always-visible fields. The heading names the region for assistive tech. */
-export function FormSection({ title, children }: FormSectionProps) {
+export function FormSection({ title, count, children }: FormSectionProps) {
   const headingId = useId();
   return (
     <section className={styles.section} aria-labelledby={headingId}>
       <h3 id={headingId} className={styles.sectionHeading}>
         {title}
+        {count !== undefined && <span className={styles.count}>{count}</span>}
       </h3>
       {children}
     </section>
@@ -29,7 +31,7 @@ interface FormDisclosureProps {
 }
 
 /**
- * Settings-style disclosure row built on `<details>`: content stays in the DOM while
+ * Disclosure row built on `<details>`: content stays in the DOM while
  * closed (find-in-page, static rendering), and hosts group rows with `.disclosureGroup`.
  */
 export function FormDisclosure({
@@ -43,7 +45,7 @@ export function FormDisclosure({
       <summary className={styles.disclosureSummary}>
         <span className={styles.disclosureLabel}>{label}</span>
         {count !== undefined && count !== null && count !== '' ? (
-          <span className={styles.disclosureCount}>{count}</span>
+          <span className={styles.count}>{count}</span>
         ) : null}
         <IconChevronDown size={15} className={styles.disclosureChevron} aria-hidden="true" />
       </summary>

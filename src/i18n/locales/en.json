@@ -104,7 +104,6 @@
   },
   "nav": {
     "dashboard": "Dashboard",
-    "quick_start": "Quick Start",
     "ai_providers": "AI Providers",
     "external_proxies": "External Proxies",
     "api_keys": "API Keys",
@@ -124,7 +123,6 @@
   },
   "nav_meta": {
     "dashboard": "Operations overview",
-    "quick_start": "APIKEY.FUN setup",
     "ai_providers": "Upstream model routing",
     "external_proxies": "Other CLIProxyAPI servers",
     "api_keys": "Access, limits & usage",
@@ -2016,41 +2014,18 @@
   },
   "providersPage": {
     "connections": {
-      "edit": "Edit connection",
-      "create": "Add connection",
-      "search": "Search by connection, key, URL or prefix…",
+      "search": "Search by name, key, URL or prefix…",
       "keyCount_one": "{{count}} key",
       "keyCount_other": "{{count}} keys",
       "keysActive_one": "{{active}}/{{count}} key enabled",
-      "keysActive_other": "{{active}}/{{count}} keys enabled",
-      "disableKeys": "Disable all keys in “{{name}}”",
-      "enableKeys": "Enable all keys in “{{name}}”"
+      "keysActive_other": "{{active}}/{{count}} keys enabled"
     },
     "nativeGroup": {
-      "defaults": "Connection defaults",
-      "description": "Keys inherit these settings unless they provide their own override. The base URL applies to every key.",
-      "name": "Connection name",
-      "headersJson": "Request headers (JSON object)",
-      "excluded": "Excluded models (one per line)",
-      "pool": "Connection pool",
-      "configurePool": "Configure connection pool",
-      "poolHint": "Adding a pool enables connection reuse by default. Connections are kept separately for each key. A timeout or limit of zero or less disables reuse.",
-      "poolEnabled": "Reuse connections",
-      "poolAuto": "Default (enabled)",
-      "poolTimeout": "Idle connection timeout",
-      "poolLimit": "Maximum idle connections per host",
       "invalidLimit": "Maximum idle connections must be a safe integer.",
-      "modelNameRequired": "Enter an upstream name for each model.",
-      "disabled": "Disable this key group"
+      "modelNameRequired": "Enter an upstream name for each model."
     },
     "groupActions": {
-      "search": "Search connections, keys, URLs, prefixes…",
-      "create": "Create connection",
-      "edit": "Edit connection",
-      "delete": "Delete connection",
-      "append": "Add key",
-      "confirm": "Delete connection “{{name}}” and all its keys ({{count}})?",
-      "settings": "Connection settings"
+      "confirm": "“{{name}}” is removed from the configuration together with its keys ({{count}})."
     },
     "behavior": {
       "title": "Provider-specific behavior",
@@ -2107,9 +2082,7 @@
       "invalidMaxIdle": "Maximum idle connections must be a safe integer.",
       "empty": "Empty",
       "valueSource": "{{field}}: value source",
-      "inheritHint": "Inherited fields follow the connection. Choose Empty to clear a value for this key, or Override to set your own.",
-      "disableKey": "Disable this key",
-      "disableShort": "Off"
+      "inheritHint": "Inherited fields follow the connection. Choose Empty to clear a value for this key, or Override to set your own."
     },
     "runtimePolicy": {
       "title": "Advanced runtime policy",
@@ -2155,34 +2128,15 @@
       }
     },
     "header": {
-      "title": "AI Providers",
-      "activeResources": "{{active}}/{{total}} active resources",
-      "providerFamilies": "{{count}} provider families",
-      "updatedAt": "Updated {{time}}"
+      "title": "AI Providers"
     },
     "actions": {
-      "refresh": "Refresh",
-      "syncing": "Syncing",
-      "new": "New",
       "edit": "Edit",
-      "view": "View",
       "delete": "Delete",
-      "cancel": "Cancel",
-      "save": "Save",
-      "create": "Create",
-      "enable": "Enable",
-      "disable": "Disable",
-      "newFor": "New {{provider}}",
-      "addProvider": "Add provider"
-    },
-    "categories": {
-      "title": "Providers",
-      "quickFill": "Quick Fill",
-      "activeCount": "{{active}}/{{total}} active"
+      "addProvider": "Add provider",
+      "addType": "Add {{provider}}"
     },
     "providerNames": {
-      "aiCodeMirror": "AIcodemirror",
-      "modelGo": "ModelGo",
       "meta": "Muse (Meta)",
       "gemini": "Gemini",
       "interactions": "Interactions API",
@@ -2191,120 +2145,45 @@
       "claude": "Claude",
       "vertex": "Vertex",
       "openaiCompatibility": "OpenAI Compatible",
-      "apikeyFun": "APIKEY.FUN",
-      "fennoAI": "FennoAI",
-      "qiniuCloud": "Qiniu Cloud",
       "kimi": "Kimi"
     },
     "table": {
       "metrics": {
         "models": "Models",
-        "keys": "Keys",
-        "headers": "Headers"
+        "keys": "Keys"
       },
-      "websocketsTag": "WebSockets",
-      "cloakTag": "Cloak",
-      "cliProfileTag": "CLI Profile",
-      "filterPlaceholder": "Search keys, URLs, prefixes…",
-      "emptyBrand": "No {{provider}} configuration yet",
-      "noMatch": "No resources match the current filters"
+      "noMatch": "No provider matches"
     },
-    "sponsor": {
-      "protocolSummary": "Anthropic / OpenAI / Gemini / Codex API (Responses)",
-      "detailHint": "{{provider}} is persisted into the matching API key configs by protocol; this view manages them together.",
-      "registerLink": "Register here",
-      "registerNow": "Register now",
-      "dashboardLink": "Dashboard",
-      "emptyRegisterHint": "No configuration yet.",
-      "apiKeyHint": "This key is only written to the selected group/protocol config.",
-      "usageCheck": "Check usage",
-      "usageChecking": "Checking",
-      "usageRemaining": "Remaining: {{amount}} {{unit}}",
-      "usageBreakdown": "Used {{used}} / Limit {{limit}}",
-      "usageStatus": "Status: {{status}}",
-      "usageInvalid": "Invalid key",
-      "usageEmpty": "The endpoint returned no usage data.",
-      "usageApiKeyRequired": "API key is required",
-      "ambiguousProtocols": "Multiple groups match {{protocols}}. Edit those groups in the corresponding provider editor instead.",
-      "aggregationConflict": "This grouped provider contains multiple backend configs or OpenAI keys. Edit it in the source configuration to avoid data loss.",
-      "partialMutationWarning": "The operation failed after one or more protocols may have been updated. The latest configuration was reloaded; review it before retrying.",
-      "groupedKeysTitle": "Grouped keys",
-      "groupedKeysHint": "Platform keys may be bound to a group when created. Each grouped key here manages one protocol, and model discovery only uses that protocol.",
-      "groupedKey": "Grouped key #{{index}}",
-      "addGroupedKey": "Add grouped key",
-      "removeGroupedKey": "Remove grouped key",
-      "protocol": "Group/protocol",
-      "protocolEndpoint": "Current protocol endpoint",
-      "urlMode": "{{provider}} URL",
-      "urlHint": "All URLs use the same API conventions. Saving writes only the endpoint for the current grouped protocol.",
-      "urlOptions": {
-        "aiCodeMirrorGlobal": "Global high-protection route",
-        "aiCodeMirrorDomestic": "Mainland China optimized route",
-        "standard": "Standard URL",
-        "apikeyFunGlobal": "Global acceleration",
-        "apikeyFunMainland": "Optimized for mainland China",
-        "domestic": "China mainland route",
-        "overseas": "Overseas route",
-        "mainlandChina": "Mainland China (recommended)",
-        "global": "Global"
-      },
-      "urlOptionDescriptions": {
-        "aiCodeMirrorGlobal": "A high-protection route for global access.",
-        "aiCodeMirrorDomestic": "A route optimized for mainland China networks.",
-        "domestic": "For users and workloads in mainland China; usually lower latency in mainland networks.",
-        "overseas": "For overseas deployments, cross-border access, or workloads that need overseas models.",
-        "mainlandChinaRecommended": "Recommended for users and workloads on mainland China networks.",
-        "global": "For users and workloads in all other regions."
-      },
-      "modelsTitle": "Protocol model settings",
-      "modelsHint": "Configure model allowlists or aliases separately for Codex API, Anthropic, Gemini, and OpenAI-compatible routes.",
-      "protocolModels": {
-        "codex": "Codex API models",
-        "anthropic": "Anthropic models",
-        "gemini": "Gemini models",
-        "openai": "OpenAI-compatible models"
-      },
-      "validation": {
-        "keyRequired": "Enter an API key for every grouped key.",
-        "protocolDuplicate": "Each protocol can only have one grouped key."
-      },
-      "openaiEntries": "OpenAI-compatible keys",
-      "codexEntries": "Codex API keys",
-      "anthropicEntries": "Anthropic keys",
-      "geminiEntries": "Gemini keys",
+    "kimi": {
+      "ambiguousProtocols": "Several entries use {{protocols}} with Kimi. Edit those in the provider list, under their own type.",
+      "partialMutationWarning": "The change stopped halfway, so some protocols may already be saved. The list shows the current state. Check it before you try again.",
+      "protocol": "Protocol",
       "protocols": {
-        "anthropic": "Anthropic",
         "openai": "OpenAI Compatible",
-        "gemini": "Gemini",
-        "codexResponses": "Codex API (Responses)"
+        "claude": "Anthropic",
+        "codex": "Codex (Responses)"
+      },
+      "endpoints": {
+        "domestic": "Mainland China",
+        "overseas": "International"
       }
     },
     "status": {
-      "active": "Active",
       "disabled": "Disabled",
-      "notSet": "Not set",
-      "none": "None",
-      "notConfigured": "Not configured",
-      "defaultSuffix": "(default)"
+      "notConfigured": "Not configured"
     },
     "detail": {
       "title": "Details",
-      "metadataTitle": "Metadata",
       "fields": {
-        "identifier": "Identifier",
         "baseUrl": "Base URL",
-        "proxyUrl": "Proxy URL",
         "prefix": "Prefix",
-        "models": "Models",
         "headers": "Headers",
-        "authIndex": "Auth Index",
-        "excludedModels": "Excluded models",
-        "apiKeyEntries": "API key entries"
-      }
+        "excludedModels": "Excluded models"
+      },
+      "requests": "Recent requests",
+      "noRequests": "No requests yet."
     },
     "form": {
-      "createEyebrow": "New",
-      "editEyebrow": "Edit",
       "name": "Name",
       "apiKey": "API key",
       "apiKeyCreatePlaceholder": "Enter API key",
@@ -2315,7 +2194,6 @@
       "priority": "Priority",
       "weight": "Scheduling weight",
       "weightHint": "Default 1 · ≤ 0 is excluded · maximum 1,000,000",
-      "disabled": "Disable this entry",
       "websockets": "Enable WebSockets",
       "testModel": "Test model",
       "testModelHint": "Used for connectivity testing only; not saved",
@@ -2327,18 +2205,16 @@
       "headersSection": "Request headers",
       "addHeader": "Add header",
       "excludedSection": "Excluded models",
-      "excludedDisabledNote": "“*” means the whole provider is disabled — use the Disabled switch above instead.",
+      "excludedDisabledNote": "“*” turns the whole provider off. Use the Enabled switch at the top instead.",
       "cloakSection": "Cloak settings",
       "cloakMode": "Mode",
       "cloakStrict": "Strict mode",
       "cloakSensitiveWords": "Sensitive words (one per line)",
-      "apiKeyEntriesSection": "API key entries",
+      "apiKeyEntriesSection": "API keys",
       "apiKeyEntry": "Key #{{index}}",
-      "addApiKeyEntry": "Add key entry",
+      "addApiKeyEntry": "Add key",
       "showApiKey": "Show API key",
       "hideApiKey": "Hide API key",
-      "disableCooling": "Disable cooling",
-      "disableCoolingHint": "Disable failure cooldown windows only for this credential or provider",
       "modelImage": "Allow image endpoints",
       "modelImageHint": "Allow this model on /v1/images/generations and /v1/images/edits",
       "showAllEntries": "Show all ({{count}})",
@@ -2372,17 +2248,15 @@
         "weightMax": "Scheduling weight cannot exceed {{max}}"
       },
       "sections": {
-        "connection": "Connection",
-        "connectivity": "Connectivity test",
         "routing": "Routing",
         "advanced": "Advanced"
       },
       "headerName": "Header name",
-      "headerValue": "Header value"
+      "headerValue": "Header value",
+      "enabled": "Enabled"
     },
     "delete": {
-      "title": "Delete resource",
-      "confirm": "Delete {{name}}? This action cannot be undone."
+      "title": "Delete provider"
     },
     "toast": {
       "created": "Created",
@@ -2419,7 +2293,6 @@
       "selectAll": "Select search results",
       "clearAll": "Deselect search results",
       "selectedCount": "{{selected}} / {{total}}",
-      "alreadyAdded": "Already added",
       "close": "Close",
       "apply": "Apply ({{count}})",
       "applyChanges": "Apply (+{{added}} / −{{removed}})",
@@ -2443,22 +2316,17 @@
       },
       "clearFilters": "Clear filters"
     },
-    "modelCatalog": {
-      "notLoaded": "Not loaded"
-    },
-    "card": {
-      "requests": "Requests"
-    },
     "picker": {
-      "featured": "Quick connect",
-      "featuredBadge": "Recommended",
-      "oneKey": "One key for {{count}} protocols",
-      "official": "Official APIs",
-      "custom": "Custom",
-      "connect": "Connect",
-      "connected": "{{count}} connected",
       "onboardingTitle": "Connect your first AI provider",
-      "moreQuickConnect": "More quick-connect partners"
+      "compatibleHint": "Any other service with an OpenAI-style API",
+      "onboardingHint": "Choose a type and enter an API key. Accounts you sign in with belong on the Accounts page."
+    },
+    "loadFailed": "Could not load the providers: {{message}}",
+    "row": {
+      "failing": "{{failed}} of {{total}} recent requests failed",
+      "defaultEndpoint": "Default endpoint",
+      "modelCount_one": "{{count}} model",
+      "modelCount_other": "{{count}} models"
     }
   },
   "claude_reset": {
@@ -2571,11 +2439,14 @@
     "group_settings": "Settings",
     "group_models": "Models"
   },
+  "row_list": {
+    "actions": "Actions for {{name}}",
+    "enable": "{{name}} enabled"
+  },
   "client_keys": {
     "label": "Label",
     "add": "Add API key",
     "edit": "Edit API key",
-    "intro": "Who may use the proxy, on which accounts, and up to which limit",
     "empty": "No API keys yet",
     "empty_hint": "Add a key to let a client use the proxy.",
     "unnamed": "Unnamed key",
@@ -2588,17 +2459,15 @@
     "error_no_accounts": "Select at least one account.",
     "error_duplicate": "This API key already exists.",
     "error_save": "Could not save the API key.",
-    "global_limits": "Limits over all accounts",
-    "global_limits_hint": "Compared with the average of all accounts this key can use, separately for Claude and Codex. The key's own share is an estimate based on its tokens.",
     "window_5h": "5h",
     "window_weekly": "Weekly",
-    "limit_account": "Stop when the accounts are used up to",
-    "limit_own": "Stop when this key itself has used",
+    "limit_account": "Account limit",
+    "limit_own": "Own limit",
     "limit_account_5h": "Account limit, 5h",
     "limit_account_weekly": "Account limit, weekly",
     "limit_own_5h": "Own limit, 5h",
     "limit_own_weekly": "Own limit, weekly",
-    "no_limit": "None",
+    "no_limit": "No limit",
     "limits": "Limits",
     "accounts": "Accounts",
     "accounts_hint": "New sessions are spread by weight. An empty weight counts as 1, and 0 uses the account only when no other is available. Without any weights, normal routing decides.",
@@ -2607,17 +2476,13 @@
     "disabled": "Disabled",
     "account_missing": "Account no longer exists",
     "access_all": "All accounts",
-    "access_some": "Accounts: {{value}}",
-    "has_weights": "Weighted",
-    "has_account_limits": "Account limits",
     "no_quota": "No quota readings yet.",
     "own": "This key",
     "account_used": "Accounts",
-    "of_limit": "{{value}} (limit {{limit}})",
+    "of_limit": "{{value}} of {{limit}}",
     "limit_reached": "Limit reached",
     "resets": "Resets {{time}}",
     "today": "Today",
-    "last_days": "Last {{value}} days",
     "tokens": "tokens",
     "requests": "Requests",
     "breakdown": "Usage by account and model",
@@ -2632,10 +2497,29 @@
     "external_scope": "Models",
     "external_scope_all": "Claude & Codex",
     "external_scope_codex": "Only Codex",
-    "external_scope_claude": "Only Claude"
+    "external_scope_claude": "Only Claude",
+    "up_to": "up to {{limit}}",
+    "line_own_weekly": "This key, weekly",
+    "line_own_5h": "This key, 5h",
+    "line_account_weekly": "Account, weekly",
+    "line_account_5h": "Account, 5h",
+    "days": "{{value}} days",
+    "show_usage": "Usage of {{name}}",
+    "copy": "Copy key",
+    "tokens_per_day": "Tokens per day",
+    "not_used": "Not used in the last {{value}} days.",
+    "usage_total": "{{tokens}} tokens in {{requests}} requests over {{value}} days",
+    "quota_use": "Quota use",
+    "window": "Window",
+    "reset": "Reset",
+    "rules": "Rules",
+    "account_rules": "Rules for single accounts",
+    "rules_per_account": "Weights and limits for single accounts",
+    "limits_hint": "In percent of the quota, separately for Claude and Codex. If the key can use several accounts, their average counts. An empty field means no limit.",
+    "limit_own_hint": "Stops this key once this key alone has used that share. The share is estimated from its tokens.",
+    "limit_account_hint": "Stops this key once the account is that far used, no matter who used it."
   },
   "external_proxies": {
-    "intro": "Other CLIProxyAPI servers, separate from your own accounts",
     "add": "Add external proxy",
     "edit": "Edit external proxy",
     "empty": "No external proxies yet",
@@ -2659,6 +2543,7 @@
     "unused": "No API key may use this proxy yet. Allow it on the API Keys page.",
     "used_by": "Used by: {{names}}",
     "delete_title": "Delete external proxy",
-    "delete_message": "\"{{name}}\" is removed with its stored keys. API keys that use it lose access at once."
+    "delete_message": "\"{{name}}\" is removed with its stored keys. API keys that use it lose access at once.",
+    "load_failed": "Could not load the external proxies: {{message}}"
   }
 }

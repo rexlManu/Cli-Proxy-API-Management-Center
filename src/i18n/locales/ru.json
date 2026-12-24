@@ -104,7 +104,6 @@
   },
   "nav": {
     "dashboard": "Панель",
-    "quick_start": "Быстрый старт",
     "ai_providers": "Поставщики AI",
     "external_proxies": "Внешние прокси",
     "api_keys": "API-ключи",
@@ -124,7 +123,6 @@
   },
   "nav_meta": {
     "dashboard": "Обзор работы",
-    "quick_start": "Настройка APIKEY.FUN",
     "ai_providers": "Маршрутизация моделей",
     "external_proxies": "Другие серверы CLIProxyAPI",
     "api_keys": "Доступ, лимиты и расход",
@@ -2032,9 +2030,7 @@
   },
   "providersPage": {
     "connections": {
-      "edit": "Изменить подключение",
-      "create": "Добавить подключение",
-      "search": "Поиск по подключению, ключу, URL или префиксу…",
+      "search": "Поиск по названию, ключу, URL или префиксу…",
       "keyCount_one": "{{count}} ключ",
       "keyCount_few": "{{count}} ключа",
       "keyCount_many": "{{count}} ключей",
@@ -2042,35 +2038,14 @@
       "keysActive_one": "Включено ключей: {{active}}/{{count}}",
       "keysActive_few": "Включено ключей: {{active}}/{{count}}",
       "keysActive_many": "Включено ключей: {{active}}/{{count}}",
-      "keysActive_other": "Включено ключей: {{active}}/{{count}}",
-      "disableKeys": "Отключить все ключи «{{name}}»",
-      "enableKeys": "Включить все ключи «{{name}}»"
+      "keysActive_other": "Включено ключей: {{active}}/{{count}}"
     },
     "nativeGroup": {
-      "defaults": "Настройки подключения по умолчанию",
-      "description": "Ключи наследуют эти настройки, если не заданы свои значения. Базовый URL общий для всех ключей.",
-      "name": "Название подключения",
-      "headersJson": "Заголовки запроса (объект JSON)",
-      "excluded": "Исключённые модели (по одной в строке)",
-      "pool": "Пул соединений",
-      "configurePool": "Настроить пул соединений",
-      "poolHint": "Добавление пула по умолчанию включает повторное использование соединений. У каждого ключа свои соединения. Нулевой или отрицательный тайм-аут либо лимит отключает повторное использование.",
-      "poolEnabled": "Повторно использовать соединения",
-      "poolAuto": "По умолчанию (включено)",
-      "poolTimeout": "Тайм-аут простоя соединения",
-      "poolLimit": "Максимум простаивающих соединений на хост",
       "invalidLimit": "Максимум простаивающих соединений должен быть безопасным целым числом.",
-      "modelNameRequired": "Укажите имя каждой модели у провайдера.",
-      "disabled": "Отключить эту группу ключей"
+      "modelNameRequired": "Укажите имя каждой модели у провайдера."
     },
     "groupActions": {
-      "search": "Поиск по подключениям, ключам, URL и префиксам…",
-      "create": "Создать подключение",
-      "edit": "Изменить подключение",
-      "delete": "Удалить подключение",
-      "append": "Добавить ключ",
-      "confirm": "Удалить подключение «{{name}}» и все его ключи ({{count}})?",
-      "settings": "Настройки подключения"
+      "confirm": "«{{name}}» будет удалён из конфигурации вместе с ключами ({{count}})."
     },
     "behavior": {
       "title": "Поведение, специфичное для провайдера",
@@ -2127,9 +2102,7 @@
       "invalidMaxIdle": "Лимит простаивающих соединений должен быть безопасным целым числом.",
       "empty": "Пустое значение",
       "valueSource": "{{field}}: источник значения",
-      "inheritHint": "Наследуемые поля следуют настройкам подключения. Для этого ключа можно выбрать пустое значение или задать своё.",
-      "disableKey": "Отключить этот ключ",
-      "disableShort": "Выкл."
+      "inheritHint": "Наследуемые поля следуют настройкам подключения. Для этого ключа можно выбрать пустое значение или задать своё."
     },
     "runtimePolicy": {
       "title": "Расширенная политика выполнения",
@@ -2175,34 +2148,15 @@
       }
     },
     "header": {
-      "title": "AI Провайдеры",
-      "activeResources": "{{active}}/{{total}} активных",
-      "providerFamilies": "{{count}} семейств",
-      "updatedAt": "Обновлено {{time}}"
+      "title": "AI Провайдеры"
     },
     "actions": {
-      "refresh": "Обновить",
-      "syncing": "Синхронизация",
-      "new": "Создать",
       "edit": "Изменить",
-      "view": "Просмотр",
       "delete": "Удалить",
-      "cancel": "Отмена",
-      "save": "Сохранить",
-      "create": "Создать",
-      "enable": "Включить",
-      "disable": "Отключить",
-      "newFor": "Добавить {{provider}}",
-      "addProvider": "Добавить провайдера"
-    },
-    "categories": {
-      "title": "Провайдеры",
-      "quickFill": "Быстрое заполнение",
-      "activeCount": "{{active}}/{{total}} активных"
+      "addProvider": "Добавить провайдера",
+      "addType": "Добавить: {{provider}}"
     },
     "providerNames": {
-      "aiCodeMirror": "AIcodemirror",
-      "modelGo": "ModelGo",
       "meta": "Muse (Meta)",
       "gemini": "Gemini",
       "interactions": "Interactions API",
@@ -2211,120 +2165,45 @@
       "claude": "Claude",
       "vertex": "Vertex",
       "openaiCompatibility": "OpenAI-совместимый",
-      "apikeyFun": "APIKEY.FUN",
-      "fennoAI": "FennoAI",
-      "qiniuCloud": "Qiniu Cloud",
       "kimi": "Kimi"
     },
     "table": {
       "metrics": {
         "models": "Модели",
-        "keys": "Ключи",
-        "headers": "Заголовки"
+        "keys": "Ключи"
       },
-      "websocketsTag": "WebSockets",
-      "cloakTag": "Cloak",
-      "cliProfileTag": "CLI-профиль",
-      "filterPlaceholder": "Поиск по ключам, URL, префиксам…",
-      "emptyBrand": "Конфигураций {{provider}} пока нет",
-      "noMatch": "Нет ресурсов, подходящих под фильтры"
+      "noMatch": "Ничего не найдено"
     },
-    "sponsor": {
-      "protocolSummary": "Anthropic / OpenAI / Gemini / Codex API (Responses)",
-      "detailHint": "{{provider}} сохраняется в соответствующие конфигурации API key по протоколам; здесь они управляются вместе.",
-      "registerLink": "Зарегистрироваться",
-      "registerNow": "Зарегистрироваться сейчас",
-      "dashboardLink": "Панель управления",
-      "emptyRegisterHint": "Конфигурации пока нет.",
-      "apiKeyHint": "Этот ключ записывается только в выбранную группу/протокол.",
-      "usageCheck": "Проверить квоту",
-      "usageChecking": "Проверка",
-      "usageRemaining": "Остаток: {{amount}} {{unit}}",
-      "usageBreakdown": "Использовано {{used}} / Лимит {{limit}}",
-      "usageStatus": "Статус: {{status}}",
-      "usageInvalid": "Недействительный ключ",
-      "usageEmpty": "Endpoint не вернул данные квоты.",
-      "usageApiKeyRequired": "Требуется API key",
-      "ambiguousProtocols": "Протоколам {{protocols}} соответствует несколько групп. Изменяйте эти группы в редакторе соответствующего провайдера.",
-      "aggregationConflict": "Этот объединённый провайдер содержит несколько серверных конфигураций или ключей OpenAI. Чтобы избежать потери данных, измените исходную конфигурацию.",
-      "partialMutationWarning": "Операция завершилась ошибкой, но один или несколько протоколов могли обновиться. Последняя конфигурация загружена повторно; проверьте её перед повторной попыткой.",
-      "groupedKeysTitle": "Групповые ключи",
-      "groupedKeysHint": "Ключи платформы могут привязываться к группе при создании. Каждый групповой ключ здесь управляет одним протоколом, а модели загружаются только из этого протокола.",
-      "groupedKey": "Групповой ключ #{{index}}",
-      "addGroupedKey": "Добавить групповой ключ",
-      "removeGroupedKey": "Удалить групповой ключ",
-      "protocol": "Группа/протокол",
-      "protocolEndpoint": "Текущий endpoint протокола",
-      "urlMode": "{{provider}} URL",
-      "urlHint": "Все URL используют одинаковые правила API. При сохранении записывается только endpoint текущего группового протокола.",
-      "urlOptions": {
-        "aiCodeMirrorGlobal": "Глобальный маршрут с усиленной защитой",
-        "aiCodeMirrorDomestic": "Оптимизированный маршрут для материкового Китая",
-        "standard": "Обычный URL",
-        "apikeyFunGlobal": "Глобальное ускорение",
-        "apikeyFunMainland": "Оптимизировано для материкового Китая",
-        "domestic": "Маршрут для материкового Китая",
-        "overseas": "Зарубежный маршрут",
-        "mainlandChina": "Материковый Китай (рекомендуется)",
-        "global": "Глобальный"
-      },
-      "urlOptionDescriptions": {
-        "aiCodeMirrorGlobal": "Маршрут с усиленной защитой для доступа по всему миру.",
-        "aiCodeMirrorDomestic": "Маршрут, оптимизированный для сетей материкового Китая.",
-        "domestic": "Для пользователей и нагрузок в материковом Китае; обычно дает меньшую задержку в сетях материкового Китая.",
-        "overseas": "Для зарубежных развертываний, трансграничного доступа или задач, которым нужны зарубежные модели.",
-        "mainlandChinaRecommended": "Рекомендуется для пользователей и нагрузок в сетях материкового Китая.",
-        "global": "Для пользователей и нагрузок во всех остальных регионах."
-      },
-      "modelsTitle": "Настройки моделей по протоколам",
-      "modelsHint": "Настраивайте allowlist моделей и алиасы отдельно для маршрутов Codex API, Anthropic, Gemini и OpenAI-compatible.",
-      "protocolModels": {
-        "codex": "Модели Codex API",
-        "anthropic": "Модели Anthropic",
-        "gemini": "Модели Gemini",
-        "openai": "Модели OpenAI-compatible"
-      },
-      "validation": {
-        "keyRequired": "Введите API key для каждого группового ключа.",
-        "protocolDuplicate": "Для каждого протокола можно добавить только один групповой ключ."
-      },
-      "openaiEntries": "Ключей OpenAI-compatible",
-      "codexEntries": "Ключей Codex API",
-      "anthropicEntries": "Ключей Anthropic",
-      "geminiEntries": "Ключей Gemini",
+    "kimi": {
+      "ambiguousProtocols": "Для {{protocols}} есть несколько записей Kimi. Изменяйте их в списке провайдеров под их собственным типом.",
+      "partialMutationWarning": "Изменение прервалось, часть протоколов могла сохраниться. Список показывает текущее состояние. Проверьте его перед повтором.",
+      "protocol": "Протокол",
       "protocols": {
-        "anthropic": "Anthropic",
         "openai": "OpenAI-compatible",
-        "gemini": "Gemini",
-        "codexResponses": "Codex API (Responses)"
+        "claude": "Anthropic",
+        "codex": "Codex (Responses)"
+      },
+      "endpoints": {
+        "domestic": "Материковый Китай",
+        "overseas": "Международный"
       }
     },
     "status": {
-      "active": "Активен",
       "disabled": "Отключён",
-      "notSet": "Не задано",
-      "none": "Нет",
-      "notConfigured": "Не настроено",
-      "defaultSuffix": "(по умолчанию)"
+      "notConfigured": "Не настроено"
     },
     "detail": {
       "title": "Подробности",
-      "metadataTitle": "Метаданные",
       "fields": {
-        "identifier": "Идентификатор",
         "baseUrl": "Base URL",
-        "proxyUrl": "Proxy URL",
         "prefix": "Префикс",
-        "models": "Моделей",
         "headers": "Заголовков",
-        "authIndex": "Auth Index",
-        "excludedModels": "Исключённых моделей",
-        "apiKeyEntries": "API-ключей"
-      }
+        "excludedModels": "Исключённых моделей"
+      },
+      "requests": "Последние запросы",
+      "noRequests": "Запросов пока нет."
     },
     "form": {
-      "createEyebrow": "Создать",
-      "editEyebrow": "Изменить",
       "name": "Название",
       "apiKey": "API-ключ",
       "apiKeyCreatePlaceholder": "Введите API-ключ",
@@ -2335,7 +2214,6 @@
       "priority": "Приоритет",
       "weight": "Вес планирования",
       "weightHint": "По умолчанию 1 · ≤ 0 исключает запись · максимум 1 000 000",
-      "disabled": "Отключить эту запись",
       "websockets": "Включить WebSockets",
       "testModel": "Тестовая модель",
       "testModelHint": "Используется только для проверки соединения; не сохраняется",
@@ -2347,7 +2225,7 @@
       "headersSection": "Заголовки запроса",
       "addHeader": "Добавить заголовок",
       "excludedSection": "Исключённые модели",
-      "excludedDisabledNote": "«*» означает, что провайдер отключён целиком — используйте переключатель «Отключено» выше.",
+      "excludedDisabledNote": "«*» отключает провайдера целиком. Используйте переключатель «Включено» вверху.",
       "cloakSection": "Настройки Cloak",
       "cloakMode": "Режим",
       "cloakStrict": "Строгий режим",
@@ -2357,8 +2235,6 @@
       "addApiKeyEntry": "Добавить ключ",
       "showApiKey": "Показать ключ API",
       "hideApiKey": "Скрыть ключ API",
-      "disableCooling": "Отключить cooldown",
-      "disableCoolingHint": "Отключает окна охлаждения после ошибок только для этой записи",
       "modelImage": "Разрешить image endpoints",
       "modelImageHint": "Разрешить модель для /v1/images/generations и /v1/images/edits",
       "showAllEntries": "Показать все ({{count}})",
@@ -2392,17 +2268,15 @@
         "weightMax": "Вес планирования не может превышать {{max}}"
       },
       "sections": {
-        "connection": "Подключение",
-        "connectivity": "Проверка связи",
         "routing": "Маршрутизация",
         "advanced": "Дополнительно"
       },
       "headerName": "Имя заголовка",
-      "headerValue": "Значение заголовка"
+      "headerValue": "Значение заголовка",
+      "enabled": "Включено"
     },
     "delete": {
-      "title": "Удалить ресурс",
-      "confirm": "Удалить {{name}}? Действие необратимо."
+      "title": "Удалить провайдера"
     },
     "toast": {
       "created": "Создано",
@@ -2439,7 +2313,6 @@
       "selectAll": "Выбрать результаты поиска",
       "clearAll": "Снять выбор с результатов поиска",
       "selectedCount": "{{selected}} / {{total}}",
-      "alreadyAdded": "Уже добавлено",
       "close": "Закрыть",
       "apply": "Применить ({{count}})",
       "applyChanges": "Применить (+{{added}} / −{{removed}})",
@@ -2463,22 +2336,19 @@
       },
       "clearFilters": "Сбросить фильтры"
     },
-    "modelCatalog": {
-      "notLoaded": "Не загружено"
-    },
-    "card": {
-      "requests": "Запросы"
-    },
     "picker": {
-      "featured": "Быстрое подключение",
-      "featuredBadge": "Рекомендуем",
-      "oneKey": "Один ключ для {{count}} протоколов",
-      "official": "Официальные API",
-      "custom": "Свои",
-      "connect": "Подключить",
-      "connected": "Подключено: {{count}}",
       "onboardingTitle": "Подключите первого AI-провайдера",
-      "moreQuickConnect": "Другие партнёры быстрого подключения"
+      "compatibleHint": "Любой другой сервис с API в стиле OpenAI",
+      "onboardingHint": "Выберите тип и введите API-ключ. Аккаунты со входом добавляются на странице аккаунтов."
+    },
+    "loadFailed": "Не удалось загрузить провайдеров: {{message}}",
+    "row": {
+      "failing": "Неудачных среди последних запросов: {{failed}} из {{total}}",
+      "defaultEndpoint": "Адрес по умолчанию",
+      "modelCount_one": "{{count}} модель",
+      "modelCount_few": "{{count}} модели",
+      "modelCount_many": "{{count}} моделей",
+      "modelCount_other": "{{count}} модели"
     }
   },
   "claude_reset": {
@@ -2591,11 +2461,14 @@
     "group_settings": "Настройки",
     "group_models": "Модели"
   },
+  "row_list": {
+    "actions": "Действия: {{name}}",
+    "enable": "{{name}}: включено"
+  },
   "client_keys": {
     "label": "Метка",
     "add": "Добавить API-ключ",
     "edit": "Изменить API-ключ",
-    "intro": "Кто может использовать прокси, с какими аккаунтами и до какого лимита",
     "empty": "API-ключей пока нет",
     "empty_hint": "Добавьте ключ, чтобы клиент мог использовать прокси.",
     "unnamed": "Ключ без имени",
@@ -2608,17 +2481,15 @@
     "error_no_accounts": "Выберите хотя бы один аккаунт.",
     "error_duplicate": "Такой API-ключ уже есть.",
     "error_save": "Не удалось сохранить API-ключ.",
-    "global_limits": "Лимиты по всем аккаунтам",
-    "global_limits_hint": "Сравниваются со средним по всем аккаунтам, доступным ключу, отдельно для Claude и Codex. Собственная доля ключа оценивается по его токенам.",
     "window_5h": "5 ч",
     "window_weekly": "Неделя",
-    "limit_account": "Остановить, когда аккаунты израсходованы до",
-    "limit_own": "Остановить, когда сам ключ израсходовал",
+    "limit_account": "Лимит аккаунта",
+    "limit_own": "Свой лимит",
     "limit_account_5h": "Лимит аккаунта, 5 ч",
     "limit_account_weekly": "Лимит аккаунта, неделя",
     "limit_own_5h": "Свой лимит, 5 ч",
     "limit_own_weekly": "Свой лимит, неделя",
-    "no_limit": "Нет",
+    "no_limit": "Без лимита",
     "limits": "Лимиты",
     "accounts": "Аккаунты",
     "accounts_hint": "Новые сессии распределяются по весу. Пустой вес считается как 1, а при 0 аккаунт используется, только если нет других доступных. Если веса не заданы, работает обычная маршрутизация.",
@@ -2627,17 +2498,13 @@
     "disabled": "Отключён",
     "account_missing": "Аккаунт больше не существует",
     "access_all": "Все аккаунты",
-    "access_some": "Аккаунты: {{value}}",
-    "has_weights": "С весами",
-    "has_account_limits": "Лимиты аккаунтов",
     "no_quota": "Данных о квотах пока нет.",
     "own": "Этот ключ",
     "account_used": "Аккаунты",
-    "of_limit": "{{value}} (лимит {{limit}})",
+    "of_limit": "{{value}} из {{limit}}",
     "limit_reached": "Лимит достигнут",
     "resets": "Сброс {{time}}",
     "today": "Сегодня",
-    "last_days": "За {{value}} дн.",
     "tokens": "токенов",
     "requests": "Запросы",
     "breakdown": "Расход по аккаунтам и моделям",
@@ -2652,10 +2519,29 @@
     "external_scope": "Модели",
     "external_scope_all": "Claude и Codex",
     "external_scope_codex": "Только Codex",
-    "external_scope_claude": "Только Claude"
+    "external_scope_claude": "Только Claude",
+    "up_to": "до {{limit}}",
+    "line_own_weekly": "Этот ключ, неделя",
+    "line_own_5h": "Этот ключ, 5 ч",
+    "line_account_weekly": "Аккаунт, неделя",
+    "line_account_5h": "Аккаунт, 5 ч",
+    "days": "{{value}} дн.",
+    "show_usage": "Использование: {{name}}",
+    "copy": "Скопировать ключ",
+    "tokens_per_day": "Токены по дням",
+    "not_used": "Не использовался последние {{value}} дн.",
+    "usage_total": "Токенов: {{tokens}}, запросов: {{requests}} за {{value}} дн.",
+    "quota_use": "Использование квоты",
+    "window": "Окно",
+    "reset": "Сброс",
+    "rules": "Правила",
+    "account_rules": "Правила для отдельных аккаунтов",
+    "rules_per_account": "Веса и лимиты отдельных аккаунтов",
+    "limits_hint": "В процентах от квоты, отдельно для Claude и Codex. Если ключу доступно несколько аккаунтов, считается среднее. Пустое поле означает «без лимита».",
+    "limit_own_hint": "Останавливает ключ, когда он сам израсходовал эту долю. Доля оценивается по его токенам.",
+    "limit_account_hint": "Останавливает ключ, когда аккаунт израсходован до этой доли, кем бы то ни было."
   },
   "external_proxies": {
-    "intro": "Другие серверы CLIProxyAPI отдельно от ваших аккаунтов",
     "add": "Добавить внешний прокси",
     "edit": "Изменить внешний прокси",
     "empty": "Внешних прокси пока нет",
@@ -2679,6 +2565,7 @@
     "unused": "Пока ни один API-ключ не может использовать этот прокси. Разрешите его на странице «API-ключи».",
     "used_by": "Используют: {{names}}",
     "delete_title": "Удалить внешний прокси",
-    "delete_message": "«{{name}}» будет удалён вместе с сохранёнными ключами. API-ключи, которые его используют, сразу потеряют доступ."
+    "delete_message": "«{{name}}» будет удалён вместе с сохранёнными ключами. API-ключи, которые его используют, сразу потеряют доступ.",
+    "load_failed": "Не удалось загрузить внешние прокси: {{message}}"
   }
 }

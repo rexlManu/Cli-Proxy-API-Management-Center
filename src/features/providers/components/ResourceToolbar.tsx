@@ -5,7 +5,6 @@ import {
   IconArrowUpNarrowWide,
   IconChevronDown,
   IconSearch,
-  IconSlidersHorizontal,
   IconX,
 } from '@/components/ui/icons';
 import { Select } from '@/components/ui/Select';
@@ -15,7 +14,6 @@ import type { ProviderSortBy, SortDir } from '../types';
 import styles from './ResourceToolbar.module.scss';
 
 interface ResourceToolbarProps {
-  searchLabel?: string;
   filter: string;
   onFilterChange: (value: string) => void;
   sortBy: ProviderSortBy;
@@ -27,9 +25,8 @@ interface ResourceToolbarProps {
   onSelectedModelsChange: (next: Set<string>) => void;
 }
 
-/** High-frequency controls: no entrance motion, feedback is immediate. */
+/** Search, order and model filter. Only shown once the list is too long to scan. */
 export function ResourceToolbar({
-  searchLabel,
   filter,
   onFilterChange,
   sortBy,
@@ -107,8 +104,8 @@ export function ResourceToolbar({
           className={styles.searchInput}
           value={filter}
           onChange={(event) => onFilterChange(event.target.value)}
-          placeholder={searchLabel ?? t('providersPage.table.filterPlaceholder')}
-          aria-label={searchLabel ?? t('providersPage.table.filterPlaceholder')}
+          placeholder={t('providersPage.connections.search')}
+          aria-label={t('providersPage.connections.search')}
         />
         {filter ? (
           <button
@@ -129,7 +126,6 @@ export function ResourceToolbar({
           options={sortOptions}
           onChange={(value) => onSortBy(value as ProviderSortBy)}
           ariaLabel={t('providersPage.toolbar.sortBy')}
-          size="sm"
         />
         <button
           type="button"
@@ -146,75 +142,75 @@ export function ResourceToolbar({
         </button>
       </div>
 
-      <div className={styles.models} ref={modelsRef}>
-        <button
-          ref={triggerRef}
-          type="button"
-          className={`${styles.pill} ${hasModelFilter ? styles.pillActive : ''}`}
-          onClick={() => setModelsOpen((open) => !open)}
-          disabled={availableModels.length === 0}
-          aria-expanded={modelsOpen}
-          aria-controls={modelsOpen ? popoverId : undefined}
-          aria-haspopup="dialog"
-        >
-          <IconSlidersHorizontal size={14} />
-          <span>{modelsLabel}</span>
-          <IconChevronDown size={12} className={styles.pillChevron} />
-        </button>
-        {modelsOpen ? (
-          <div
-            id={popoverId}
-            className={styles.popover}
-            role="dialog"
-            aria-label={t('providersPage.toolbar.filter.allModels')}
+      {availableModels.length > 0 && (
+        <div className={styles.models} ref={modelsRef}>
+          <button
+            ref={triggerRef}
+            type="button"
+            className={`${styles.trigger} ${hasModelFilter ? styles.active : ''}`}
+            onClick={() => setModelsOpen((open) => !open)}
+            aria-expanded={modelsOpen}
+            aria-controls={modelsOpen ? popoverId : undefined}
+            aria-haspopup="dialog"
           >
-            {showSearch ? (
-              <input
-                type="search"
-                className={styles.popoverSearch}
-                value={modelQuery}
-                onChange={(event) => setModelQuery(event.target.value)}
-                placeholder={t('providersPage.discovery.searchPlaceholder')}
-                aria-label={t('providersPage.discovery.searchPlaceholder')}
-                autoFocus
-              />
-            ) : null}
-            {visibleModels.length === 0 ? (
-              <div className={styles.popoverEmpty}>{t('providersPage.toolbar.filter.empty')}</div>
-            ) : (
-              <ul className={styles.popoverList}>
-                {visibleModels.map((name) => (
-                  <li key={name}>
-                    <SelectionCheckbox
-                      checked={selectedModels.has(name)}
-                      onChange={() => toggleModel(name)}
-                      className={styles.popoverItem}
-                      label={<span className={styles.popoverItemLabel}>{name}</span>}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className={styles.popoverFooter}>
-              <button
-                type="button"
-                className={styles.popoverAction}
-                onClick={() => onSelectedModelsChange(new Set(availableModels))}
-              >
-                {t('providersPage.toolbar.filter.selectAll')}
-              </button>
-              <button
-                type="button"
-                className={styles.popoverAction}
-                onClick={() => onSelectedModelsChange(new Set())}
-                disabled={!hasModelFilter}
-              >
-                {t('providersPage.toolbar.filter.clear')}
-              </button>
+            <span>{modelsLabel}</span>
+            <IconChevronDown size={14} aria-hidden="true" />
+          </button>
+          {modelsOpen ? (
+            <div
+              id={popoverId}
+              className={styles.popover}
+              role="dialog"
+              aria-label={t('providersPage.toolbar.filter.allModels')}
+            >
+              {showSearch ? (
+                <input
+                  type="search"
+                  className={styles.popoverSearch}
+                  value={modelQuery}
+                  onChange={(event) => setModelQuery(event.target.value)}
+                  placeholder={t('providersPage.discovery.searchPlaceholder')}
+                  aria-label={t('providersPage.discovery.searchPlaceholder')}
+                  autoFocus
+                />
+              ) : null}
+              {visibleModels.length === 0 ? (
+                <div className={styles.popoverEmpty}>{t('providersPage.toolbar.filter.empty')}</div>
+              ) : (
+                <ul className={styles.popoverList}>
+                  {visibleModels.map((name) => (
+                    <li key={name}>
+                      <SelectionCheckbox
+                        checked={selectedModels.has(name)}
+                        onChange={() => toggleModel(name)}
+                        className={styles.popoverItem}
+                        label={<span className={styles.popoverItemLabel}>{name}</span>}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className={styles.popoverFooter}>
+                <button
+                  type="button"
+                  className={styles.popoverAction}
+                  onClick={() => onSelectedModelsChange(new Set(availableModels))}
+                >
+                  {t('providersPage.toolbar.filter.selectAll')}
+                </button>
+                <button
+                  type="button"
+                  className={styles.popoverAction}
+                  onClick={() => onSelectedModelsChange(new Set())}
+                  disabled={!hasModelFilter}
+                >
+                  {t('providersPage.toolbar.filter.clear')}
+                </button>
+              </div>
             </div>
-          </div>
-        ) : null}
-      </div>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }

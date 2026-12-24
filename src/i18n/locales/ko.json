@@ -104,7 +104,6 @@
   },
   "nav": {
     "dashboard": "대시보드",
-    "quick_start": "빠른 시작",
     "ai_providers": "AI 공급자",
     "external_proxies": "외부 프록시",
     "api_keys": "API 키",
@@ -124,7 +123,6 @@
   },
   "nav_meta": {
     "dashboard": "운영 개요",
-    "quick_start": "APIKEY.FUN 설정",
     "ai_providers": "업스트림 모델 라우팅",
     "external_proxies": "다른 CLIProxyAPI 서버",
     "api_keys": "접근, 한도 및 사용량",
@@ -2016,41 +2014,18 @@
   },
   "providersPage": {
     "connections": {
-      "edit": "연결 편집",
-      "create": "연결 추가",
-      "search": "연결, 키, URL 또는 접두사 검색…",
+      "search": "이름, 키, URL 또는 접두사 검색…",
       "keyCount_one": "키 {{count}}개",
       "keyCount_other": "키 {{count}}개",
       "keysActive_one": "키 {{active}}/{{count}}개 사용 중",
-      "keysActive_other": "키 {{active}}/{{count}}개 사용 중",
-      "disableKeys": "“{{name}}”의 모든 키 비활성화",
-      "enableKeys": "“{{name}}”의 모든 키 활성화"
+      "keysActive_other": "키 {{active}}/{{count}}개 사용 중"
     },
     "nativeGroup": {
-      "defaults": "연결 기본값",
-      "description": "별도로 재정의하지 않은 키에는 이 설정이 적용됩니다. 기본 URL은 모든 키에 적용됩니다.",
-      "name": "연결 이름",
-      "headersJson": "요청 헤더(JSON 객체)",
-      "excluded": "제외할 모델(한 줄에 하나씩)",
-      "pool": "연결 풀",
-      "configurePool": "연결 풀 구성",
-      "poolHint": "풀을 추가하면 기본적으로 연결을 재사용합니다. 연결은 키별로 분리됩니다. 제한 시간 또는 연결 수 한도가 0 이하이면 연결을 재사용하지 않습니다.",
-      "poolEnabled": "연결 재사용",
-      "poolAuto": "기본값(활성화)",
-      "poolTimeout": "유휴 연결 제한 시간",
-      "poolLimit": "호스트당 최대 유휴 연결 수",
       "invalidLimit": "최대 유휴 연결 수는 안전한 정수여야 합니다.",
-      "modelNameRequired": "각 모델의 업스트림 이름을 입력하세요.",
-      "disabled": "이 키 그룹 비활성화"
+      "modelNameRequired": "각 모델의 업스트림 이름을 입력하세요."
     },
     "groupActions": {
-      "search": "연결, 키, URL, 접두사 검색…",
-      "create": "연결 만들기",
-      "edit": "연결 편집",
-      "delete": "연결 삭제",
-      "append": "키 추가",
-      "confirm": "“{{name}}” 연결과 해당 키 {{count}}개를 모두 삭제할까요?",
-      "settings": "연결 설정"
+      "confirm": "“{{name}}”과(와) 키 {{count}}개가 설정에서 삭제됩니다."
     },
     "behavior": {
       "title": "공급자 전용 동작",
@@ -2107,9 +2082,7 @@
       "invalidMaxIdle": "최대 유휴 연결 수는 안전한 정수여야 합니다.",
       "empty": "빈 값",
       "valueSource": "{{field}}: 값 출처",
-      "inheritHint": "상속된 필드는 연결 설정을 따릅니다. 이 키의 값을 비우려면 빈 값을, 직접 설정하려면 재정의를 선택하세요.",
-      "disableKey": "이 키 비활성화",
-      "disableShort": "끄기"
+      "inheritHint": "상속된 필드는 연결 설정을 따릅니다. 이 키의 값을 비우려면 빈 값을, 직접 설정하려면 재정의를 선택하세요."
     },
     "runtimePolicy": {
       "title": "고급 런타임 정책",
@@ -2155,34 +2128,15 @@
       }
     },
     "header": {
-      "title": "AI 공급자",
-      "activeResources": "활성 리소스 {{active}}/{{total}}개",
-      "providerFamilies": "공급자 제품군 {{count}}개",
-      "updatedAt": "{{time}} 업데이트됨"
+      "title": "AI 공급자"
     },
     "actions": {
-      "refresh": "새로 고침",
-      "syncing": "동기화 중",
-      "new": "새로 만들기",
       "edit": "편집",
-      "view": "보기",
       "delete": "삭제",
-      "cancel": "취소",
-      "save": "저장",
-      "create": "생성",
-      "enable": "활성화",
-      "disable": "비활성화",
-      "newFor": "{{provider}} 추가",
-      "addProvider": "제공자 추가"
-    },
-    "categories": {
-      "title": "공급자",
-      "quickFill": "빠른 입력",
-      "activeCount": "활성 {{active}}/{{total}}"
+      "addProvider": "제공자 추가",
+      "addType": "{{provider}} 추가"
     },
     "providerNames": {
-      "aiCodeMirror": "AIcodemirror",
-      "modelGo": "ModelGo",
       "meta": "Muse (Meta)",
       "gemini": "Gemini",
       "interactions": "Interactions API",
@@ -2191,120 +2145,45 @@
       "claude": "Claude",
       "vertex": "Vertex",
       "openaiCompatibility": "OpenAI 호환",
-      "apikeyFun": "APIKEY.FUN",
-      "fennoAI": "FennoAI",
-      "qiniuCloud": "Qiniu Cloud",
       "kimi": "Kimi"
     },
     "table": {
       "metrics": {
         "models": "모델",
-        "keys": "키",
-        "headers": "헤더"
+        "keys": "키"
       },
-      "websocketsTag": "WebSockets",
-      "cloakTag": "Cloak",
-      "cliProfileTag": "CLI 프로필",
-      "filterPlaceholder": "키, URL, 접두사 검색…",
-      "emptyBrand": "아직 {{provider}} 구성이 없습니다",
-      "noMatch": "현재 필터와 일치하는 리소스가 없습니다"
+      "noMatch": "일치하는 제공자가 없습니다"
     },
-    "sponsor": {
-      "protocolSummary": "Anthropic / OpenAI / Gemini / Codex API (Responses)",
-      "detailHint": "{{provider}} 공급자는 프로토콜별로 일치하는 API 키 설정에 저장되며, 이 화면에서 통합 관리합니다.",
-      "registerLink": "여기서 등록",
-      "registerNow": "지금 등록",
-      "dashboardLink": "대시보드",
-      "emptyRegisterHint": "아직 설정이 없습니다.",
-      "apiKeyHint": "이 키는 선택한 그룹/프로토콜 설정에만 저장됩니다.",
-      "usageCheck": "사용량 확인",
-      "usageChecking": "확인 중",
-      "usageRemaining": "남은 사용량: {{amount}} {{unit}}",
-      "usageBreakdown": "사용 {{used}} / 한도 {{limit}}",
-      "usageStatus": "상태: {{status}}",
-      "usageInvalid": "유효하지 않은 키",
-      "usageEmpty": "엔드포인트에서 사용량 데이터를 반환하지 않았습니다.",
-      "usageApiKeyRequired": "API 키가 필요합니다.",
-      "ambiguousProtocols": "{{protocols}}에 해당하는 그룹이 여러 개 있습니다. 해당 제공업체 편집기에서 이 그룹들을 수정하세요.",
-      "aggregationConflict": "이 그룹화된 공급자에는 여러 백엔드 설정 또는 OpenAI 키가 포함되어 있습니다. 데이터 손실을 방지하려면 소스 설정에서 편집하세요.",
-      "partialMutationWarning": "하나 이상의 프로토콜이 업데이트된 후 작업이 실패했을 수 있습니다. 최신 설정을 다시 불러왔으니 다시 시도하기 전에 검토하세요.",
-      "groupedKeysTitle": "그룹 키",
-      "groupedKeysHint": "플랫폼 키 생성 시 특정 그룹에 바인딩될 수 있습니다. 여기의 각 그룹 키는 하나의 프로토콜만 관리하며, 모델 검색은 해당 프로토콜만 사용합니다.",
-      "groupedKey": "그룹 키 #{{index}}",
-      "addGroupedKey": "그룹 키 추가",
-      "removeGroupedKey": "그룹 키 삭제",
-      "protocol": "그룹/프로토콜",
-      "protocolEndpoint": "현재 프로토콜 엔드포인트",
-      "urlMode": "{{provider}} URL",
-      "urlHint": "모든 URL은 동일한 API 규칙을 사용합니다. 저장 시 현재 그룹화된 프로토콜의 엔드포인트만 기록됩니다.",
-      "urlOptions": {
-        "aiCodeMirrorGlobal": "글로벌 고보호 경로",
-        "aiCodeMirrorDomestic": "중국 본토 최적화 경로",
-        "standard": "표준 URL",
-        "apikeyFunGlobal": "글로벌 가속",
-        "apikeyFunMainland": "중국 본토 최적화",
-        "domestic": "중국 본토 경로",
-        "overseas": "해외 경로",
-        "mainlandChina": "중국 본토 (권장)",
-        "global": "글로벌"
-      },
-      "urlOptionDescriptions": {
-        "aiCodeMirrorGlobal": "전 세계 접속을 위한 보호 수준이 높은 경로입니다.",
-        "aiCodeMirrorDomestic": "중국 본토 네트워크에 최적화된 경로입니다.",
-        "domestic": "중국 본토의 사용자 및 워크로드용입니다. 본토 네트워크에서 일반적으로 대기 시간이 더 짧습니다.",
-        "overseas": "해외 배포, 국경 간 액세스 또는 해외 모델이 필요한 워크로드용입니다.",
-        "mainlandChinaRecommended": "중국 본토 네트워크의 사용자 및 워크로드에 권장됩니다.",
-        "global": "기타 모든 지역의 사용자 및 워크로드용입니다."
-      },
-      "modelsTitle": "프로토콜 모델 설정",
-      "modelsHint": "Codex API, Anthropic, Gemini 및 OpenAI 호환 경로에 대한 모델 허용 목록 또는 별칭을 개별적으로 설정하세요.",
-      "protocolModels": {
-        "codex": "Codex API 모델",
-        "anthropic": "Anthropic 모델",
-        "gemini": "Gemini 모델",
-        "openai": "OpenAI 호환 모델"
-      },
-      "validation": {
-        "keyRequired": "모든 그룹 키에 API 키를 입력하세요.",
-        "protocolDuplicate": "각 프로토콜에는 그룹 키를 하나만 지정할 수 있습니다."
-      },
-      "openaiEntries": "OpenAI 호환 키",
-      "codexEntries": "Codex API 키",
-      "anthropicEntries": "Anthropic 키",
-      "geminiEntries": "Gemini 키",
+    "kimi": {
+      "ambiguousProtocols": "{{protocols}}을(를) 사용하는 Kimi 항목이 여러 개입니다. 제공자 목록에서 각 유형으로 편집하세요.",
+      "partialMutationWarning": "변경이 중간에 멈춰 일부 프로토콜은 이미 저장되었을 수 있습니다. 목록은 현재 상태를 보여 줍니다. 다시 시도하기 전에 확인하세요.",
+      "protocol": "프로토콜",
       "protocols": {
-        "anthropic": "Anthropic",
         "openai": "OpenAI 호환",
-        "gemini": "Gemini",
-        "codexResponses": "Codex API (Responses)"
+        "claude": "Anthropic",
+        "codex": "Codex (Responses)"
+      },
+      "endpoints": {
+        "domestic": "중국 본토",
+        "overseas": "해외"
       }
     },
     "status": {
-      "active": "활성",
       "disabled": "비활성화됨",
-      "notSet": "설정되지 않음",
-      "none": "없음",
-      "notConfigured": "구성되지 않음",
-      "defaultSuffix": "(기본값)"
+      "notConfigured": "구성되지 않음"
     },
     "detail": {
       "title": "상세 정보",
-      "metadataTitle": "메타데이터",
       "fields": {
-        "identifier": "식별자",
         "baseUrl": "기본 URL",
-        "proxyUrl": "프록시 URL",
         "prefix": "접두사",
-        "models": "모델",
         "headers": "헤더",
-        "authIndex": "Auth Index",
-        "excludedModels": "제외 모델",
-        "apiKeyEntries": "API 키 항목"
-      }
+        "excludedModels": "제외 모델"
+      },
+      "requests": "최근 요청",
+      "noRequests": "아직 요청이 없습니다."
     },
     "form": {
-      "createEyebrow": "새로 만들기",
-      "editEyebrow": "편집",
       "name": "이름",
       "apiKey": "API 키",
       "apiKeyCreatePlaceholder": "API 키를 입력하세요",
@@ -2315,7 +2194,6 @@
       "priority": "우선순위",
       "weight": "스케줄링 가중치",
       "weightHint": "기본값 1 · ≤ 0인 경우 제외 · 최대 1,000,000",
-      "disabled": "이 항목 비활성화",
       "websockets": "WebSockets 활성화",
       "testModel": "테스트 모델",
       "testModelHint": "연결 테스트용으로만 사용되며 저장되지 않습니다.",
@@ -2327,18 +2205,16 @@
       "headersSection": "요청 헤더",
       "addHeader": "헤더 추가",
       "excludedSection": "제외 모델",
-      "excludedDisabledNote": "“*”는 전체 공급자가 비활성화됨을 의미합니다. 대신 위의 비활성화 스위치를 사용하세요.",
+      "excludedDisabledNote": "“*”는 제공자 전체를 끕니다. 대신 맨 위의 사용 스위치를 쓰세요.",
       "cloakSection": "Cloak 설정",
       "cloakMode": "모드",
       "cloakStrict": "엄격 모드",
       "cloakSensitiveWords": "민감한 단어 (한 줄에 하나씩)",
-      "apiKeyEntriesSection": "API 키 항목",
+      "apiKeyEntriesSection": "API 키",
       "apiKeyEntry": "키 #{{index}}",
-      "addApiKeyEntry": "키 항목 추가",
+      "addApiKeyEntry": "키 추가",
       "showApiKey": "API 키 표시",
       "hideApiKey": "API 키 숨기기",
-      "disableCooling": "쿨다운 비활성화",
-      "disableCoolingHint": "이 자격 증명 또는 공급자에 대해서만 실패 쿨다운 대기 시간을 비활성화합니다.",
       "modelImage": "이미지 엔드포인트 허용",
       "modelImageHint": "이 모델을 /v1/images/generations 및 /v1/images/edits에서 허용합니다.",
       "showAllEntries": "전체 표시 ({{count}})",
@@ -2372,17 +2248,15 @@
         "weightMax": "스케줄링 가중치는 {{max}}을(를) 초과할 수 없습니다."
       },
       "sections": {
-        "connection": "연결",
-        "connectivity": "연결 테스트",
         "routing": "라우팅",
         "advanced": "고급"
       },
       "headerName": "헤더 이름",
-      "headerValue": "헤더 값"
+      "headerValue": "헤더 값",
+      "enabled": "사용"
     },
     "delete": {
-      "title": "리소스 삭제",
-      "confirm": "{{name}}을(를) 삭제하시겠습니까? 이 작업은 취소할 수 없습니다."
+      "title": "제공자 삭제"
     },
     "toast": {
       "created": "생성됨",
@@ -2419,7 +2293,6 @@
       "selectAll": "검색 결과 선택",
       "clearAll": "검색 결과 선택 해제",
       "selectedCount": "{{selected}} / {{total}}",
-      "alreadyAdded": "이미 추가됨",
       "close": "닫기",
       "apply": "적용 ({{count}})",
       "applyChanges": "적용 (+{{added}} / −{{removed}})",
@@ -2443,22 +2316,17 @@
       },
       "clearFilters": "필터 지우기"
     },
-    "modelCatalog": {
-      "notLoaded": "로드되지 않음"
-    },
-    "card": {
-      "requests": "요청 기록"
-    },
     "picker": {
-      "featured": "빠른 연결",
-      "featuredBadge": "추천",
-      "oneKey": "키 하나로 {{count}}개 프로토콜",
-      "official": "공식 API",
-      "custom": "사용자 지정",
-      "connect": "연결",
-      "connected": "{{count}}개 연결됨",
       "onboardingTitle": "첫 AI 제공자를 연결하세요",
-      "moreQuickConnect": "빠른 연결 파트너 더 보기"
+      "compatibleHint": "OpenAI 방식 API를 제공하는 다른 모든 서비스",
+      "onboardingHint": "유형을 고르고 API 키를 입력하세요. 로그인하는 계정은 계정 페이지에서 추가합니다."
+    },
+    "loadFailed": "제공자를 불러오지 못했습니다: {{message}}",
+    "row": {
+      "failing": "최근 요청 {{total}}건 중 {{failed}}건 실패",
+      "defaultEndpoint": "기본 주소",
+      "modelCount_one": "모델 {{count}}개",
+      "modelCount_other": "모델 {{count}}개"
     }
   },
   "claude_reset": {
@@ -2571,11 +2439,14 @@
     "group_settings": "설정",
     "group_models": "모델"
   },
+  "row_list": {
+    "actions": "{{name}} 작업",
+    "enable": "{{name}} 사용"
+  },
   "client_keys": {
     "label": "라벨",
     "add": "API 키 추가",
     "edit": "API 키 편집",
-    "intro": "누가 어떤 계정으로 어느 한도까지 프록시를 사용할 수 있는지 관리합니다",
     "empty": "아직 API 키가 없습니다",
     "empty_hint": "키를 추가하면 클라이언트가 프록시를 사용할 수 있습니다.",
     "unnamed": "이름 없는 키",
@@ -2588,17 +2459,15 @@
     "error_no_accounts": "계정을 하나 이상 선택하세요.",
     "error_duplicate": "이미 존재하는 API 키입니다.",
     "error_save": "API 키를 저장하지 못했습니다.",
-    "global_limits": "전체 계정 한도",
-    "global_limits_hint": "이 키가 사용할 수 있는 모든 계정의 평균과 비교하며 Claude와 Codex는 따로 계산합니다. 키 자체의 사용 비율은 토큰을 기준으로 추정합니다.",
     "window_5h": "5시간",
     "window_weekly": "주간",
-    "limit_account": "계정 사용량이 다음에 도달하면 중지",
-    "limit_own": "이 키의 사용량이 다음에 도달하면 중지",
+    "limit_account": "계정 한도",
+    "limit_own": "키 한도",
     "limit_account_5h": "계정 한도, 5시간",
     "limit_account_weekly": "계정 한도, 주간",
     "limit_own_5h": "키 한도, 5시간",
     "limit_own_weekly": "키 한도, 주간",
-    "no_limit": "없음",
+    "no_limit": "한도 없음",
     "limits": "한도",
     "accounts": "계정",
     "accounts_hint": "새 세션은 가중치에 따라 나뉩니다. 비워 두면 1로 계산하고, 0이면 다른 계정을 사용할 수 없을 때만 사용합니다. 가중치가 없으면 일반 라우팅이 결정합니다.",
@@ -2607,17 +2476,13 @@
     "disabled": "비활성화됨",
     "account_missing": "더 이상 존재하지 않는 계정",
     "access_all": "모든 계정",
-    "access_some": "계정: {{value}}",
-    "has_weights": "가중치 적용",
-    "has_account_limits": "계정별 한도",
     "no_quota": "아직 할당량 정보가 없습니다.",
     "own": "이 키",
     "account_used": "계정",
-    "of_limit": "{{value}} (한도 {{limit}})",
+    "of_limit": "{{value}} / {{limit}}",
     "limit_reached": "한도 도달",
     "resets": "{{time}} 재설정",
     "today": "오늘",
-    "last_days": "최근 {{value}}일",
     "tokens": "토큰",
     "requests": "요청",
     "breakdown": "계정 및 모델별 사용량",
@@ -2632,10 +2497,29 @@
     "external_scope": "모델",
     "external_scope_all": "Claude 및 Codex",
     "external_scope_codex": "Codex만",
-    "external_scope_claude": "Claude만"
+    "external_scope_claude": "Claude만",
+    "up_to": "최대 {{limit}}",
+    "line_own_weekly": "이 키, 주간",
+    "line_own_5h": "이 키, 5시간",
+    "line_account_weekly": "계정, 주간",
+    "line_account_5h": "계정, 5시간",
+    "days": "{{value}}일",
+    "show_usage": "{{name}} 사용량",
+    "copy": "키 복사",
+    "tokens_per_day": "일별 토큰",
+    "not_used": "최근 {{value}}일 동안 사용하지 않았습니다.",
+    "usage_total": "{{value}}일 동안 요청 {{requests}}건, 토큰 {{tokens}}개",
+    "quota_use": "할당량 사용",
+    "window": "기간",
+    "reset": "재설정",
+    "rules": "규칙",
+    "account_rules": "계정별 규칙",
+    "rules_per_account": "계정별 가중치와 한도",
+    "limits_hint": "할당량 대비 퍼센트이며 Claude와 Codex를 따로 계산합니다. 여러 계정을 쓸 수 있으면 평균으로 봅니다. 비워 두면 한도가 없습니다.",
+    "limit_own_hint": "이 키 혼자서 그만큼 사용하면 키를 중지합니다. 사용 비율은 토큰으로 추정합니다.",
+    "limit_account_hint": "누가 사용했든 계정이 그만큼 사용되면 이 키를 중지합니다."
   },
   "external_proxies": {
-    "intro": "내 계정과 분리된 다른 CLIProxyAPI 서버",
     "add": "외부 프록시 추가",
     "edit": "외부 프록시 편집",
     "empty": "아직 외부 프록시가 없습니다",
@@ -2659,6 +2543,7 @@
     "unused": "아직 이 프록시를 사용할 수 있는 API 키가 없습니다. API 키 페이지에서 허용하세요.",
     "used_by": "사용: {{names}}",
     "delete_title": "외부 프록시 삭제",
-    "delete_message": "\"{{name}}\"과(와) 저장된 키를 삭제합니다. 이를 사용하는 API 키는 즉시 접근할 수 없게 됩니다."
+    "delete_message": "\"{{name}}\"과(와) 저장된 키를 삭제합니다. 이를 사용하는 API 키는 즉시 접근할 수 없게 됩니다.",
+    "load_failed": "외부 프록시를 불러오지 못했습니다: {{message}}"
   }
 }

@@ -6,6 +6,7 @@ import { Select } from '@/components/ui/Select';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
 import { Sheet } from '@/components/ui/Sheet';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
+import { IconChevronDown } from '@/components/ui/icons';
 import { ApiKeyStrengthMeter } from '@/features/config/components/blocks/ApiKeyStrengthMeter';
 import type { KeyPolicy } from '@/services/api/clientKeys';
 import type { ExternalProxy } from '@/services/api/externalProxies';
@@ -16,13 +17,14 @@ import {
   draftFromPolicy,
   EXTERNAL_SCOPES,
   isExternalAccount,
-  LIMIT_FIELDS,
+  isValidLimit,
   policyFromDraft,
   type AccountDraft,
   type ExternalScope,
   type PolicyDraft,
 } from '../model';
 import { LimitFields } from './LimitFields';
+import { ruleSummary } from './ruleSummary';
 import styles from '../ApiKeysPage.module.scss';
 
 export interface KeyAccountOption {
@@ -47,8 +49,9 @@ interface KeyEditorProps {
   onSave: (apiKey: string, policy: KeyPolicy) => Promise<void>;
 }
 
-const hasRules = (account: AccountDraft) =>
-  account.weight.trim() !== '' || LIMIT_FIELDS.some((field) => account.limits[field].trim() !== '');
+const rulesOf = ({ weight, limits }: AccountDraft) => ({ weight, ...limits });
+const hasInvalidLimit = ({ limits }: AccountDraft) =>
+  Object.values(limits).some((value) => !isValidLimit(value));
 
 /** Mount with a new key per opening, so the draft always starts from the stored policy. */
 export function KeyEditor({
@@ -71,7 +74,12 @@ export function KeyEditor({
     label: name,
   }));
   const [keyValue, setKeyValue] = useState(() => apiKey ?? generateSecureApiKey());
-  const [openLimits, setOpenLimits] = useState<ReadonlySet<string>>(() => new Set());
+  const [openRules, setOpenRules] = useState<ReadonlySet<string>>(() => new Set());
+  // Without a restriction the account list only holds rare extra rules, so it starts folded.
+  const [listOpen, setListOpen] = useState(() =>
+    accounts.some(({ id }) => ruleSummary(t, rulesOf(draft.accounts[id])) !== '')
+  );
+  const showList = draft.restrict || listOpen;
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -81,8 +89,8 @@ export function KeyEditor({
       accounts: { ...current.accounts, [id]: { ...current.accounts[id], ...patch } },
     }));
 
-  const toggleLimits = (id: string) =>
-    setOpenLimits((current) => {
+  const toggleRules = (id: string) =>
+    setOpenRules((current) => {
       const next = new Set(current);
       if (!next.delete(id)) next.add(id);
       return next;
@@ -98,7 +106,16 @@ export function KeyEditor({
       if (existingKeys.includes(value)) return setError(t('client_keys.error_duplicate'));
     }
     const next = policyFromDraft(draft);
-    if (typeof next === 'string') return setError(t(`client_keys.error_${next}`));
+    if (typeof next === 'string') {
+      const invalid = Object.keys(draft.accounts).filter((id) =>
+        hasInvalidLimit(draft.accounts[id])
+      );
+      if (invalid.length > 0) {
+        setListOpen(true);
+        setOpenRules((current) => new Set([...current, ...invalid]));
+      }
+      return setError(t(`client_keys.error_${next}`));
+    }
     setError('');
     setSaving(true);
     try {
@@ -174,7 +191,7 @@ export function KeyEditor({
               {error}
             </div>
           )}
-          <Button variant="secondary" onClick={onClose} disabled={saving}>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
             {t('common.cancel')}
           </Button>
           <Button onClick={() => void handleSave()} loading={saving}>
@@ -217,10 +234,11 @@ export function KeyEditor({
         )}
 
         <section className={styles.editorSection}>
-          <h3>{t('client_keys.global_limits')}</h3>
-          <p>{t('client_keys.global_limits_hint')}</p>
+          <h3>{t('client_keys.limits')}</h3>
+          <p>{t('client_keys.limits_hint')}</p>
           <LimitFields
-            groupLabel={t('client_keys.global_limits')}
+            explain
+            groupLabel={t('client_keys.limits')}
             values={draft.limits}
             disabled={saving}
             onChange={(field, value) =>
@@ -240,72 +258,91 @@ export function KeyEditor({
               onChange={(restrict) => setDraft({ ...draft, restrict })}
             />
           </div>
-          <p>{t('client_keys.accounts_hint')}</p>
-          <ul className={styles.accountList}>
-            {options.map((account) => {
-              const values = draft.accounts[account.id];
-              if (!values) return null;
-              const usable = !draft.restrict || values.selected;
-              const expanded = usable && openLimits.has(account.id);
-              const title = (
-                <span className={styles.accountName}>
-                  <span>{account.name}</span>
-                  <small>
-                    {[
-                      account.provider,
-                      account.disabled && known.has(account.id) ? t('client_keys.disabled') : '',
-                      account.usage,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </small>
-                </span>
-              );
-              return (
-                <li key={account.id} className={usable ? undefined : styles.accountOff}>
-                  <div className={styles.accountRow}>
-                    {draft.restrict ? (
-                      <SelectionCheckbox
-                        checked={values.selected}
-                        disabled={saving}
-                        ariaLabel={account.name}
-                        label={title}
-                        onChange={(selected) => updateAccount(account.id, { selected })}
-                      />
-                    ) : (
-                      title
-                    )}
-                    {usable && (
-                      <span className={styles.accountControls}>
-                        {weightField(account.id, account.name)}
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-expanded={expanded}
-                          onClick={() => toggleLimits(account.id)}
-                        >
-                          {t('client_keys.limits')}
-                          {hasRules({ ...values, weight: '' }) && (
-                            <span className={styles.dot} aria-hidden="true" />
-                          )}
-                        </Button>
-                      </span>
-                    )}
-                  </div>
-                  {expanded && (
-                    <LimitFields
-                      groupLabel={account.name}
-                      values={values.limits}
-                      disabled={saving}
-                      onChange={(field, value) =>
-                        updateAccount(account.id, { limits: { ...values.limits, [field]: value } })
-                      }
-                    />
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          {!draft.restrict && (
+            <button
+              type="button"
+              className={styles.listToggle}
+              aria-expanded={listOpen}
+              onClick={() => setListOpen((open) => !open)}
+            >
+              {t('client_keys.rules_per_account')}
+              <IconChevronDown size={16} aria-hidden="true" />
+            </button>
+          )}
+          {showList && (
+            <>
+              <p>{t('client_keys.accounts_hint')}</p>
+              <ul className={styles.accountList}>
+                {options.map((account) => {
+                  const values = draft.accounts[account.id];
+                  if (!values) return null;
+                  const usable = !draft.restrict || values.selected;
+                  const expanded = usable && openRules.has(account.id);
+                  const title = (
+                    <span className={styles.accountName}>
+                      <span>{account.name}</span>
+                      <small>
+                        {[
+                          account.provider,
+                          account.disabled && known.has(account.id)
+                            ? t('client_keys.disabled')
+                            : '',
+                          account.usage,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </small>
+                      {usable && <small>{ruleSummary(t, rulesOf(values))}</small>}
+                    </span>
+                  );
+                  return (
+                    <li key={account.id} className={usable ? undefined : styles.accountOff}>
+                      <div className={styles.accountRow}>
+                        {draft.restrict ? (
+                          <SelectionCheckbox
+                            checked={values.selected}
+                            disabled={saving}
+                            ariaLabel={account.name}
+                            label={title}
+                            onChange={(selected) => updateAccount(account.id, { selected })}
+                          />
+                        ) : (
+                          title
+                        )}
+                        {usable && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-expanded={expanded}
+                            aria-label={`${account.name}: ${t('client_keys.rules')}`}
+                            onClick={() => toggleRules(account.id)}
+                          >
+                            {t('client_keys.rules')}
+                          </Button>
+                        )}
+                      </div>
+                      {expanded && (
+                        <div className={styles.accountRules}>
+                          {weightField(account.id, account.name)}
+                          <LimitFields
+                            groupLabel={account.name}
+                            values={values.limits}
+                            disabled={saving}
+                            onChange={(field, value) =>
+                              updateAccount(account.id, {
+                                limits: { ...values.limits, [field]: value },
+                              })
+                            }
+                          />
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
         </section>
 
         {externals.length > 0 && (

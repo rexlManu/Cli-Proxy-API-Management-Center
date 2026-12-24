@@ -104,7 +104,6 @@
   },
   "nav": {
     "dashboard": "Bảng điều khiển",
-    "quick_start": "Bắt đầu nhanh",
     "ai_providers": "AI Provider",
     "external_proxies": "Proxy ngoài",
     "api_keys": "Khóa API",
@@ -124,7 +123,6 @@
   },
   "nav_meta": {
     "dashboard": "Tổng quan vận hành",
-    "quick_start": "Thiết lập APIKEY.FUN",
     "ai_providers": "Định tuyến model upstream",
     "external_proxies": "Các máy chủ CLIProxyAPI khác",
     "api_keys": "Quyền truy cập, giới hạn và mức dùng",
@@ -1969,71 +1967,29 @@
   },
   "providersPage": {
     "connections": {
-      "edit": "Chỉnh sửa kết nối",
-      "create": "Thêm kết nối",
-      "search": "Tìm theo kết nối, khóa, URL hoặc tiền tố…",
+      "search": "Tìm theo tên, khóa, URL hoặc tiền tố…",
       "keyCount_one": "{{count}} khóa",
       "keyCount_other": "{{count}} khóa",
       "keysActive_one": "{{active}}/{{count}} khóa đang bật",
-      "keysActive_other": "{{active}}/{{count}} khóa đang bật",
-      "disableKeys": "Tắt tất cả khóa trong “{{name}}”",
-      "enableKeys": "Bật tất cả khóa trong “{{name}}”"
+      "keysActive_other": "{{active}}/{{count}} khóa đang bật"
     },
     "nativeGroup": {
-      "defaults": "Thiết lập mặc định của kết nối",
-      "description": "Các khóa kế thừa thiết lập này trừ khi có giá trị ghi đè riêng. URL cơ sở áp dụng cho mọi khóa.",
-      "name": "Tên kết nối",
-      "headersJson": "Tiêu đề yêu cầu (đối tượng JSON)",
-      "excluded": "Mô hình bị loại trừ (mỗi dòng một mô hình)",
-      "pool": "Nhóm kết nối",
-      "configurePool": "Cấu hình nhóm kết nối",
-      "poolHint": "Khi thêm nhóm kết nối, tính năng tái sử dụng kết nối được bật theo mặc định. Mỗi khóa có các kết nối riêng. Nếu thời gian chờ hoặc giới hạn bằng 0 hay âm, kết nối sẽ không được tái sử dụng.",
-      "poolEnabled": "Tái sử dụng kết nối",
-      "poolAuto": "Mặc định (bật)",
-      "poolTimeout": "Thời gian chờ của kết nối nhàn rỗi",
-      "poolLimit": "Số kết nối nhàn rỗi tối đa trên mỗi máy chủ",
       "invalidLimit": "Số kết nối nhàn rỗi tối đa phải là số nguyên an toàn.",
-      "modelNameRequired": "Nhập tên mô hình phía nhà cung cấp cho từng mô hình.",
-      "disabled": "Tắt nhóm khóa này"
+      "modelNameRequired": "Nhập tên mô hình phía nhà cung cấp cho từng mô hình."
     },
     "groupActions": {
-      "search": "Tìm kết nối, khóa, URL hoặc tiền tố…",
-      "create": "Tạo kết nối",
-      "edit": "Sửa kết nối",
-      "delete": "Xóa kết nối",
-      "append": "Thêm khóa",
-      "confirm": "Xóa kết nối “{{name}}” và tất cả {{count}} khóa?",
-      "settings": "Cài đặt kết nối"
+      "confirm": "“{{name}}” cùng {{count}} khóa sẽ bị xóa khỏi cấu hình."
     },
     "header": {
-      "title": "AI Provider",
-      "activeResources": "{{active}}/{{total}} tài nguyên đang hoạt động",
-      "providerFamilies": "{{count}} nhóm provider",
-      "updatedAt": "Cập nhật {{time}}"
+      "title": "AI Provider"
     },
     "actions": {
-      "refresh": "Làm mới",
-      "syncing": "Đang đồng bộ",
-      "new": "Mới",
       "edit": "Chỉnh sửa",
-      "view": "Xem",
       "delete": "Xóa",
-      "cancel": "Hủy",
-      "save": "Lưu",
-      "create": "Tạo",
-      "enable": "Bật",
-      "disable": "Tắt",
-      "newFor": "Thêm {{provider}}",
-      "addProvider": "Thêm nhà cung cấp"
-    },
-    "categories": {
-      "title": "Provider",
-      "quickFill": "Điền nhanh",
-      "activeCount": "{{active}}/{{total}} đang hoạt động"
+      "addProvider": "Thêm nhà cung cấp",
+      "addType": "Thêm {{provider}}"
     },
     "providerNames": {
-      "aiCodeMirror": "AIcodemirror",
-      "modelGo": "ModelGo",
       "gemini": "Gemini",
       "interactions": "Interactions API",
       "codex": "Codex",
@@ -2041,121 +1997,46 @@
       "claude": "Claude",
       "vertex": "Vertex",
       "openaiCompatibility": "Tương thích OpenAI",
-      "apikeyFun": "APIKEY.FUN",
-      "fennoAI": "FennoAI",
-      "qiniuCloud": "Qiniu Cloud",
       "kimi": "Kimi",
       "meta": "Muse (Meta)"
     },
     "table": {
       "metrics": {
         "models": "Model",
-        "keys": "Key",
-        "headers": "Header"
+        "keys": "Key"
       },
-      "websocketsTag": "WebSocket",
-      "cloakTag": "Cloak",
-      "filterPlaceholder": "Tìm key, URL, tiền tố…",
-      "cliProfileTag": "Hồ sơ CLI",
-      "emptyBrand": "Chưa có cấu hình {{provider}}",
-      "noMatch": "Không có tài nguyên phù hợp với bộ lọc"
+      "noMatch": "Không có nhà cung cấp phù hợp"
     },
-    "sponsor": {
-      "protocolSummary": "Anthropic / OpenAI / Gemini / Codex API (Responses)",
-      "detailHint": "{{provider}} được lưu vào cấu hình API key tương ứng theo giao thức; khung xem này quản lý chúng cùng nhau.",
-      "registerLink": "Đăng ký tại đây",
-      "registerNow": "Đăng ký ngay",
-      "dashboardLink": "Bảng điều khiển",
-      "emptyRegisterHint": "Chưa có cấu hình nào.",
-      "apiKeyHint": "Key này chỉ được ghi vào cấu hình nhóm/giao thức đã chọn.",
-      "usageCheck": "Kiểm tra mức sử dụng",
-      "usageChecking": "Đang kiểm tra",
-      "usageRemaining": "Còn lại: {{amount}} {{unit}}",
-      "usageBreakdown": "Đã dùng {{used}} / Giới hạn {{limit}}",
-      "usageStatus": "Trạng thái: {{status}}",
-      "usageInvalid": "Key không hợp lệ",
-      "usageEmpty": "Endpoint không trả về dữ liệu sử dụng nào.",
-      "usageApiKeyRequired": "Cần có API key",
-      "ambiguousProtocols": "Có nhiều nhóm khớp với {{protocols}}. Hãy chỉnh sửa các nhóm này trong trình chỉnh sửa nhà cung cấp tương ứng.",
-      "aggregationConflict": "Provider được nhóm này chứa nhiều cấu hình backend hoặc key OpenAI. Hãy chỉnh trong cấu hình nguồn để tránh mất dữ liệu.",
-      "partialMutationWarning": "Thao tác thất bại sau khi một hoặc nhiều giao thức có thể đã được cập nhật. Cấu hình mới nhất đã được tải lại; hãy xem lại trước khi thử lại.",
-      "groupedKeysTitle": "Key được nhóm",
-      "groupedKeysHint": "Key nền tảng có thể được gắn vào nhóm khi tạo. Mỗi key được nhóm tại đây quản lý một giao thức, và khám phá model chỉ dùng giao thức đó.",
-      "groupedKey": "Key được nhóm #{{index}}",
-      "addGroupedKey": "Thêm key được nhóm",
-      "removeGroupedKey": "Xóa key được nhóm",
-      "protocol": "Nhóm/giao thức",
-      "protocolEndpoint": "Endpoint giao thức hiện tại",
-      "urlMode": "URL {{provider}}",
-      "urlHint": "Mọi URL dùng cùng quy ước API. Lưu chỉ ghi endpoint của giao thức được nhóm hiện tại.",
-      "urlOptions": {
-        "aiCodeMirrorGlobal": "Tuyến toàn cầu được bảo vệ cao",
-        "aiCodeMirrorDomestic": "Tuyến tối ưu cho Trung Quốc đại lục",
-        "standard": "URL chuẩn",
-        "apikeyFunGlobal": "Tăng tốc toàn cầu",
-        "apikeyFunMainland": "Tối ưu cho Trung Quốc đại lục",
-        "domestic": "Tuyến Trung Quốc đại lục",
-        "overseas": "Tuyến nước ngoài",
-        "mainlandChina": "Trung Quốc đại lục (khuyến nghị)",
-        "global": "Toàn cầu"
-      },
-      "urlOptionDescriptions": {
-        "aiCodeMirrorGlobal": "Tuyến có mức bảo vệ cao dành cho truy cập toàn cầu.",
-        "aiCodeMirrorDomestic": "Tuyến được tối ưu cho mạng tại Trung Quốc đại lục.",
-        "domestic": "Dành cho người dùng và khối lượng công việc tại Trung Quốc đại lục; thường có độ trễ thấp hơn trên mạng đại lục.",
-        "overseas": "Dành cho triển khai nước ngoài, truy cập xuyên biên giới hoặc khối lượng công việc cần model nước ngoài.",
-        "mainlandChinaRecommended": "Khuyến nghị cho người dùng và khối lượng công việc trên mạng Trung Quốc đại lục.",
-        "global": "Dành cho người dùng và khối lượng công việc ở mọi khu vực khác."
-      },
-      "modelsTitle": "Cài đặt model giao thức",
-      "modelsHint": "Cấu hình danh sách cho phép hoặc bí danh model riêng cho các tuyến Codex API, Anthropic, Gemini và tương thích OpenAI.",
-      "protocolModels": {
-        "codex": "Model Codex API",
-        "anthropic": "Model Anthropic",
-        "gemini": "Model Gemini",
-        "openai": "Model tương thích OpenAI"
-      },
-      "validation": {
-        "keyRequired": "Nhập API key cho mọi key được nhóm.",
-        "protocolDuplicate": "Mỗi giao thức chỉ có một key được nhóm."
-      },
-      "openaiEntries": "Key tương thích OpenAI",
-      "codexEntries": "Key Codex API",
-      "anthropicEntries": "Key Anthropic",
-      "geminiEntries": "Key Gemini",
+    "kimi": {
+      "ambiguousProtocols": "Có nhiều mục Kimi dùng {{protocols}}. Hãy sửa chúng trong danh sách nhà cung cấp, theo đúng loại của từng mục.",
+      "partialMutationWarning": "Thay đổi dừng giữa chừng nên một số giao thức có thể đã được lưu. Danh sách đang hiển thị trạng thái hiện tại. Hãy kiểm tra trước khi thử lại.",
+      "protocol": "Giao thức",
       "protocols": {
-        "anthropic": "Anthropic",
         "openai": "Tương thích OpenAI",
-        "gemini": "Gemini",
-        "codexResponses": "Codex API (Responses)"
+        "claude": "Anthropic",
+        "codex": "Codex (Responses)"
+      },
+      "endpoints": {
+        "domestic": "Trung Quốc đại lục",
+        "overseas": "Quốc tế"
       }
     },
     "status": {
-      "active": "Đang hoạt động",
       "disabled": "Đã tắt",
-      "notSet": "Chưa đặt",
-      "none": "Không",
-      "notConfigured": "Chưa cấu hình",
-      "defaultSuffix": "(mặc định)"
+      "notConfigured": "Chưa cấu hình"
     },
     "detail": {
       "title": "Chi tiết",
-      "metadataTitle": "Metadata",
       "fields": {
-        "identifier": "Định danh",
         "baseUrl": "Base URL",
-        "proxyUrl": "URL Proxy",
         "prefix": "Tiền tố",
-        "models": "Model",
         "headers": "Header",
-        "authIndex": "Chỉ mục xác thực",
-        "excludedModels": "Model bị loại trừ",
-        "apiKeyEntries": "Mục API key"
-      }
+        "excludedModels": "Model bị loại trừ"
+      },
+      "requests": "Yêu cầu gần đây",
+      "noRequests": "Chưa có yêu cầu nào."
     },
     "form": {
-      "createEyebrow": "Mới",
-      "editEyebrow": "Chỉnh sửa",
       "name": "Tên",
       "apiKey": "API key",
       "apiKeyCreatePlaceholder": "Nhập API key",
@@ -2166,7 +2047,6 @@
       "priority": "Ưu tiên",
       "weight": "Trọng số điều phối",
       "weightHint": "Mặc định 1 · ≤ 0 bị loại trừ · tối đa 1.000.000",
-      "disabled": "Tắt mục này",
       "websockets": "Bật WebSocket",
       "testModel": "Model kiểm thử",
       "testModelHint": "Chỉ dùng để kiểm thử kết nối; không được lưu",
@@ -2178,18 +2058,16 @@
       "headersSection": "Header yêu cầu",
       "addHeader": "Thêm header",
       "excludedSection": "Model bị loại trừ",
-      "excludedDisabledNote": "“*” nghĩa là toàn bộ provider bị tắt — hãy dùng công tắc Đã tắt ở trên thay thế.",
+      "excludedDisabledNote": "“*” tắt toàn bộ nhà cung cấp. Hãy dùng công tắc Bật ở trên cùng.",
       "cloakSection": "Cài đặt Cloak",
       "cloakMode": "Chế độ",
       "cloakStrict": "Chế độ nghiêm ngặt",
       "cloakSensitiveWords": "Từ nhạy cảm (mỗi dòng một từ)",
-      "apiKeyEntriesSection": "Mục API key",
+      "apiKeyEntriesSection": "Khóa API",
       "apiKeyEntry": "Key #{{index}}",
-      "addApiKeyEntry": "Thêm mục key",
+      "addApiKeyEntry": "Thêm khóa",
       "showApiKey": "Hiện API key",
       "hideApiKey": "Ẩn API key",
-      "disableCooling": "Tắt cooling",
-      "disableCoolingHint": "Chỉ tắt cửa sổ cooldown thất bại cho credential hoặc provider này",
       "modelImage": "Cho phép endpoint ảnh",
       "modelImageHint": "Cho phép model này trên /v1/images/generations và /v1/images/edits",
       "showAllEntries": "Hiện tất cả ({{count}})",
@@ -2223,17 +2101,15 @@
       "fingerprintProfileClaudeCodeCli": "Claude Code CLI",
       "fingerprintProfileHint": "Mặc định giữ nguyên prompt và header của phía gọi, hoặc chọn sử dụng dấu vân tay yêu cầu của Claude Code CLI.",
       "sections": {
-        "connection": "Kết nối",
-        "connectivity": "Kiểm tra kết nối",
         "routing": "Điều phối",
         "advanced": "Nâng cao"
       },
       "headerName": "Tên header",
-      "headerValue": "Giá trị header"
+      "headerValue": "Giá trị header",
+      "enabled": "Bật"
     },
     "delete": {
-      "title": "Xóa tài nguyên",
-      "confirm": "Xóa {{name}}? Thao tác này không thể hoàn tác."
+      "title": "Xóa nhà cung cấp"
     },
     "toast": {
       "created": "Đã tạo",
@@ -2270,7 +2146,6 @@
       "selectAll": "Chọn kết quả tìm kiếm",
       "clearAll": "Bỏ chọn kết quả tìm kiếm",
       "selectedCount": "{{selected}} / {{total}}",
-      "alreadyAdded": "Đã thêm",
       "close": "Đóng",
       "apply": "Áp dụng ({{count}})",
       "applyChanges": "Áp dụng (+{{added}} / −{{removed}})",
@@ -2293,9 +2168,6 @@
         "empty": "Chưa cấu hình model nào"
       },
       "clearFilters": "Xóa bộ lọc"
-    },
-    "modelCatalog": {
-      "notLoaded": "Chưa tải"
     },
     "behavior": {
       "title": "Hành vi dành riêng cho provider",
@@ -2352,9 +2224,7 @@
       "invalidMaxIdle": "Số kết nối rảnh tối đa phải là số nguyên an toàn.",
       "empty": "Để trống",
       "valueSource": "{{field}}: nguồn giá trị",
-      "inheritHint": "Các trường kế thừa dùng cài đặt của kết nối. Chọn để trống hoặc ghi đè để đặt giá trị riêng cho khóa này.",
-      "disableKey": "Tắt khóa này",
-      "disableShort": "Tắt"
+      "inheritHint": "Các trường kế thừa dùng cài đặt của kết nối. Chọn để trống hoặc ghi đè để đặt giá trị riêng cho khóa này."
     },
     "runtimePolicy": {
       "title": "Chính sách thực thi nâng cao",
@@ -2399,19 +2269,17 @@
         "continue-and-cooldown": "Tiếp tục và cooldown"
       }
     },
-    "card": {
-      "requests": "Yêu cầu"
-    },
     "picker": {
-      "featured": "Kết nối nhanh",
-      "featuredBadge": "Đề xuất",
-      "oneKey": "Một key cho {{count}} giao thức",
-      "official": "API chính thức",
-      "custom": "Tùy chỉnh",
-      "connect": "Kết nối",
-      "connected": "Đã kết nối {{count}}",
       "onboardingTitle": "Kết nối nhà cung cấp AI đầu tiên",
-      "moreQuickConnect": "Thêm đối tác kết nối nhanh"
+      "compatibleHint": "Mọi dịch vụ khác có API kiểu OpenAI",
+      "onboardingHint": "Chọn loại và nhập khóa API. Tài khoản đăng nhập được thêm ở trang Tài khoản."
+    },
+    "loadFailed": "Không tải được nhà cung cấp: {{message}}",
+    "row": {
+      "failing": "{{failed}}/{{total}} yêu cầu gần đây bị lỗi",
+      "defaultEndpoint": "Endpoint mặc định",
+      "modelCount_one": "{{count}} model",
+      "modelCount_other": "{{count}} model"
     }
   },
   "devin_quota": {
@@ -2571,11 +2439,14 @@
     "group_settings": "Cài đặt",
     "group_models": "Mô hình"
   },
+  "row_list": {
+    "actions": "Thao tác cho {{name}}",
+    "enable": "Bật {{name}}"
+  },
   "client_keys": {
     "label": "Nhãn",
     "add": "Thêm khóa API",
     "edit": "Sửa khóa API",
-    "intro": "Ai được dùng proxy, với tài khoản nào và đến giới hạn nào",
     "empty": "Chưa có khóa API",
     "empty_hint": "Thêm khóa để một ứng dụng có thể dùng proxy.",
     "unnamed": "Khóa chưa đặt tên",
@@ -2588,17 +2459,15 @@
     "error_no_accounts": "Chọn ít nhất một tài khoản.",
     "error_duplicate": "Khóa API này đã tồn tại.",
     "error_save": "Không lưu được khóa API.",
-    "global_limits": "Giới hạn trên mọi tài khoản",
-    "global_limits_hint": "So với mức trung bình của mọi tài khoản mà khóa này được dùng, tính riêng cho Claude và Codex. Phần của riêng khóa được ước tính theo số token.",
     "window_5h": "5 giờ",
     "window_weekly": "Hằng tuần",
-    "limit_account": "Dừng khi các tài khoản đã dùng đến",
-    "limit_own": "Dừng khi riêng khóa này đã dùng",
+    "limit_account": "Giới hạn tài khoản",
+    "limit_own": "Giới hạn riêng",
     "limit_account_5h": "Giới hạn tài khoản, 5 giờ",
     "limit_account_weekly": "Giới hạn tài khoản, hằng tuần",
     "limit_own_5h": "Giới hạn riêng, 5 giờ",
     "limit_own_weekly": "Giới hạn riêng, hằng tuần",
-    "no_limit": "Không",
+    "no_limit": "Không giới hạn",
     "limits": "Giới hạn",
     "accounts": "Tài khoản",
     "accounts_hint": "Phiên mới được chia theo trọng số. Để trống tính là 1, còn 0 chỉ dùng tài khoản khi không còn tài khoản nào khác. Nếu không đặt trọng số, định tuyến thông thường sẽ quyết định.",
@@ -2607,17 +2476,13 @@
     "disabled": "Đã tắt",
     "account_missing": "Tài khoản không còn tồn tại",
     "access_all": "Mọi tài khoản",
-    "access_some": "Tài khoản: {{value}}",
-    "has_weights": "Có trọng số",
-    "has_account_limits": "Giới hạn theo tài khoản",
     "no_quota": "Chưa có số liệu hạn mức.",
     "own": "Khóa này",
     "account_used": "Tài khoản",
-    "of_limit": "{{value}} (giới hạn {{limit}})",
+    "of_limit": "{{value}} / {{limit}}",
     "limit_reached": "Đã đạt giới hạn",
     "resets": "Đặt lại {{time}}",
     "today": "Hôm nay",
-    "last_days": "{{value}} ngày qua",
     "tokens": "token",
     "requests": "Yêu cầu",
     "breakdown": "Mức dùng theo tài khoản và mô hình",
@@ -2632,10 +2497,29 @@
     "external_scope": "Mô hình",
     "external_scope_all": "Claude và Codex",
     "external_scope_codex": "Chỉ Codex",
-    "external_scope_claude": "Chỉ Claude"
+    "external_scope_claude": "Chỉ Claude",
+    "up_to": "tối đa {{limit}}",
+    "line_own_weekly": "Khóa này, hằng tuần",
+    "line_own_5h": "Khóa này, 5 giờ",
+    "line_account_weekly": "Tài khoản, hằng tuần",
+    "line_account_5h": "Tài khoản, 5 giờ",
+    "days": "{{value}} ngày",
+    "show_usage": "Mức dùng của {{name}}",
+    "copy": "Sao chép khóa",
+    "tokens_per_day": "Token mỗi ngày",
+    "not_used": "Không dùng trong {{value}} ngày qua.",
+    "usage_total": "{{tokens}} token trong {{requests}} yêu cầu suốt {{value}} ngày",
+    "quota_use": "Mức dùng hạn mức",
+    "window": "Khung thời gian",
+    "reset": "Đặt lại",
+    "rules": "Quy tắc",
+    "account_rules": "Quy tắc cho từng tài khoản",
+    "rules_per_account": "Trọng số và giới hạn cho từng tài khoản",
+    "limits_hint": "Tính theo phần trăm hạn mức, riêng cho Claude và Codex. Nếu khóa dùng được nhiều tài khoản thì lấy mức trung bình. Để trống nghĩa là không giới hạn.",
+    "limit_own_hint": "Dừng khóa này khi riêng khóa này đã dùng hết phần đó. Phần đã dùng được ước tính theo số token.",
+    "limit_account_hint": "Dừng khóa này khi tài khoản đã được dùng đến mức đó, bất kể ai dùng."
   },
   "external_proxies": {
-    "intro": "Các máy chủ CLIProxyAPI khác, tách biệt với tài khoản của bạn",
     "add": "Thêm proxy ngoài",
     "edit": "Sửa proxy ngoài",
     "empty": "Chưa có proxy ngoài",
@@ -2659,6 +2543,7 @@
     "unused": "Chưa có khóa API nào được dùng proxy này. Hãy cho phép ở trang Khóa API.",
     "used_by": "Được dùng bởi: {{names}}",
     "delete_title": "Xóa proxy ngoài",
-    "delete_message": "\"{{name}}\" sẽ bị xóa cùng các khóa đã lưu. Khóa API đang dùng nó mất quyền truy cập ngay."
+    "delete_message": "\"{{name}}\" sẽ bị xóa cùng các khóa đã lưu. Khóa API đang dùng nó mất quyền truy cập ngay.",
+    "load_failed": "Không tải được proxy ngoài: {{message}}"
   }
 }
