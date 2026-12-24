@@ -1,33 +1,49 @@
-/* ============================================================
- * OAuth 页壳层：纯布局，视觉细节都在各组件的 colocated 模块里。
- * ============================================================ */
+@use '../../styles/mixins' as *;
 
 .page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
   width: 100%;
   min-width: 0;
 }
 
-.section {
+.header {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 8px;
+  align-items: flex-start;
+  gap: 8px;
 }
 
-.sectionLabel {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  font-size: 14px;
   color: var(--text-secondary);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
+
+  @include mobile {
+    min-height: 40px;
+  }
 }
 
-/* 磁贴网格：一屏看全所有提供商（窄屏自动单列）；280 让常见宽度下 6 家排成 3+3 */
+.title {
+  @include page-title;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  gap: 10px;
+  gap: 8px;
 }

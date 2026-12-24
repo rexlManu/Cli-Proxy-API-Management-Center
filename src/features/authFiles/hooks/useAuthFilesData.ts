@@ -31,7 +31,7 @@ import { downloadAuthFiles } from '../downloadActions';
 import { isRuntimeOnlyAuthFile } from '@/features/authFiles/constants';
 
 export type LoadFilesOptions = {
-  /** 后台刷新：不置 loading（网格保持内容），改用 refreshing 标志。 */
+  /** Keeps the list on screen instead of showing placeholders. */
   background?: boolean;
 };
 
@@ -46,7 +46,6 @@ export type UseAuthFilesDataResult = {
   selectedFiles: Set<string>;
   selectionCount: number;
   loading: boolean;
-  refreshing: boolean;
   error: string;
   uploading: boolean;
   deleting: string | null;
@@ -86,7 +85,6 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
   const [filesRevision, setFilesRevision] = useState(-1);
   const [files, setFiles] = useState<AuthFileItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -110,7 +108,6 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
   const invalidateInFlightLoads = useCallback(() => {
     loadRequestIdRef.current += 1;
     setLoading(false);
-    setRefreshing(false);
   }, []);
   const onFilesMutatedRef = useRef(onFilesMutated);
   useEffect(() => {
@@ -216,9 +213,7 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
         requestId === loadRequestIdRef.current &&
         connectionRevision === apiClient.getConnectionRevision();
 
-      if (background) {
-        setRefreshing(true);
-      } else {
+      if (!background) {
         setLoading(true);
         setError('');
       }
@@ -236,7 +231,6 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
       } finally {
         if (isCurrentRequest()) {
           setLoading(false);
-          setRefreshing(false);
         }
       }
     },
@@ -330,7 +324,7 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
     (name: string) => {
       const revision = apiClient.getConnectionRevision();
       showConfirmation({
-        title: t('auth_files.delete_title', { defaultValue: 'Delete File' }),
+        title: t('common.delete'),
         message: t('auth_files.delete_confirm', { name }),
         variant: 'danger',
         confirmText: t('common.confirm'),
@@ -580,7 +574,6 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
     selectedFiles,
     selectionCount,
     loading,
-    refreshing,
     error,
     uploading,
     deleting,

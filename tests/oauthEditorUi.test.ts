@@ -37,8 +37,6 @@ function renderWorkspace(overrides: Partial<ModelRulesWorkspaceProps> = {}) {
   return render(
     createElement(ModelRulesWorkspace, {
       kind: 'alias',
-      title: 'OAuth Model Aliases',
-      meta: ['2 providers', '5 mappings'],
       status: 'ready',
       errorMessage: '',
       unsupportedTitle: 'Upgrade required',
@@ -114,7 +112,6 @@ describe('model rules workspace UI', () => {
     const ready = renderWorkspace();
     expect(ready).toContain('id="rail"');
     expect(ready).toContain('id="stage-content"');
-    expect(ready).toContain('2 providers');
     expect(ready.match(/aria-pressed="true"/g)).toHaveLength(1);
 
     const loading = renderWorkspace({ status: 'loading' });
@@ -131,13 +128,34 @@ describe('model rules workspace UI', () => {
     expect(failed).not.toContain('id="stage-content"');
   });
 
-  test('the header carries only title, telemetry and controls, with no subtitle', () => {
+  test('the header names the page once and marks the open kind of rules', () => {
     const markup = renderWorkspace();
     const header = markup.slice(markup.indexOf('<header'), markup.indexOf('</header>'));
-    expect(header).toContain('<h1');
-    expect(header).toContain('OAuth Model Aliases');
-    // The single paragraph left in the header is the mono telemetry line.
-    expect(header.match(/<p\b/g)).toHaveLength(1);
-    expect(header).toContain('5 mappings');
+    expect(header).toContain(`>${en.model_rules.section_label}</h1>`);
+    expect(header).not.toMatch(/<p[ >]/);
+    const open = header.match(/<button[^>]*aria-pressed="true"[^>]*>([^<]*)</)?.[1];
+    expect(open).toBe(en.model_rules.kind_alias);
+  });
+
+  test('the rail lists known providers and only suggests the others', () => {
+    const item = { icon: null, dirty: false };
+    const markup = render(
+      createElement(ProviderRail, {
+        items: [
+          { ...item, key: 'codex', label: 'Codex', count: 0, idle: false },
+          { ...item, key: 'kimi', label: 'Kimi', count: 0, idle: true },
+        ],
+        selected: '',
+        total: 0,
+        disabled: false,
+        onSelect: noop,
+      })
+    );
+    const buttons = markup
+      .match(/<button[\s\S]*?<\/button>/g)!
+      .map((b) => b.replace(/<[^>]+>/g, ''));
+    // Nothing is counted while there is nothing to count.
+    expect(buttons).toEqual([en.model_rules.scope_all, 'Codex']);
+    expect(markup).toMatch(/<datalist[^>]*><option value="kimi">Kimi<\/option><\/datalist>/);
   });
 });

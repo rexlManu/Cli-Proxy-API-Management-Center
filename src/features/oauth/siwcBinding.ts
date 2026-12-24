@@ -9,13 +9,6 @@ export function supportsSiwcBinding(file: AuthFileItem): boolean {
   );
 }
 
-/** Credentials that can be picked as the SIWC binding target, sorted by name. */
-export function listSiwcTargets(files: readonly AuthFileItem[]): AuthFileItem[] {
-  return files
-    .filter(supportsSiwcBinding)
-    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-}
-
 export type SiwcBindingStatus = 'active' | 'invalid' | 'bound' | 'unbound';
 
 export function getSiwcBindingStatus(file: AuthFileItem): SiwcBindingStatus {

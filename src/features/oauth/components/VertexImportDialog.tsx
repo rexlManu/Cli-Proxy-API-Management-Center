@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { FieldLabel } from '@/components/ui/FieldLabel';
@@ -65,7 +66,6 @@ export function VertexImportDialog({
         {result ? (
           <div className={dialogStyles.result} role="status">
             <svg className={dialogStyles.successMark} viewBox="0 0 52 52" aria-hidden="true">
-              <circle className={dialogStyles.successRing} cx="26" cy="26" r="24" />
               <path className={dialogStyles.successCheck} d="M16 27l7 7 14-15" />
             </svg>
             <div className={dialogStyles.resultTitle}>{t('vertex_import.result_title')}</div>
@@ -80,12 +80,12 @@ export function VertexImportDialog({
               </dl>
             )}
             <div className={dialogStyles.resultActions}>
-              <button type="button" className={dialogStyles.secondary} onClick={onViewAuthFiles}>
+              <Button type="button" variant="secondary" onClick={onViewAuthFiles}>
                 {t('auth_login.view_auth_files')}
-              </button>
-              <button type="button" className={dialogStyles.primary} onClick={onImportAnother}>
+              </Button>
+              <Button type="button" onClick={onImportAnother}>
                 {t('vertex_import.import_another')}
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
@@ -113,9 +113,11 @@ export function VertexImportDialog({
                 onDrop={handleDrop}
                 aria-describedby={fileHintId}
               >
-                <span className={styles.dropGlyph} aria-hidden="true">
-                  {vertex.file ? <IconFileText size={18} /> : <IconUpload size={18} />}
-                </span>
+                {vertex.file ? (
+                  <IconFileText size={20} aria-hidden="true" />
+                ) : (
+                  <IconUpload size={20} aria-hidden="true" />
+                )}
                 <span className={styles.dropText}>
                   <span className={vertex.file ? styles.fileName : styles.dropTitle}>
                     {vertex.file ? vertex.file.name : t('vertex_import.drop_hint')}
@@ -155,17 +157,12 @@ export function VertexImportDialog({
             )}
 
             <div>
-              <button
-                type="button"
-                className={dialogStyles.primary}
-                onClick={onImport}
-                disabled={!vertex.file || vertex.loading}
-              >
+              <Button type="button" onClick={onImport} disabled={!vertex.file || vertex.loading}>
                 {vertex.loading && (
                   <IconLoader2 size={14} className={dialogStyles.spinning} aria-hidden="true" />
                 )}
                 {t('vertex_import.import_button')}
-              </button>
+              </Button>
             </div>
           </div>
         )}

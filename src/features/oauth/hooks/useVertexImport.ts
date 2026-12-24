@@ -26,9 +26,8 @@ const isJsonFile = (file: File) => file.name.toLowerCase().endsWith('.json');
 export function useVertexImport(options: {
   /** 对话框开着时结果内联展示；关着（上传中途关闭）才用 toast 兜底。 */
   isFocused: () => boolean;
-  onCredentialAdded: () => void;
 }) {
-  const { isFocused, onCredentialAdded } = options;
+  const { isFocused } = options;
   const { t } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
   const [vertex, setVertex] = useState<VertexImportState>({ location: '', loading: false });
@@ -66,7 +65,6 @@ export function useVertexImport(options: {
       };
       setVertex((prev) => ({ ...prev, loading: false, result }));
       notifyAuthFilesChanged();
-      onCredentialAdded();
       if (!isFocused()) showNotification(t('vertex_import.success'), 'success');
     } catch (err: unknown) {
       const message = getErrorMessage(err);

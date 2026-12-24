@@ -1,25 +1,30 @@
 .results {
-  list-style: none;
-  padding: 0;
   margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .result {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 0 16px;
   padding: 12px 0;
-  border-bottom: 1px solid var(--border-color);
+  font-size: 14px;
+
+  & + & {
+    border-top: 1px solid var(--border-color);
+  }
 }
 
 .identity {
   flex: 1;
   min-width: 0;
+  font-weight: 450;
   overflow-wrap: anywhere;
 }
 
 .success {
-  color: var(--success-color);
+  color: var(--text-secondary);
 }
 
 .failure {
@@ -28,7 +33,8 @@
 
 .error {
   width: 100%;
-  margin: 0;
+  margin: 4px 0 0;
+  font-size: 13px;
   color: var(--text-secondary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;

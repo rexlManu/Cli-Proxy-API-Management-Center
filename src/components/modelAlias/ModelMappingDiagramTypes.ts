@@ -30,4 +30,5 @@ export interface ContextMenuState {
   data?: string;
 }
 
-export type DiagramLine = { path: string; color: string; id: string };
+/** `nodes` are the keys of every node the link belongs to. */
+export type DiagramLine = { path: string; id: string; nodes: string[] };

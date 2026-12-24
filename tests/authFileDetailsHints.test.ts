@@ -156,7 +156,6 @@ describe('auth file details sheet hints', () => {
       const { auth_files: messages } = (await Bun.file(
         `src/i18n/locales/${locale}.json`
       ).json()) as { auth_files: Record<string, string> };
-      expect(messages.weight_tooltip).not.toMatch(/<[^>]+>/);
       expect(messages.weight_hint).not.toMatch(/<[^>]+>/);
       expect(messages.weight_strategy_note).toMatch(/<settingsLink>[^<]+<\/settingsLink>/);
     }

@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { InfoTip } from '@/components/ui/Tooltip';
 import { IconExternalLink, IconLoader2 } from '@/components/ui/icons';
@@ -12,19 +13,22 @@ import styles from './OAuthFlowDialog.module.scss';
 
 export interface DialogHeading {
   title: string;
-  caption: string;
+  /** The account a dialog is about; a plain sign-in has none. */
+  caption?: string;
   icon: string;
 }
 
 export function DialogTitle({ title, caption, icon }: DialogHeading) {
   return (
     <span className={styles.heading}>
-      <span className={styles.headingGlyph}>
-        <BrandGlyph src={icon} size={22} className={styles.headingImage} />
-      </span>
+      <BrandGlyph src={icon} size={28} className={styles.headingImage} />
       <span className={styles.headingText}>
         <span className={styles.headingTitle}>{title}</span>
-        <span className={styles.headingCaption}>{caption}</span>
+        {caption && (
+          <span className={styles.headingCaption} title={caption}>
+            {caption}
+          </span>
+        )}
       </span>
     </span>
   );
@@ -40,8 +44,6 @@ export interface OAuthFlowDialogProps {
   supportsCallback: boolean;
   /** 提供商专属的登录注意事项，挂在「打开授权页」步骤标题后的 InfoTip 里。 */
   signInNote?: string;
-  /** 赞助商：品牌蓝主按钮 + 顶部的注册链接行。 */
-  sponsor?: { url: string; label: string };
   onStart: () => void;
   onCancel: () => void;
   onCallbackChange: (value: string) => void;
@@ -61,7 +63,7 @@ export function OAuthFlowDialog(props: OAuthFlowDialogProps) {
       open={open}
       onClose={onClose}
       width={500}
-      className={props.sponsor ? `${styles.dialog} ${styles.sponsorDialog}` : styles.dialog}
+      className={styles.dialog}
       title={<DialogTitle {...heading} />}
       footer={view === 'flow' ? <FlowStatusBar {...props} /> : undefined}
     >
@@ -69,20 +71,6 @@ export function OAuthFlowDialog(props: OAuthFlowDialogProps) {
         {view === 'success' ? <SuccessView {...props} /> : <FlowBody {...props} view={view} />}
       </div>
     </Modal>
-  );
-}
-
-/** 赞助商的注册入口：链接不能藏进提示气泡（键盘够不到），所以单独成行常驻。 */
-function SponsorSignUp({ sponsor }: { sponsor: { url: string; label: string } }) {
-  const { t } = useTranslation();
-  return (
-    <p className={styles.hint}>
-      <span className={styles.signUpPrompt}>{t('auth_login.sign_up_prompt')}</span>{' '}
-      <a className={styles.inlineLink} href={sponsor.url} target="_blank" rel="noopener noreferrer">
-        {sponsor.label}
-        <IconExternalLink size={11} aria-hidden="true" />
-      </a>
-    </p>
   );
 }
 
@@ -100,13 +88,9 @@ function FlowBody(props: OAuthFlowDialogProps & { view: Exclude<FlowView, 'succe
           <p className={styles.hint}>{text('config_required')}</p>
         </div>
         <div>
-          <button
-            type="button"
-            className={styles.primary}
-            onClick={() => fieldId && props.onConfigure(fieldId)}
-          >
+          <Button type="button" onClick={() => fieldId && props.onConfigure(fieldId)}>
             {t('auth_login.go_to_config')}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -115,16 +99,15 @@ function FlowBody(props: OAuthFlowDialogProps & { view: Exclude<FlowView, 'succe
   if (view !== 'flow') {
     return (
       <div className={styles.stack}>
-        {props.sponsor && <SponsorSignUp sponsor={props.sponsor} />}
         {view === 'failed' && (
           <div className={styles.alert} role="alert">
             {text('oauth_status_error')} {state.error || ''}
           </div>
         )}
         <div>
-          <button type="button" className={styles.primary} onClick={onStart}>
+          <Button type="button" onClick={onStart}>
             {view === 'failed' ? t('auth_login.restart_login') : text('oauth_button')}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -132,7 +115,6 @@ function FlowBody(props: OAuthFlowDialogProps & { view: Exclude<FlowView, 'succe
 
   return (
     <div className={styles.stack}>
-      {props.sponsor && <SponsorSignUp sponsor={props.sponsor} />}
       {state.proxyUrl && (
         <p className={styles.proxyNote}>
           <span>{t('auth_login.login_proxy_in_use')}</span>
@@ -233,15 +215,14 @@ function OpenStep({ state, text, signInNote }: OAuthFlowDialogProps) {
         {url && <CopyButton value={url} label={text('copy_link')} />}
       </div>
       <div>
-        <button
+        <Button
           type="button"
-          className={styles.primary}
           disabled={!url}
           onClick={() => url && window.open(url, '_blank', 'noopener,noreferrer')}
         >
           {text('open_link')}
           <IconExternalLink size={14} aria-hidden="true" />
-        </button>
+        </Button>
       </div>
     </Step>
   );
@@ -310,16 +291,12 @@ function CallbackStep({
           aria-invalid={feedback?.tone === 'error'}
           aria-describedby={feedback ? `${feedbackId} ${hintId}` : hintId}
         />
-        <button
-          type="submit"
-          className={styles.secondary}
-          disabled={disabled || state.callbackSubmitting}
-        >
+        <Button type="submit" variant="secondary" disabled={disabled || state.callbackSubmitting}>
           {state.callbackSubmitting && (
             <IconLoader2 size={14} className={styles.spinning} aria-hidden="true" />
           )}
           {t('auth_login.oauth_callback_button')}
-        </button>
+        </Button>
       </form>
       {feedback && (
         <p
@@ -359,9 +336,10 @@ function FlowStatusBar({ providerId, state, text, onStart, onCancel }: OAuthFlow
         </span>
       </p>
       {canCancel ? (
-        <button
+        <Button
           type="button"
-          className={styles.ghost}
+          variant="ghost"
+          size="sm"
           onClick={onCancel}
           disabled={state.cancelling}
         >
@@ -369,11 +347,11 @@ function FlowStatusBar({ providerId, state, text, onStart, onCancel }: OAuthFlow
             <IconLoader2 size={13} className={styles.spinning} aria-hidden="true" />
           )}
           {t('auth_login.devin_oauth_cancel')}
-        </button>
+        </Button>
       ) : failed ? (
-        <button type="button" className={styles.ghost} onClick={onStart}>
+        <Button type="button" variant="ghost" size="sm" onClick={onStart}>
           {t('auth_login.restart_login')}
-        </button>
+        </Button>
       ) : (
         <span className={styles.statusAside}>{t('auth_login.waiting_background_hint')}</span>
       )}
@@ -386,17 +364,16 @@ function SuccessView({ text, onStart, onViewAuthFiles }: OAuthFlowDialogProps) {
   return (
     <div className={styles.result} role="status">
       <svg className={styles.successMark} viewBox="0 0 52 52" aria-hidden="true">
-        <circle className={styles.successRing} cx="26" cy="26" r="24" />
         <path className={styles.successCheck} d="M16 27l7 7 14-15" />
       </svg>
       <div className={styles.resultTitle}>{text('oauth_status_success')}</div>
       <div className={styles.resultActions}>
-        <button type="button" className={styles.secondary} onClick={onViewAuthFiles}>
+        <Button type="button" variant="secondary" onClick={onViewAuthFiles}>
           {t('auth_login.view_auth_files')}
-        </button>
-        <button type="button" className={styles.primary} onClick={onStart}>
+        </Button>
+        <Button type="button" onClick={onStart}>
           {t('auth_login.login_another_account')}
-        </button>
+        </Button>
       </div>
     </div>
   );
