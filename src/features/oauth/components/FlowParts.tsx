@@ -54,7 +54,7 @@ export function FlowSteps({ children }: { children: ReactNode }) {
   );
 }
 
-export function FlowStep({
+function FlowStep({
   title,
   titleFor,
   note,

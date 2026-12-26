@@ -198,6 +198,9 @@ export function PluginsPage() {
           />
           {hasSearch ? (
             <InputGroup className="md:w-72">
+              <InputGroupAddon>
+                <IconSearch size={14} />
+              </InputGroupAddon>
               <InputGroupInput
                 type="search"
                 value={filter}
@@ -205,9 +208,6 @@ export function PluginsPage() {
                 placeholder={t('plugin_management.search_placeholder')}
                 aria-label={t('plugin_management.search_label')}
               />
-              <InputGroupAddon align="inline-end">
-                <IconSearch size={16} />
-              </InputGroupAddon>
             </InputGroup>
           ) : null}
         </div>

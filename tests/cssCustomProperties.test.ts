@@ -6,7 +6,6 @@ const PROVIDED = [
   '--anchor-width',
   '--available-width',
   '--available-height',
-  '--accordion-panel-height',
 ];
 
 function findUndefinedReads(files: [string, string][]) {

@@ -549,7 +549,12 @@ export function SystemPage() {
             </nav>
           </CardContent>
           <CardFooter>
-            <Button variant="ghost" size="sm" onClick={handleClearLoginStorage}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="-ml-2"
+              onClick={handleClearLoginStorage}
+            >
               {t('system_info.clear_login_button')}
             </Button>
           </CardFooter>

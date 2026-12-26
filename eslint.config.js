@@ -8,11 +8,11 @@ import { plugin as shadcn } from '@shadcn/lint';
 // @shadcn/lint: DESIGN.md as lint errors that say what to use instead.
 // Which classes a page may pass to an ayane component; the rest belongs to its variants.
 const containers =
-  '^(CardContent|CardHeader|CardFooter|Tabs|TabsContent|PopoverContent|SheetContent|SheetHeader|SheetBody|Field|FieldGroup|Collapsible|Stat|StatusFeed|TooltipContent|AccordionContent|ScrollArea)$';
+  '^(CardContent|CardHeader|CardFooter|Tabs|TabsContent|PopoverContent|SheetContent|SheetHeader|SheetBody|Field|FieldGroup|Collapsible|Stat|StatusFeed|TooltipContent)$';
 const textParts =
   '^(CardTitle|CardDescription|DialogTitle|Label|FieldLabel|FieldDescription|FieldError|ProgressLabel|StatDelta|Kbd|DropdownMenuItem|TabsTrigger|InputGroupInput|ListRowValue|Table|AlertTitle|AlertDialogDescription)$';
 const tableParts = '^(TableHead|TableCell|TableRow)$';
-const sections = '^(EmptyState|List|Accordion|AccordionItem|SidebarFooter)$';
+const sections = '^(EmptyState|List|SidebarFooter)$';
 const allCategories = ['layout', 'color', 'typography', 'spacing', 'shape', 'effects', 'motion'];
 
 export default tseslint.config(

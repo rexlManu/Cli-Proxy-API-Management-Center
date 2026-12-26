@@ -25,7 +25,7 @@ const applyTheme = (resolved: ResolvedTheme) =>
   document.documentElement.classList.toggle('light', resolved === 'light');
 
 /** Stored themes, including the former second light theme, `white`. */
-export const readStoredTheme = (stored: unknown): Theme => {
+const readStoredTheme = (stored: unknown): Theme => {
   if (stored === 'white') return 'light';
   return stored === 'light' || stored === 'auto' ? stored : 'dark';
 };
