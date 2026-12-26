@@ -40,7 +40,7 @@ $cell-height: 36px;
 
 .header {
   color: var(--text-tertiary);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -123,7 +123,7 @@ $cell-height: 36px;
   min-width: 18px;
   color: var(--text-tertiary);
   font-family: $font-mono;
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -155,7 +155,7 @@ $cell-height: 36px;
   padding-block: calc((#{$cell-height} - 2px - 1.45em) / 2);
   line-height: 1.45;
   font-family: $font-mono;
-  font-size: 12.5px;
+  font-size: 13px;
   resize: vertical;
   field-sizing: content;
 

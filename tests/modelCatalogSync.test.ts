@@ -1,11 +1,8 @@
 import { describe, expect, spyOn, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
 import type { TFunction } from 'i18next';
 import { syncModelCatalog } from '../src/features/authFiles/modelCatalogSync';
 import { modelsApi } from '../src/services/api/models';
 import { apiClient } from '../src/services/api/client';
-
-const read = (path: string) => readFileSync(path, 'utf8');
 
 function harness() {
   let revision = 1;
@@ -154,13 +151,5 @@ describe('global model catalog sync', () => {
     await h.sync();
     expect(h.calls).toBe(0);
     expect(h.loading).toBe(false);
-  });
-
-  test('system model description names both refresh buttons in every locale', () => {
-    for (const locale of ['en', 'zh-CN', 'zh-TW', 'ru', 'vi', 'ko', 'tr']) {
-      const system = JSON.parse(read(`src/i18n/locales/${locale}.json`)).system_info;
-      expect(system.models_desc).toContain(system.models_refresh_button);
-      expect(system.models_desc).toContain(system.models_catalog_refresh_button);
-    }
   });
 });

@@ -1,0 +1,142 @@
+@use '../../styles/mixins' as *;
+
+.trigger {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) ease-out,
+    color var(--dur-hover) ease-out;
+
+  &:hover:not(:disabled),
+  &[aria-expanded='true'] {
+    background: var(--field-bg);
+    color: var(--text-primary);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  @include mobile {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+.menu {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 200px;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--floating-surface);
+  box-shadow: var(--floating-shadow);
+  animation: action-menu-in var(--dur-hover) var(--ease-out-strong);
+}
+
+.item {
+  @include button-reset;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex: none;
+  min-height: 36px;
+  padding: 7px 12px;
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: none;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    background: var(--field-bg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
+
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  &:disabled {
+    color: var(--text-quaternary);
+    cursor: not-allowed;
+  }
+
+  @include mobile {
+    min-height: 44px;
+  }
+}
+
+.danger:not(:disabled) {
+  color: var(--error-color);
+}
+
+.check {
+  display: inline-flex;
+  opacity: 0;
+  transition: opacity var(--dur-press) ease-out;
+
+  &[data-checked] {
+    opacity: 1;
+  }
+}
+
+.separator {
+  flex: none;
+  height: 1px;
+  margin: 4px 12px;
+  background: var(--border-color);
+}
+
+.note {
+  margin: 0;
+  padding: 7px 12px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Uncovered from the button down, like the dialogs. */
+@keyframes action-menu-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu {
+    animation-name: action-menu-fade;
+  }
+}
+
+@keyframes action-menu-fade {
+  from {
+    opacity: 0;
+  }
+}

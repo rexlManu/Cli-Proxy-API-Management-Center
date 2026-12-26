@@ -1,20 +1,16 @@
 import { useCallback, useMemo, useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Collapsible } from '@/components/ui/Collapsible';
 import {
   getPayloadReplaceValidationError,
   hasPayloadParamValidationErrors,
 } from '@/hooks/useVisualConfig';
 import type { PayloadFilterRule, PayloadReplaceRule, PayloadRule } from '@/types/visualConfig';
-import { CONFIG_TAB_ICONS, SECTION_INDEX_LABELS } from '../../constants';
 import type { ConfigSectionProps } from '../../types';
-import { SectionCard } from '../SectionCard';
-import { FieldAnchor, FieldStack } from '../fields/FieldPrimitives';
+import { SettingsSection } from '../SettingsSection';
+import { FieldAnchor, SettingDisclosure } from '../fields/FieldPrimitives';
 import { PayloadFilterRulesEditor } from '../blocks/PayloadFilterRulesEditor';
 import { PayloadReplaceRulesEditor } from '../blocks/PayloadReplaceRulesEditor';
 import { PayloadRulesEditor } from '../blocks/PayloadRulesEditor';
-
-const Icon = CONFIG_TAB_ICONS.payload;
 
 type ValidatedGroup =
   | 'payloadDefaultRules'
@@ -24,7 +20,7 @@ type ValidatedGroup =
   | 'payloadReplaceRules';
 
 /** 06 Payload 配置：默认值 / 原始 JSON / 覆盖 / 替换 / 过滤 六个规则组。 */
-export function SectionPayload({ values, disabled, animateIn, onChange }: ConfigSectionProps) {
+export function SectionPayload({ values, disabled, onChange }: ConfigSectionProps) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState<Partial<Record<ValidatedGroup, boolean>>>({});
 
@@ -84,92 +80,85 @@ export function SectionPayload({ values, disabled, animateIn, onChange }: Config
   );
 
   return (
-    <SectionCard
-      indexLabel={SECTION_INDEX_LABELS.payload}
-      icon={<Icon size={16} />}
-      title={t('config_management.visual.sections.payload.title')}
-      animateIn={animateIn}
-    >
-      <FieldStack>
-        <FieldAnchor fieldId="payloadDefaultRules">
-          <Collapsible
-            label={t('config_management.visual.sections.payload.default_rules')}
-            {...groupProps('payloadDefaultRules')}
-          >
-            <PayloadRulesEditor
-              value={values.payloadDefaultRules}
-              disabled={disabled}
-              onChange={handlePayloadDefaultRulesChange}
-            />
-          </Collapsible>
-        </FieldAnchor>
+    <SettingsSection id="payload">
+      <FieldAnchor fieldId="payloadDefaultRules">
+        <SettingDisclosure
+          label={t('config_management.visual.sections.payload.default_rules')}
+          {...groupProps('payloadDefaultRules')}
+        >
+          <PayloadRulesEditor
+            value={values.payloadDefaultRules}
+            disabled={disabled}
+            onChange={handlePayloadDefaultRulesChange}
+          />
+        </SettingDisclosure>
+      </FieldAnchor>
 
-        <FieldAnchor fieldId="payloadDefaultRawRules">
-          <Collapsible
-            label={t('config_management.visual.sections.payload.default_raw_rules')}
-            {...groupProps('payloadDefaultRawRules')}
-          >
-            <PayloadRulesEditor
-              value={values.payloadDefaultRawRules}
-              disabled={disabled}
-              rawJsonValues
-              onChange={handlePayloadDefaultRawRulesChange}
-            />
-          </Collapsible>
-        </FieldAnchor>
+      <FieldAnchor fieldId="payloadDefaultRawRules">
+        <SettingDisclosure
+          label={t('config_management.visual.sections.payload.default_raw_rules')}
+          {...groupProps('payloadDefaultRawRules')}
+        >
+          <PayloadRulesEditor
+            value={values.payloadDefaultRawRules}
+            disabled={disabled}
+            rawJsonValues
+            onChange={handlePayloadDefaultRawRulesChange}
+          />
+        </SettingDisclosure>
+      </FieldAnchor>
 
-        <FieldAnchor fieldId="payloadOverrideRules">
-          <Collapsible
-            label={t('config_management.visual.sections.payload.override_rules')}
-            {...groupProps('payloadOverrideRules')}
-          >
-            <PayloadRulesEditor
-              value={values.payloadOverrideRules}
-              disabled={disabled}
-              protocolFirst
-              onChange={handlePayloadOverrideRulesChange}
-            />
-          </Collapsible>
-        </FieldAnchor>
+      <FieldAnchor fieldId="payloadOverrideRules">
+        <SettingDisclosure
+          label={t('config_management.visual.sections.payload.override_rules')}
+          {...groupProps('payloadOverrideRules')}
+        >
+          <PayloadRulesEditor
+            value={values.payloadOverrideRules}
+            disabled={disabled}
+            protocolFirst
+            onChange={handlePayloadOverrideRulesChange}
+          />
+        </SettingDisclosure>
+      </FieldAnchor>
 
-        <FieldAnchor fieldId="payloadOverrideRawRules">
-          <Collapsible
-            label={t('config_management.visual.sections.payload.override_raw_rules')}
-            {...groupProps('payloadOverrideRawRules')}
-          >
-            <PayloadRulesEditor
-              value={values.payloadOverrideRawRules}
-              disabled={disabled}
-              protocolFirst
-              rawJsonValues
-              onChange={handlePayloadOverrideRawRulesChange}
-            />
-          </Collapsible>
-        </FieldAnchor>
+      <FieldAnchor fieldId="payloadOverrideRawRules">
+        <SettingDisclosure
+          label={t('config_management.visual.sections.payload.override_raw_rules')}
+          {...groupProps('payloadOverrideRawRules')}
+        >
+          <PayloadRulesEditor
+            value={values.payloadOverrideRawRules}
+            disabled={disabled}
+            protocolFirst
+            rawJsonValues
+            onChange={handlePayloadOverrideRawRulesChange}
+          />
+        </SettingDisclosure>
+      </FieldAnchor>
 
-        <FieldAnchor fieldId="payloadReplaceRules">
-          <Collapsible
-            label={t('config_management.visual.payload_replace.title')}
-            {...groupProps('payloadReplaceRules')}
-          >
-            <PayloadReplaceRulesEditor
-              value={values.payloadReplaceRules}
-              disabled={disabled}
-              onChange={handlePayloadReplaceRulesChange}
-            />
-          </Collapsible>
-        </FieldAnchor>
+      <FieldAnchor fieldId="payloadReplaceRules">
+        <SettingDisclosure
+          label={t('config_management.visual.payload_replace.title')}
+          {...groupProps('payloadReplaceRules')}
+        >
+          <PayloadReplaceRulesEditor
+            value={values.payloadReplaceRules}
+            disabled={disabled}
+            onChange={handlePayloadReplaceRulesChange}
+          />
+        </SettingDisclosure>
+      </FieldAnchor>
 
-        <FieldAnchor fieldId="payloadFilterRules">
-          <Collapsible label={t('config_management.visual.sections.payload.filter_rules')}>
-            <PayloadFilterRulesEditor
-              value={values.payloadFilterRules}
-              disabled={disabled}
-              onChange={handlePayloadFilterRulesChange}
-            />
-          </Collapsible>
-        </FieldAnchor>
-      </FieldStack>
-    </SectionCard>
+      <FieldAnchor fieldId="payloadFilterRules">
+        <SettingDisclosure label={t('config_management.visual.sections.payload.filter_rules')}>
+          <PayloadFilterRulesEditor
+            value={values.payloadFilterRules}
+            disabled={disabled}
+            onChange={handlePayloadFilterRulesChange}
+          />
+        </SettingDisclosure>
+      </FieldAnchor>
+    </SettingsSection>
   );
 }

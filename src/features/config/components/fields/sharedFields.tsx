@@ -1,31 +1,22 @@
-// 6 个高频字段的唯一渲染源：SectionCommon（常用 tab）与各正典分区共用这些组件，
+// 高频字段的唯一渲染源：SectionCommon（常用 tab）与各正典分区共用这些组件，
 // 两处渲染结构性不可能漂移（旧简单模式靠共享 JSX 常量达成同一目的）。
 // 注意：只挂载激活 tab，所以设置行的 DOM id 不会重复。
 
 import { useTranslation } from 'react-i18next';
 import type { VisualConfigValues } from '@/types/visualConfig';
-import { SPONSORS } from '../../sponsors';
-import blockStyles from '../blocks/Blocks.module.scss';
-import { SettingCell, SettingList, TextSetting, ToggleSetting } from './FieldPrimitives';
-import fieldStyles from './Field.module.scss';
+import { LinkSetting, TextSetting, ToggleSetting } from './FieldPrimitives';
 
 export type SharedFieldProps = {
   values: VisualConfigValues;
   disabled: boolean;
   onChange: (patch: Partial<VisualConfigValues>) => void;
-  /**
-   * 原样转给设置行。SettingList 只看直接子元素的 props 排布两列，
-   * 所以「占整行」必须写在调用处（或由 SettingList 给落单行注入），不能藏在组件内部。
-   */
-  wide?: boolean;
 };
 
-export function HostField({ values, disabled, onChange, wide }: SharedFieldProps) {
+export function HostField({ values, disabled, onChange }: SharedFieldProps) {
   const { t } = useTranslation();
   return (
     <TextSetting
       fieldId="host"
-      wide={wide}
       label={t('config_management.visual.sections.server.host')}
       placeholder="0.0.0.0"
       value={values.host}
@@ -40,13 +31,11 @@ export function PortField({
   disabled,
   onChange,
   error,
-  wide,
 }: SharedFieldProps & { error?: string }) {
   const { t } = useTranslation();
   return (
     <TextSetting
       fieldId="port"
-      wide={wide}
       label={t('config_management.visual.sections.server.port')}
       type="number"
       size="sm"
@@ -59,35 +48,13 @@ export function PortField({
   );
 }
 
-export function ProxyUrlField({ values, disabled, onChange, wide }: SharedFieldProps) {
+export function ProxyUrlField({ values, disabled, onChange }: SharedFieldProps) {
   const { t } = useTranslation();
-  // 代理 URL 较长，调用处传 wide 独占整行。赞助跳转（数据见 sponsors.ts，空则不渲染）含链接，
-  // 不能进 InfoTip（键盘够不到提示里的链接），也不是对输入框的说明：走 aside 常驻可见。
-  const sponsor = SPONSORS[0];
   return (
     <TextSetting
       fieldId="proxyUrl"
-      wide={wide}
       size="lg"
       label={t('config_management.visual.sections.network.proxy_url')}
-      aside={
-        sponsor ? (
-          <>
-            {t('config_management.visual.sections.network.proxy_url_sponsor_hint')}{' '}
-            <a
-              className={fieldStyles.fieldSponsorLink}
-              href={sponsor.url}
-              target="_blank"
-              rel="noopener noreferrer sponsored"
-            >
-              {sponsor.logo ? (
-                <img className={fieldStyles.fieldSponsorLogo} src={sponsor.logo} alt="" />
-              ) : null}
-              {sponsor.name}
-            </a>
-          </>
-        ) : undefined
-      }
       placeholder="socks5://user:pass@127.0.0.1:1080/"
       value={values.proxyUrl}
       onChange={(proxyUrl) => onChange({ proxyUrl })}
@@ -100,28 +67,19 @@ export function ProxyUrlField({ values, disabled, onChange, wide }: SharedFieldP
 export function ApiKeysField() {
   const { t } = useTranslation();
   return (
-    <SettingList>
-      <SettingCell fieldId="apiKeys">
-        <div className={blockStyles.apiKeysHeader}>
-          <span className={blockStyles.apiKeysTitle}>
-            {t('config_management.visual.api_keys.label')}
-            <small>{t('config_management.visual.api_keys.managed_hint')}</small>
-          </span>
-          <a className="btn btn-secondary btn-sm" href="#/api-keys">
-            {t('config_management.visual.api_keys.open_page')}
-          </a>
-        </div>
-      </SettingCell>
-    </SettingList>
+    <LinkSetting fieldId="apiKeys" label={t('config_management.visual.api_keys.label')}>
+      <a className="btn btn-secondary btn-sm" href="#/api-keys">
+        {t('config_management.visual.api_keys.open_page')}
+      </a>
+    </LinkSetting>
   );
 }
 
-export function DebugToggle({ values, disabled, onChange, wide }: SharedFieldProps) {
+export function DebugToggle({ values, disabled, onChange }: SharedFieldProps) {
   const { t } = useTranslation();
   return (
     <ToggleSetting
       fieldId="debug"
-      wide={wide}
       label={t('config_management.visual.sections.system.debug')}
       checked={values.debug}
       disabled={disabled}
@@ -130,12 +88,11 @@ export function DebugToggle({ values, disabled, onChange, wide }: SharedFieldPro
   );
 }
 
-export function LoggingToFileToggle({ values, disabled, onChange, wide }: SharedFieldProps) {
+export function LoggingToFileToggle({ values, disabled, onChange }: SharedFieldProps) {
   const { t } = useTranslation();
   return (
     <ToggleSetting
       fieldId="loggingToFile"
-      wide={wide}
       label={t('config_management.visual.sections.system.logging_to_file')}
       checked={values.loggingToFile}
       disabled={disabled}

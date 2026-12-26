@@ -7,7 +7,10 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRowTravel } from '@/components/providers/hooks/useRowTravel';
+import rows from '@/components/providers/RowList.module.scss';
 import { Button } from '@/components/ui/Button';
+import { LoadError } from '@/components/ui/LoadError';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { getTypeLabel } from '@/features/authFiles/constants';
@@ -20,9 +23,9 @@ import { guardConfigConnection } from '@/services/api/configValue';
 import { useAuthStore, useConfigStore, useNotificationStore } from '@/stores';
 import { copyToClipboard } from '@/utils/clipboard';
 import { getErrorMessage } from '@/utils/helpers';
-import { KeyCard } from './components/KeyCard';
 import { KeyEditor, type KeyAccountOption } from './components/KeyEditor';
-import { clientKeyId, externalScope, summarizeUsage } from './model';
+import { KeyRow } from './components/KeyRow';
+import { clientKeyId, externalScope, isExternalAccount, summarizeUsage } from './model';
 import { USAGE_DAYS, useClientKeys, type ClientKey } from './useClientKeys';
 import styles from './ApiKeysPage.module.scss';
 
@@ -45,6 +48,8 @@ function ScopedApiKeysPage({ apiBase }: { apiBase: string }) {
     apiKey: null,
   });
   const [editorOpen, setEditorOpen] = useState(false);
+  const [unfolded, setUnfolded] = useState<string | null>(null);
+  const listRef = useRowTravel<HTMLUListElement>();
 
   const accounts = useMemo<KeyAccountOption[]>(() => {
     if (!data) return [];
@@ -143,64 +148,84 @@ function ScopedApiKeysPage({ apiBase }: { apiBase: string }) {
     });
   };
 
+  const accountNames = (policy: KeyPolicy | null) =>
+    policy?.restrict
+      ? Object.keys(policy.accounts ?? {})
+          .filter((id) => !isExternalAccount(id))
+          .map(accountName)
+      : null;
+  const externalNames = (policy: KeyPolicy | null) =>
+    (data?.externalProxies ?? []).flatMap((proxy) => {
+      const scope = externalScope(policy, proxy.account);
+      if (scope === null) return [];
+      return scope === 'all'
+        ? proxy.name
+        : `${proxy.name} (${t(`client_keys.external_scope_${scope}`)})`;
+    });
+
+  const addButton = (
+    <Button onClick={() => openEditor(null)} disabled={!connected}>
+      {t('client_keys.add')}
+    </Button>
+  );
+
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <h1 className={styles.title}>{t('nav.api_keys')}</h1>
-          <p className={styles.meta}>{t('client_keys.intro')}</p>
-        </div>
-        <Button onClick={() => openEditor(null)} disabled={!connected || !data}>
-          {t('client_keys.add')}
-        </Button>
+    <div className={rows.page} aria-busy={(!data && !error) || undefined}>
+      <header className={rows.header}>
+        <h1>{t('nav.api_keys')}</h1>
+        {data && data.keys.length > 0 && addButton}
       </header>
 
       {error && (
-        <div className={styles.error} role="alert">
-          <span>{t('client_keys.load_failed', { message: error })}</span>
-          <Button variant="secondary" size="sm" onClick={() => void reload()}>
-            {t('common.refresh')}
-          </Button>
-        </div>
+        <LoadError
+          message={t('client_keys.load_failed', { message: error })}
+          onRetry={() => void reload()}
+        />
       )}
 
-      {!data && !error && connected && (
-        <div className={styles.list} aria-hidden="true">
-          <Skeleton height={190} />
-          <Skeleton height={190} />
-        </div>
-      )}
+      {!data && !error && connected && <Skeleton height={236} />}
 
       {data?.keys.length === 0 && (
-        <EmptyState title={t('client_keys.empty')} description={t('client_keys.empty_hint')} />
+        <EmptyState
+          title={t('client_keys.empty')}
+          description={t('client_keys.empty_hint')}
+          action={addButton}
+        />
       )}
 
       {data && data.keys.length > 0 && (
-        <div className={styles.list}>
-          {data.keys.map((key) => {
-            const usage = usageByKey.get(key.id);
-            return usage ? (
-              <KeyCard
-                key={key.id}
-                apiKey={key}
-                usage={usage}
-                nowMs={nowMs}
-                disabled={!connected}
-                accountName={accountName}
-                externalNames={data.externalProxies.flatMap((proxy) => {
-                  const scope = externalScope(key.policy, proxy.account);
-                  if (scope === null) return [];
-                  return scope === 'all'
-                    ? proxy.name
-                    : `${proxy.name} (${t(`client_keys.external_scope_${scope}`)})`;
-                })}
-                providerName={(provider) => getTypeLabel(t, provider)}
-                onCopy={() => void handleCopy(key)}
-                onEdit={() => openEditor(key)}
-                onDelete={() => handleDelete(key)}
-              />
-            ) : null;
-          })}
+        <div className={styles.panel}>
+          {/* Every cell repeats its label for screen readers and on narrow screens. */}
+          <div className={`${styles.keyGrid} ${styles.columns}`} aria-hidden="true">
+            <span />
+            <span>{t('client_keys.accounts')}</span>
+            <span>{t('client_keys.limits')}</span>
+            <span>{t('client_keys.today')}</span>
+            <span>{t('client_keys.days', { value: USAGE_DAYS })}</span>
+          </div>
+          <ul className={rows.list} ref={listRef}>
+            {data.keys.map((key) => {
+              const usage = usageByKey.get(key.id);
+              return usage ? (
+                <KeyRow
+                  key={key.id}
+                  apiKey={key}
+                  usage={usage}
+                  nowMs={nowMs}
+                  disabled={!connected}
+                  expanded={unfolded === key.id}
+                  accountNames={accountNames(key.policy)}
+                  externalNames={externalNames(key.policy)}
+                  accountName={accountName}
+                  providerName={(provider) => getTypeLabel(t, provider)}
+                  onToggle={() => setUnfolded((id) => (id === key.id ? null : key.id))}
+                  onCopy={() => void handleCopy(key)}
+                  onEdit={() => openEditor(key)}
+                  onDelete={() => handleDelete(key)}
+                />
+              ) : null;
+            })}
+          </ul>
         </div>
       )}
 

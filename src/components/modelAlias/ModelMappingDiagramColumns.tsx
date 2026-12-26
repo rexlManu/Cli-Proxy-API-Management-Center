@@ -1,11 +1,11 @@
 import type { DragEvent, MouseEvent as ReactMouseEvent, RefObject } from 'react';
+import { IconChevronDown } from '@/components/ui/icons';
 import type { AliasNode, ProviderNode, SourceNode } from './ModelMappingDiagramTypes';
 import styles from './ModelMappingDiagram.module.scss';
 
 interface ProviderColumnProps {
   providerNodes: ProviderNode[];
   collapsedProviders: Set<string>;
-  getProviderColor: (provider: string) => string;
   providerGroupHeights?: Record<string, number>;
   providerRefs: RefObject<Map<string, HTMLDivElement>>;
   onToggleCollapse: (provider: string) => void;
@@ -18,7 +18,6 @@ interface ProviderColumnProps {
 export function ProviderColumn({
   providerNodes,
   collapsedProviders,
-  getProviderColor,
   providerGroupHeights = {},
   providerRefs,
   onToggleCollapse,
@@ -52,7 +51,7 @@ export function ProviderColumn({
                 else providerRefs.current?.delete(provider);
               }}
               className={`${styles.item} ${styles.providerItem}`}
-              style={{ borderLeftColor: getProviderColor(provider) }}
+              data-node={`provider:${provider}`}
               onContextMenu={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -66,11 +65,12 @@ export function ProviderColumn({
                 aria-label={collapsed ? expandLabel : collapseLabel}
                 title={collapsed ? expandLabel : collapseLabel}
               >
-                <span className={collapsed ? styles.chevronRight : styles.chevronDown} />
+                <IconChevronDown
+                  size={14}
+                  className={collapsed ? styles.chevronRight : undefined}
+                />
               </button>
-              <span className={styles.providerLabel} style={{ color: getProviderColor(provider) }}>
-                {provider}
-              </span>
+              <span className={styles.providerLabel}>{provider}</span>
               <span className={styles.itemCount}>{sources.length}</span>
             </div>
           </div>
@@ -84,7 +84,6 @@ interface SourceColumnProps {
   providerNodes: ProviderNode[];
   collapsedProviders: Set<string>;
   sourceRefs: RefObject<Map<string, HTMLDivElement>>;
-  getProviderColor: (provider: string) => string;
   selectedSourceId?: string | null;
   onSelectSource?: (source: SourceNode) => void;
   draggedSource: SourceNode | null;
@@ -103,7 +102,6 @@ export function SourceColumn({
   providerNodes,
   collapsedProviders,
   sourceRefs,
-  getProviderColor,
   selectedSourceId,
   onSelectSource,
   draggedSource,
@@ -141,6 +139,7 @@ export function SourceColumn({
             } ${dropTargetSource === source.id ? styles.dropTarget : ''} ${
               selectedSourceId === source.id ? styles.selected : ''
             }`}
+            data-node={`source:${source.id}`}
             onClick={() => onSelectSource?.(source)}
             draggable={draggable}
             onDragStart={(e) => onDragStart(e, source)}
@@ -157,13 +156,6 @@ export function SourceColumn({
             <span className={styles.itemName} title={source.name}>
               {source.name}
             </span>
-            <div
-              className={styles.dot}
-              style={{
-                background: getProviderColor(source.provider),
-                opacity: source.aliases.length > 0 ? 1 : 0.3,
-              }}
-            />
           </div>
         ));
       })}
@@ -226,6 +218,7 @@ export function AliasColumn({
           } ${draggedAlias === node.alias ? styles.dragging : ''} ${
             selectedAlias === node.alias ? styles.selected : ''
           }`}
+          data-node={`alias:${node.alias}`}
           onClick={() => onSelectAlias?.(node.alias)}
           draggable={draggable}
           onDragStart={(e) => onDragStart(e, node.alias)}
@@ -239,7 +232,6 @@ export function AliasColumn({
             onContextMenu(e, 'alias', node.alias);
           }}
         >
-          <div className={`${styles.dot} ${styles.dotLeft}`} />
           <span className={styles.itemName} title={node.alias}>
             {node.alias}
           </span>

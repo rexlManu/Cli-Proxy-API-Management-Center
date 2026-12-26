@@ -14,6 +14,7 @@ import { GOOGLE_ULTRA_CONFIG } from './providers/googleUltra/data';
 import { META_CONFIG } from './providers/meta/data';
 import { PLUGIN_CONFIG } from './providers/plugin/data';
 import { XAI_CONFIG } from './providers/xai/data';
+import type { QuotaCardState } from './providers';
 import type { QuotaProviderType } from './providers/types';
 import { QUOTA_TAB_ORDER, type QuotaSortMode, type QuotaTabId } from './constants';
 
@@ -134,6 +135,22 @@ export function buildTabCounts(entries: QuotaFileEntry[]): Record<string, number
     counts[entry.type] += 1;
   }
   return counts;
+}
+
+export type QuotaStates = Record<QuotaProviderType, Record<string, QuotaCardState>>;
+
+/** `current`, but accounts that are being checked keep their last successful reading. */
+export function keepLastReadings(previous: QuotaStates, current: QuotaStates): QuotaStates {
+  const readings = { ...current };
+  for (const type of QUOTA_TAB_ORDER) {
+    readings[type] = Object.fromEntries(
+      Object.entries(current[type]).map(([key, state]) => {
+        const last = previous[type][key];
+        return [key, state.status === 'loading' && last?.status === 'success' ? last : state];
+      })
+    );
+  }
+  return readings;
 }
 
 export const isQuotaRefreshDisabled = (

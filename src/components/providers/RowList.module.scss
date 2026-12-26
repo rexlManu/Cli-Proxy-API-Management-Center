@@ -1,0 +1,158 @@
+/* The row pattern of the gateway pages: one panel, one line between rows, and per row a
+   name that opens the editor, its facts, and the actions at the end. */
+
+.list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--bg-primary);
+}
+
+.row {
+  position: relative;
+  min-width: 0;
+  padding: 14px 12px 14px 18px;
+  background: var(--bg-primary);
+
+  + .row {
+    border-top: 1px solid var(--border-color);
+  }
+
+  @media (max-width: $breakpoint-mobile) {
+    padding: 12px 8px 14px 16px;
+  }
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.identityText {
+  min-width: 0;
+}
+
+.name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.4;
+
+  button {
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transition: color var(--dur-hover) ease-out;
+
+    &:hover:not(:disabled) {
+      color: var(--primary-color);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+
+    // A larger touch area that does not push the lines apart.
+    @media (max-width: $breakpoint-mobile) {
+      min-width: 40px;
+      margin-block: -10px;
+      padding-block: 10px;
+    }
+  }
+}
+
+.sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.failed {
+  color: var(--failure-badge-text);
+}
+
+.fact {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.mono {
+  font-family: $font-mono;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+
+  // Switches are small. On phones the area around them reacts too.
+  > label {
+    justify-content: center;
+
+    @media (max-width: $breakpoint-mobile) {
+      min-width: 44px;
+      min-height: 40px;
+    }
+  }
+}
+
+.off .name button:not(:hover) {
+  color: var(--text-tertiary);
+}
+
+/* ---------- page frame shared by the three pages ---------- */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+
+  h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    color: var(--text-primary);
+  }
+}

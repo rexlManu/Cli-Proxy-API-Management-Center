@@ -1,15 +1,14 @@
-// Secondary text on the dashboard and system pages: definitions live in InfoTips after their
-// labels, restating subtitles and descriptions are gone, and destructive-action notes stay
-// visible. Static markup only; hover, focus and tap behaviour and the visual layout need a
-// browser.
+// Secondary text on the dashboard and system pages: nothing restates a heading. Static markup
+// only; hover, focus and tap behaviour and the visual layout need a browser.
 
 import { afterAll, describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import i18n from '../src/i18n/index';
 import { DashboardPage } from '../src/features/dashboard/DashboardPage';
+import { AttentionList } from '../src/features/dashboard/components/AttentionList';
+import { TrafficPanel } from '../src/features/dashboard/components/TrafficPanel';
 import { SystemPage } from '../src/pages/SystemPage';
 
 // Injected by Vite at build time; the system page reads it during render.
@@ -22,70 +21,94 @@ afterAll(async () => {
 
 const renderPage = (component: () => ReturnType<typeof createElement> | null) =>
   renderToStaticMarkup(createElement(MemoryRouter, null, createElement(component)));
-const infoTipNames = (html: string) =>
-  (html.match(/<button\b[^>]*data-info-tip=""[^>]*>/g) ?? []).map(
-    (tag) => tag.match(/aria-label="([^"]*)"/)?.[1]
-  );
-const read = (path: string) => readFileSync(path, 'utf8');
+const markup = (element: ReturnType<typeof createElement>) =>
+  renderToStaticMarkup(createElement(MemoryRouter, null, element));
 
-const stripSvg = (html: string) => html.replace(/<svg\b[\s\S]*?<\/svg>/g, '<svg/>');
-/** Markup of the first element opened by `marker` up to the end of its section. */
-const sectionFrom = (html: string, marker: string) => {
-  const rest = html.slice(html.indexOf(marker));
-  return rest.slice(0, rest.indexOf('</section>'));
-};
+const traffic = (failed: number) => ({
+  buckets: [
+    { time: '10:00-10:10', success: 3, failed: 0 },
+    { time: '10:10-10:20', success: 5, failed },
+  ],
+  totalSuccess: 8,
+  totalFailure: failed,
+  total: 8 + failed,
+  successRate: (8 / (8 + failed)) * 100,
+  peakTotal: 5 + failed,
+  peakIndex: 1,
+  windowMinutes: 20,
+});
 
 describe('dashboard', () => {
-  test('stat tiles are a label and a number; definitions sit in InfoTips', async () => {
+  test('names the connection state and stays quiet while there is nothing to show', async () => {
     await i18n.changeLanguage('en');
     const html = renderPage(DashboardPage);
-    expect(infoTipNames(html)).toEqual([
-      `More information about ${i18n.t('dashboard.stat_models')}`,
-    ]);
-    expect(html).toContain(`hidden="">${i18n.t('dashboard.stat_models_hint')}</span>`);
+    expect(html).toContain(i18n.t('common.disconnected'));
+    expect(html).not.toContain(i18n.t('dashboard.all_clear'));
+    expect(html).not.toContain('<section');
+  });
 
-    // Disconnected (no meters): every tile ends at its number, with no caption line under it.
-    const stats = stripSvg(sectionFrom(html, `aria-label="${i18n.t('dashboard.stats_aria')}"`));
-    const tiles = stats.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
-    expect(tiles).toHaveLength(4);
-    for (const tile of tiles) expect(tile).toMatch(/<\/strong><\/article>$/);
+  test('traffic shows failures and a provider split only when they exist', async () => {
+    await i18n.changeLanguage('en');
+    const one = [{ id: 'claude', total: 8, failure: 0 }];
+    const healthy = markup(createElement(TrafficPanel, { traffic: traffic(0), providers: one }));
+    expect(healthy).toContain('100%');
+    expect(healthy).not.toContain('<b>0</b>');
+    expect(healthy).not.toContain('Claude');
+
+    const failing = markup(
+      createElement(TrafficPanel, {
+        traffic: traffic(2),
+        providers: [...one, { id: 'codex', total: 2, failure: 2 }],
+      })
+    );
+    expect(failing).toContain(`${i18n.t('stats.failure')} <b>2</b>`);
+    expect(failing).toContain('Claude');
+    expect(failing).toContain('Codex');
+    // The chart can be read without a pointer.
+    expect(failing).toMatch(/role="slider"[^>]*tabindex="0"/i);
+    expect(failing).toContain('aria-valuetext="10:10-10:20, Success 5, Failure 2"');
+  });
+
+  test('a long attention list keeps the rest one click away', async () => {
+    await i18n.changeLanguage('en');
+    const files = Array.from({ length: 6 }, (_, index) => ({
+      name: `account-${index}.json`,
+      type: 'claude',
+      unavailable: true,
+    }));
+    const html = markup(
+      createElement(AttentionList, {
+        problems: files,
+        accountName: (file) => file.name,
+        resolvedTheme: 'light',
+      })
+    );
+    expect(html).toContain('6 accounts need attention');
+    expect(html.match(/<a /g)).toHaveLength(4);
+    expect(html).toContain('/auth-files?search=account-0.json');
+    expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>Show 2 more<\/button>/);
   });
 });
 
 describe('system page', () => {
-  test('the models card explains its two buttons in an InfoTip and a tooltip', async () => {
+  test('links are plain and point to the running forks', async () => {
     await i18n.changeLanguage('en');
     const html = renderPage(SystemPage);
-    expect(infoTipNames(html)).toEqual([
-      `More information about ${i18n.t('system_info.models_title')}`,
+    const links = html.match(/<a href="https:[\s\S]*?<\/a>/g) ?? [];
+    expect(links.map((link) => link.match(/href="([^"]*)"/)?.[1])).toEqual([
+      'https://github.com/rexlManu/CLIProxyAPI',
+      'https://github.com/rexlManu/Cli-Proxy-API-Management-Center',
+      'https://help.router-for.me/',
     ]);
-    expect(html).toContain(`hidden="">${i18n.t('system_info.models_desc')}</span>`);
-    // No native titles on the two model buttons: the catalog hint moved into a Tooltip.
-    const actions = html.slice(
-      html.indexOf(i18n.t('system_info.models_title')),
-      html.indexOf(i18n.t('system_info.models_catalog_refresh_button'))
-    );
-    expect(actions).not.toMatch(/<button[^>]*title=/);
-    expect(html).not.toContain(`title="${i18n.t('system_info.models_catalog_refresh_hint')}"`);
-    expect(read('src/pages/SystemPage.tsx')).toMatch(
-      /<Tooltip content=\{t\('system_info\.models_catalog_refresh_hint'\)\}>\s*<Button/
-    );
+    for (const link of links)
+      expect(link).toMatch(/^<a [^>]*rel="noopener noreferrer"[^>]*>[^<]+<\/a>$/);
   });
 
-  test('quick links are titles only; the destructive clear-login note stays visible', async () => {
+  test('the version, the update check and clearing the login data are named actions', async () => {
     await i18n.changeLanguage('en');
-    const html = stripSvg(renderPage(SystemPage));
-    const quickLinks = html.slice(html.indexOf(i18n.t('system_info.quick_links_title')));
-    const cards = quickLinks.match(/<a href="https:[\s\S]*?<\/a>/g) ?? [];
-    expect(cards).toHaveLength(3);
-    for (const card of cards) {
-      // Icon, then the title, then the external-link affordance: nothing else.
-      expect(card).toMatch(
-        /^<a href="https:[^"]*"[^>]*><span><svg\/><\/span><span>[^<]+<\/span><span aria-hidden="true"><svg\/><\/span><\/a>$/
-      );
-    }
-    // The title row directly precedes the links: no description paragraph between them.
-    expect(quickLinks).toMatch(/^[^<]*<\/h2><\/header><div><a href=/);
-    expect(html).toMatch(new RegExp(`<p[^>]*>${i18n.t('system_info.clear_login_desc')}</p>`));
+    const html = renderPage(SystemPage);
+    expect(html).toContain(`aria-label="${i18n.t('footer.version')} 0.0.0-test"`);
+    expect(html).toContain(i18n.t('system_info.version_check_button'));
+    expect(html).toContain(i18n.t('system_info.clear_login_button'));
   });
 });

@@ -1,61 +1,35 @@
 @use '../../../styles/mixins' as *;
 
-/* 悬浮批量操作条：底部居中的玻璃工具栏（--content-center-x 对齐内容列中心） */
-
 .container {
   position: fixed;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   left: var(--content-center-x, 50%);
+  z-index: $z-dropdown - 1;
+  max-width: calc(100vw - 16px);
   transform: translateX(-50%);
-  width: min(960px, calc(100vw - 24px));
-  z-index: $z-dropdown;
-  pointer-events: none;
 }
 
 .bar {
-  pointer-events: auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  padding: 10px 14px;
-  border-radius: 16px;
-  --glass-blur: 14px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-backdrop-filter);
-  box-shadow: var(--shadow-lg);
-}
-
-.left,
-.right {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 8px 8px 20px;
+  background: var(--floating-surface);
+  box-shadow: var(--floating-shadow);
 }
 
 .count {
-  font-family: $font-mono;
-  font-size: 12px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 550;
   font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
-  padding-right: 4px;
   white-space: nowrap;
 }
 
-.bar :global(.btn) {
-  transition:
-    transform var(--dur-press, 160ms) var(--ease-out-strong, ease-out),
-    background-color $transition-fast,
-    border-color $transition-fast,
-    color $transition-fast;
-}
-
-.bar :global(.btn:active:not(:disabled)) {
-  transform: scale(0.96);
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 24px;
 }
 
 @include mobile {
@@ -64,22 +38,15 @@
   }
 
   .bar {
-    flex-direction: column;
-    align-items: stretch;
+    padding-left: 16px;
+
+    :global(.btn) {
+      min-height: 40px;
+    }
   }
 
-  .left,
-  .right {
-    justify-content: center;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bar :global(.btn) {
-    transition: none;
-  }
-
-  .bar :global(.btn:active:not(:disabled)) {
-    transform: none;
+  .actions {
+    gap: 4px;
+    margin-left: auto;
   }
 }

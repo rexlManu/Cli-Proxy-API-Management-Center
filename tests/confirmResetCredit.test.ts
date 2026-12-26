@@ -8,7 +8,12 @@ import type { CodexQuotaState } from '@/types';
 import { formatDateTimeValue } from '@/utils/format';
 
 const i18n = i18next.createInstance();
-await i18n.init({ lng: 'en', resources: { en: { translation: en } } });
+// React escapes already, so the app turns this off as well.
+await i18n.init({
+  lng: 'en',
+  resources: { en: { translation: en } },
+  interpolation: { escapeValue: false },
+});
 const initial = useNotificationStore.getState();
 afterEach(() => {
   mock.restore();

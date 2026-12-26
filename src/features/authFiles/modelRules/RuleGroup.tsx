@@ -7,15 +7,15 @@ export type RuleGroupProps = {
   provider: string;
   label: string;
   icon: string | null;
-  /** mono 遥测，例如「6 条映射」。 */
-  summary: string;
+  /** How much is configured; left out while nothing is. */
+  summary?: string;
   dirty: boolean;
   dirtyLabel: string;
   actions?: ReactNode;
   children: ReactNode;
 };
 
-/** 一个 provider 的规则面板：两个工作台（禁用 / 别名）共用同一副外壳。 */
+/** The rules of one provider, used by both kinds of rules. */
 export function RuleGroup({
   provider,
   label,
@@ -32,24 +32,14 @@ export function RuleGroup({
       <header className={styles.groupHead}>
         <span className={styles.groupIcon} aria-hidden="true">
           <ProviderArtwork provider={provider} src={icon}>
-            <IconNetwork size={16} />
+            <IconNetwork size={20} />
           </ProviderArtwork>
         </span>
-        <div className={styles.groupCopy}>
-          <h2 className={styles.groupTitle} id={headingId}>
-            {label}
-            {dirty ? (
-              <span className={styles.groupDirty} role="img" aria-label={dirtyLabel} />
-            ) : null}
-          </h2>
-          <p className={styles.groupSummary}>
-            <span className={styles.groupKey}>{provider}</span>
-            <span className={styles.metaDot} aria-hidden="true">
-              ·
-            </span>
-            {summary}
-          </p>
-        </div>
+        <h2 className={styles.groupTitle} id={headingId}>
+          {label}
+          {dirty ? <span className={styles.groupDirty} role="img" aria-label={dirtyLabel} /> : null}
+        </h2>
+        {summary ? <p className={styles.groupSummary}>{summary}</p> : null}
         {actions ? <div className={styles.groupActions}>{actions}</div> : null}
       </header>
       {children}

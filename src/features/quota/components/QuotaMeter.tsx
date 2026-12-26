@@ -1,43 +1,48 @@
 /**
- * 额度水位条（原 QuotaProgressBar 的类型化后继）。
- *
- * dataviz 语法：细轨道退居背景，填充按剩余量三档着色（≥70 绿 / ≥30 琥珀 / <30 红），
- * percent === null 渲染空轨道 —— 未知不着色（Medium 类在 width 0 下不可见，行为与旧版一致）。
- * `index` 写入 `--meter-index`，供全页外衣做逐行入场级差；紧凑外衣不消费该变量。
+ * Bar that shows how much of a limit is left. The fill is scaled, not resized, so a refresh
+ * moves it from the previous value to the new one without layout work. An unknown value
+ * draws the empty track only.
  */
 
-import type { CSSProperties } from 'react';
 import type { QuotaClassMap } from '../types';
 
-export const QUOTA_PROGRESS_HIGH_THRESHOLD = 70;
-export const QUOTA_PROGRESS_MEDIUM_THRESHOLD = 30;
+/** Below these a limit counts as low, then as nearly used up. Only those get a status colour. */
+const LOW_PERCENT = 30;
+const CRITICAL_PERCENT = 10;
 
 export interface QuotaMeterProps {
   percent: number | null;
   classes: QuotaClassMap;
-  index?: number;
+  label: string;
 }
 
-export function QuotaMeter({ percent, classes, index }: QuotaMeterProps) {
-  const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-  const normalized = percent === null ? null : clamp(percent, 0, 100);
+export function QuotaMeter({ percent, classes, label }: QuotaMeterProps) {
+  if (percent === null) return <div className={classes.quotaBar} />;
+
+  const left = Math.min(100, Math.max(0, percent));
   const fillClass =
-    normalized === null
-      ? classes.quotaBarFillMedium
-      : normalized >= QUOTA_PROGRESS_HIGH_THRESHOLD
-        ? classes.quotaBarFillHigh
-        : normalized >= QUOTA_PROGRESS_MEDIUM_THRESHOLD
-          ? classes.quotaBarFillMedium
-          : classes.quotaBarFillLow;
-  const widthPercent = Math.round((normalized ?? 0) * 100) / 100;
-  const style: CSSProperties & { '--meter-index'?: number } = { width: `${widthPercent}%` };
-  if (index !== undefined) {
-    style['--meter-index'] = index;
-  }
+    left >= LOW_PERCENT
+      ? classes.quotaBarFillHigh
+      : left >= CRITICAL_PERCENT
+        ? classes.quotaBarFillMedium
+        : classes.quotaBarFillLow;
 
   return (
-    <div className={classes.quotaBar}>
-      <div className={`${classes.quotaBarFill} ${fillClass}`} style={style} />
+    <div
+      className={classes.quotaBar}
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Number(left.toFixed(1))}
+    >
+      <div
+        className={`${classes.quotaBarFill} ${fillClass}`}
+        style={{
+          transform: `scaleX(${Number((left / 100).toFixed(4))})`,
+          transformOrigin: 'left center',
+        }}
+      />
     </div>
   );
 }

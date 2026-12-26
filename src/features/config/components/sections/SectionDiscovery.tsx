@@ -1,7 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { Collapsible } from '@/components/ui/Collapsible';
 import type { ConfigSectionProps } from '../../types';
-import { BlockSetting, SettingList, TextSetting, ToggleSetting } from '../fields/FieldPrimitives';
+import {
+  BlockSetting,
+  SettingDisclosure,
+  SettingList,
+  TextSetting,
+  ToggleSetting,
+} from '../fields/FieldPrimitives';
 import { StringListEditor } from '../blocks/StringListEditor';
 import { getValidationMessage } from '../blocks/shared';
 
@@ -15,14 +20,10 @@ export function SectionDiscovery({
   const { t } = useTranslation();
 
   return (
-    <Collapsible
-      label={t('config_management.visual.serverExtras.discoveryTitle')}
-      defaultOpen={false}
-    >
+    <SettingDisclosure label={t('config_management.visual.serverExtras.discoveryTitle')}>
       <SettingList>
         <ToggleSetting
           fieldId="discoveryEnabled"
-          wide
           label={t('config_management.visual.serverExtras.discoveryEnabled.label')}
           // 折叠组标题里放不下 InfoTip（<summary> 内不嵌可交互元素），
           // 整组的前提条件并入总开关的说明。
@@ -106,6 +107,6 @@ export function SectionDiscovery({
           onChange={(discoveryAuthRequired) => onChange({ discoveryAuthRequired })}
         />
       </SettingList>
-    </Collapsible>
+    </SettingDisclosure>
   );
 }

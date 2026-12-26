@@ -1,5 +1,5 @@
 /**
- * DEV-ONLY preview: plan tiers (standard / premium=gold / flagship=Hetian jade with gold bezel).
+ * DEV-ONLY preview: the cards of several providers with mocked data.
  *
  * Registered in App.tsx only when `import.meta.env.DEV` is true, outside the
  * auth guard, so it can be opened without a backend or real accounts:
@@ -39,7 +39,6 @@ const THEMES: { value: Theme; label: string }[] = [
   { value: 'dark', label: '暗色' },
 ];
 
-const CARD_STAGGER_MS = 50;
 const SIMULATED_REFRESH_MS = 1200;
 
 const file = (name: string, type: string, extra: Partial<AuthFileItem> = {}): AuthFileItem => ({
@@ -240,7 +239,6 @@ export function QuotaTierPreview() {
   const setTheme = useThemeStore((state) => state.setTheme);
   const [accounts] = useState(buildAccounts);
   const [refreshing, setRefreshing] = useState(false);
-  const [replayKey, setReplayKey] = useState(0);
 
   const simulateRefresh = () => {
     setRefreshing(true);
@@ -252,9 +250,7 @@ export function QuotaTierPreview() {
       <header className={styles.toolbar}>
         <div className={styles.titleBlock}>
           <h1 className={styles.title}>额度卡片档位</h1>
-          <p className={styles.subtitle}>
-            开发环境预览，模拟数据。套餐档位：标准 → 金卡 → 和田玉金镶玉。
-          </p>
+          <p className={styles.subtitle}>开发环境预览，模拟数据。</p>
         </div>
         <div className={styles.controls}>
           <div className={styles.segmented} role="group" aria-label="主题">
@@ -276,21 +272,14 @@ export function QuotaTierPreview() {
             onClick={simulateRefresh}
             disabled={refreshing}
           >
-            模拟刷新（档位应保持）
-          </button>
-          <button
-            type="button"
-            className={styles.replay}
-            onClick={() => setReplayKey((key) => key + 1)}
-          >
-            重播入场
+            模拟刷新
           </button>
         </div>
       </header>
 
       <section className={styles.section}>
-        <div key={replayKey} className={pageStyles.grid}>
-          {accounts.map((account, index) => (
+        <div className={pageStyles.grid}>
+          {accounts.map((account) => (
             <QuotaCard
               key={account.entry.file.name}
               entry={account.entry}
@@ -302,7 +291,6 @@ export function QuotaTierPreview() {
               resolvedTheme={resolvedTheme}
               canRefresh
               resetting={false}
-              entranceDelayMs={index * CARD_STAGGER_MS}
               onRefresh={simulateRefresh}
               onReset={() => undefined}
             />

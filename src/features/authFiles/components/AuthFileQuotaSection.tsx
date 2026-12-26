@@ -1,5 +1,5 @@
 import { QuotaErrorMessage } from '@/features/quota/components/QuotaErrorMessage';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useQuotaActions } from '@/features/quota/hooks/useQuotaActions';
 import { useTranslation } from 'react-i18next';
 import {
@@ -19,7 +19,6 @@ import { QUOTA_ADAPTERS, type QuotaCardState } from '@/features/quota/providers'
 import { hasClaudeUsageData } from '@/features/quota/providers/claude/data';
 import styles from './AuthFileQuota.module.scss';
 
-/** Bind the auth-file host's compact styles to the quota rendering contract. */
 const compactQuotaClasses = bindQuotaClasses(styles, 'AuthFileQuota.module.scss');
 
 const assertNever = (value: never): never => {
@@ -66,60 +65,71 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
     (state) => state[adapter.storeSetter] as unknown as QuotaMapUpdater
   );
 
-  const refreshQuotaForFile = useCallback(async () => {
-    if (disableControls) return;
-    if (isRuntimeOnlyAuthFile(file)) return;
-    if (file.disabled) return;
-    if (quota?.status === 'loading' || resettingQuota) return;
+  const refreshQuotaForFile = useCallback(
+    async (quiet = false) => {
+      if (disableControls) return;
+      if (isRuntimeOnlyAuthFile(file)) return;
+      if (file.disabled) return;
+      if (quota?.status === 'loading' || resettingQuota) return;
 
-    const cacheGeneration = captureQuotaCacheGeneration(file.name);
+      const cacheGeneration = captureQuotaCacheGeneration(file.name);
 
-    updateQuotaState((prev) => ({
-      ...prev,
-      [cacheKey]: adapter.buildLoadingState(),
-    }));
+      updateQuotaState((prev) => ({
+        ...prev,
+        [cacheKey]: adapter.buildLoadingState(),
+      }));
 
-    try {
-      const data = await adapter.fetchQuota(file, t);
-      commitIfQuotaCacheCurrent(cacheGeneration, () => {
-        updateQuotaState((prev) => ({
-          ...prev,
-          [cacheKey]: adapter.buildSuccessState(data),
-        }));
-        showNotification(t('auth_files.quota_refresh_success', { name: file.name }), 'success');
-      });
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : t('common.unknown_error');
-      const status = getStatusFromError(err);
-      commitIfQuotaCacheCurrent(cacheGeneration, () => {
-        updateQuotaState((prev) => ({
-          ...prev,
-          [cacheKey]: adapter.buildErrorState(message, status, err),
-        }));
-        showNotification(
-          t('auth_files.quota_refresh_failed', { name: file.name, message }),
-          'error'
-        );
-      });
-    }
-  }, [
-    adapter,
-    cacheKey,
-    disableControls,
-    file,
-    quota?.status,
-    resettingQuota,
-    showNotification,
-    t,
-    updateQuotaState,
-  ]);
+      try {
+        const data = await adapter.fetchQuota(file, t);
+        commitIfQuotaCacheCurrent(cacheGeneration, () => {
+          updateQuotaState((prev) => ({
+            ...prev,
+            [cacheKey]: adapter.buildSuccessState(data),
+          }));
+          if (!quiet) {
+            showNotification(t('auth_files.quota_refresh_success', { name: file.name }), 'success');
+          }
+        });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : t('common.unknown_error');
+        const status = getStatusFromError(err);
+        commitIfQuotaCacheCurrent(cacheGeneration, () => {
+          updateQuotaState((prev) => ({
+            ...prev,
+            [cacheKey]: adapter.buildErrorState(message, status, err),
+          }));
+          if (!quiet) {
+            showNotification(
+              t('auth_files.quota_refresh_failed', { name: file.name, message }),
+              'error'
+            );
+          }
+        });
+      }
+    },
+    [
+      adapter,
+      cacheKey,
+      disableControls,
+      file,
+      quota?.status,
+      resettingQuota,
+      showNotification,
+      t,
+      updateQuotaState,
+    ]
+  );
 
   const quotaStatus = quota?.status ?? 'idle';
+  // Opening the details asks for the quota once; the result shows here, not in a toast.
+  const requested = useRef(false);
+  useEffect(() => {
+    if (requested.current || quotaStatus !== 'idle') return;
+    requested.current = true;
+    void refreshQuotaForFile(true);
+  }, [quotaStatus, refreshQuotaForFile]);
   const canRefreshQuota = !disableControls && !file.disabled && !resettingQuota;
   const canUseResetQuota = canRefreshQuota && quotaStatus !== 'loading';
-  // Idle state already renders a clickable "click to refresh" prompt; only offer the
-  // explicit refresh button once quota has been requested so it can be refreshed again.
-  const showRefreshQuotaAction = quotaStatus !== 'idle';
   const showResetQuotaAction = quota !== undefined && Boolean(adapter.canResetQuota?.(quota));
   const resetQuotaAction =
     adapter.resetQuota && showResetQuotaAction ? (
@@ -127,7 +137,6 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
         type="button"
         variant="secondary"
         size="sm"
-        className={styles.quotaResetCreditButton}
         onClick={() => {
           if (!isRuntimeOnlyAuthFile(file)) resetQuota(file, adapter);
         }}
@@ -145,15 +154,6 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
     <div className={styles.quotaSection}>
       {quotaStatus === 'loading' ? (
         <div className={styles.quotaMessage}>{t(`${adapter.i18nPrefix}.loading`)}</div>
-      ) : quotaStatus === 'idle' ? (
-        <button
-          type="button"
-          className={`${styles.quotaMessage} ${styles.quotaMessageAction}`}
-          onClick={() => void refreshQuotaForFile()}
-          disabled={!canRefreshQuota}
-        >
-          {t(`${adapter.i18nPrefix}.idle`)}
-        </button>
       ) : quotaStatus === 'error' && quota ? (
         <div className={styles.quotaError}>
           <QuotaErrorMessage quota={quota} i18nPrefix={adapter.i18nPrefix} />
@@ -161,18 +161,17 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
       ) : quota && !retainedClaudeUsage ? (
         <adapter.Body quota={quota} classes={compactQuotaClasses} />
       ) : !retainedClaudeUsage ? (
-        <div className={styles.quotaMessage}>{t(`${adapter.i18nPrefix}.idle`)}</div>
+        <div className={styles.quotaMessage}>{t('auth_files.quota_unknown')}</div>
       ) : null}
       {retainedClaudeUsage && quota && <adapter.Body quota={quota} classes={compactQuotaClasses} />}
-      {(showRefreshQuotaAction || resetQuotaAction) && (
+      {!file.disabled && (
         <div className={styles.quotaCardActions}>
           {resetQuotaAction}
-          {showRefreshQuotaAction && (
+          {
             <Button
               type="button"
               variant="secondary"
               size="sm"
-              className={styles.quotaResetCreditButton}
               onClick={() => void refreshQuotaForFile()}
               disabled={!canRefreshQuota || quotaStatus === 'loading'}
               loading={quotaStatus === 'loading'}
@@ -181,7 +180,7 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
               {quotaStatus !== 'loading' && <IconRefreshCw size={14} />}
               {t('auth_files.quota_refresh_single')}
             </Button>
-          )}
+          }
         </div>
       )}
     </div>

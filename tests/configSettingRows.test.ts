@@ -1,23 +1,23 @@
 // 设置行原语：开关 / 输入 / 下拉 / 区块编辑器共用一副骨架，
-// 两列网格的落单补整行逻辑，以及每种行的标签与描述关联。
+// 以及每种行的标签与描述关联。
 // 说明文字默认收进标题后的 InfoTip，并以视觉隐藏副本留给 aria-describedby；
 // keepDescriptionVisible 让它照旧作为可见的一行。
 
 import { describe, expect, test } from 'bun:test';
-import { createElement, Fragment } from 'react';
+import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '@/i18n';
 import {
   BlockSetting,
   FieldShell,
+  LinkSetting,
   SelectSetting,
+  SettingDisclosure,
   SettingList,
   TextSetting,
   ToggleSetting,
 } from '@/features/config/components/fields/FieldPrimitives';
-import { resolveRowSpans } from '@/features/config/components/fields/rowSpans';
-import { SectionCard } from '@/features/config/components/SectionCard';
 
 const noop = () => {};
 const translations = i18n.cloneInstance({ lng: 'en' });
@@ -29,53 +29,9 @@ const infoTipsOf = (markup: string) => markup.match(/<button\b[^>]*data-info-tip
 const elementById = (markup: string, id: string) =>
   markup.match(new RegExp(`<(\\w+)\\b[^>]*\\bid="${id}"[^>]*>(.*?)</\\1>`))?.[0] ?? '';
 
-/** 回显 SettingList 注入的 wide，用来观察补整行结果。 */
-function Probe({ name, wide }: { name: string; wide?: boolean }) {
-  return createElement('i', { 'data-name': name, 'data-wide': String(Boolean(wide)) });
-}
-const probe = (name: string, wide?: boolean) => createElement(Probe, { key: name, name, wide });
-const spansOf = (markup: string) =>
-  [...markup.matchAll(/data-name="([^"]+)" data-wide="(true|false)"/g)].map(
-    ([, name, wide]) => `${name}:${wide}`
-  );
+const probe = (name: string) => createElement('i', { key: name, 'data-name': name });
 
-describe('two-column row spans', () => {
-  test('pairs rows and lets a trailing orphan fill its row', () => {
-    expect(resolveRowSpans([false, false])).toEqual([false, false]);
-    expect(resolveRowSpans([false, false, false])).toEqual([false, false, true]);
-    expect(resolveRowSpans([false])).toEqual([true]);
-    expect(resolveRowSpans([])).toEqual([]);
-  });
-
-  test('a row left alone before a full-width row spans instead of leaving a hole', () => {
-    // a b / c [wide] / d → c 与 d 都会落单
-    expect(resolveRowSpans([false, false, false, true, false])).toEqual([
-      false,
-      false,
-      true,
-      true,
-      true,
-    ]);
-    // [wide] a b → 显式整行后重新从行首配对
-    expect(resolveRowSpans([true, false, false])).toEqual([true, false, false]);
-  });
-
-  test('SettingList flattens fragments and injects wide only into orphans', () => {
-    const markup = render(
-      createElement(
-        SettingList,
-        null,
-        probe('a'),
-        probe('b'),
-        createElement(Fragment, null, probe('c'), probe('d', true)),
-        null,
-        false,
-        probe('e')
-      )
-    );
-    expect(spansOf(markup)).toEqual(['a:false', 'b:false', 'c:true', 'd:true', 'e:true']);
-  });
-
+describe('setting groups', () => {
   test('renders an optional group heading with its description in an InfoTip', () => {
     const markup = render(
       createElement(SettingList, { title: 'Codex', description: 'Group hint' }, probe('a'))
@@ -318,68 +274,30 @@ describe('field shell hint', () => {
   });
 });
 
-describe('section card description', () => {
-  test('moves the description into an InfoTip after the title', () => {
+describe('rows that hold something else than a value', () => {
+  test('a link row names the setting and keeps the link reachable', () => {
     const markup = render(
-      createElement(SectionCard, {
-        title: 'Network',
-        description: 'Proxy and retries',
-        children: null,
+      createElement(LinkSetting, {
+        fieldId: 'apiKeys',
+        label: 'Client API keys',
+        children: createElement('a', { href: '#/api-keys' }, 'Open'),
       })
     );
-    expect(markup).not.toMatch(/<p\b/);
-    expect(markup).toMatch(/<h2\b[^>]*>Network<\/h2><button\b[^>]*data-info-tip/);
-    expect(attr(infoTipsOf(markup)[0], 'aria-label')).toBe('More information about Network');
+    expect(markup).toContain('id="cfg-field-apiKeys"');
+    expect(markup).toContain('Client API keys</span>');
+    expect(markup).toContain('<a href="#/api-keys">Open</a>');
   });
 
-  test('keepDescriptionVisible keeps the paragraph', () => {
+  test('a disclosure is native details, so search can open it and find its fields', () => {
     const markup = render(
-      createElement(SectionCard, {
-        title: 'Network',
-        description: 'Proxy and retries',
-        keepDescriptionVisible: true,
-        children: null,
-      })
+      createElement(
+        SettingDisclosure,
+        { label: 'TLS' },
+        createElement(TextSetting, { fieldId: 'tlsCert', label: 'Cert', value: '', onChange: noop })
+      )
     );
-    expect(markup).toMatch(/<p\b[^>]*>Proxy and retries<\/p>/);
-    expect(infoTipsOf(markup)).toHaveLength(0);
-  });
-});
-
-describe('row aside', () => {
-  test('renders visible, focusable content that does not describe the control', () => {
-    const markup = render(
-      createElement(TextSetting, {
-        fieldId: 'proxyUrl',
-        label: 'Proxy URL',
-        aside: createElement('a', { href: 'https://example.test' }, 'Sponsor'),
-        value: '',
-        onChange: noop,
-      })
-    );
-    expect(markup).toContain('<a href="https://example.test">Sponsor</a>');
-    // Not hidden, not in an InfoTip, not part of the input's description.
-    expect(markup).not.toContain('visually-hidden');
-    expect(infoTipsOf(markup)).toHaveLength(0);
-    const input = markup.match(/<input\b[^>]*>/)?.[0] ?? '';
-    expect(input).not.toContain('aria-describedby');
-  });
-
-  test('sits alongside an InfoTip description without merging into it', () => {
-    const markup = render(
-      createElement(TextSetting, {
-        fieldId: 'proxyUrl',
-        label: 'Proxy URL',
-        description: 'Explanation',
-        aside: createElement('a', { href: 'https://example.test' }, 'Sponsor'),
-        value: '',
-        onChange: noop,
-      })
-    );
-    const input = markup.match(/<input\b[^>]*>/)?.[0] ?? '';
-    const hint = elementById(markup, attr(input, 'aria-describedby')!);
-    expect(hint).toContain('Explanation');
-    expect(hint).not.toContain('Sponsor');
-    expect(infoTipsOf(markup)).toHaveLength(1);
+    expect(markup).toMatch(/^<details\b(?![^>]*\bopen\b)/);
+    expect(markup).toMatch(/<summary\b[^>]*>.*TLS.*<\/summary>/);
+    expect(markup).toContain('id="cfg-field-tlsCert"');
   });
 });

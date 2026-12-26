@@ -38,9 +38,10 @@ import {
   IconSidebarRouting,
   IconSidebarSystem,
   IconChevronDown,
+  IconCheck,
   IconSearch,
 } from '@/components/ui/icons';
-import { INLINE_LOGO_JPEG } from '@/assets/logoInline';
+import { INLINE_LOGO } from '@/assets/logoInline';
 import {
   useAuthStore,
   useLoginTransitionStore,
@@ -57,8 +58,6 @@ import {
   resolvePluginAssetURL,
   type PluginResourceEntry,
 } from '@/features/plugins/pluginResources';
-import { APIKEY_FUN_DISPLAY_NAME } from '@/features/providers/sponsor';
-import { hasApiKeyFunConfig } from '@/features/providers/sponsorBundle';
 import { triggerHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { LANGUAGE_LABEL_KEYS, LANGUAGE_ORDER } from '@/utils/constants';
@@ -68,7 +67,6 @@ import type { AuthFileItem, Theme } from '@/types';
 
 const sidebarIcons: Record<string, ReactNode> = {
   dashboard: <IconSidebarDashboard size={18} />,
-  quickStart: <IconSidebarProviders size={18} />,
   aiProviders: <IconSidebarProviders size={18} />,
   authFiles: <IconSidebarAuthFiles size={18} />,
   oauth: <IconSidebarOauth size={18} />,
@@ -270,55 +268,11 @@ const headerIcons = {
   ),
 };
 
-const THEME_CARDS: Array<{
-  key: Theme;
-  labelKey: string;
-  colors: { bg: string; card: string; border: string; text: string; textMuted: string };
-}> = [
-  {
-    key: 'auto',
-    labelKey: 'theme.auto',
-    colors: {
-      bg: 'linear-gradient(135deg, #ffffff 0 50%, #0e0f12 50% 100%)',
-      card: 'linear-gradient(135deg, #ffffff 0 50%, #16171b 50% 100%)',
-      border: '#bdbdbd',
-      text: '#0e3f66',
-      textMuted: 'linear-gradient(135deg, #c9c9c9 0 50%, #565865 50% 100%)',
-    },
-  },
-  {
-    key: 'white',
-    labelKey: 'theme.white',
-    colors: {
-      bg: '#ffffff',
-      card: '#ffffff',
-      border: '#e6e6e6',
-      text: '#0e3f66',
-      textMuted: '#a09ea4',
-    },
-  },
-  {
-    key: 'light',
-    labelKey: 'theme.light',
-    colors: {
-      bg: '#efece5',
-      card: '#fbfaf6',
-      border: '#e0dcd2',
-      text: '#0e3f66',
-      textMuted: '#a09ea4',
-    },
-  },
-  {
-    key: 'dark',
-    labelKey: 'theme.dark',
-    colors: {
-      bg: '#0e0f12',
-      card: '#16171b',
-      border: '#2a2b32',
-      text: '#5fa8de',
-      textMuted: '#858794',
-    },
-  },
+const THEMES: Array<{ key: Theme; labelKey: string }> = [
+  { key: 'auto', labelKey: 'theme.auto' },
+  { key: 'white', labelKey: 'theme.white' },
+  { key: 'light', labelKey: 'theme.light' },
+  { key: 'dark', labelKey: 'theme.dark' },
 ];
 
 const renderMainRoutes = (location: Location) => <MainRoutes location={location} />;
@@ -336,7 +290,6 @@ export function MainLayout() {
 
   const fetchConfig = useConfigStore((state) => state.fetchConfig);
   const clearCache = useConfigStore((state) => state.clearCache);
-  const config = useConfigStore((state) => state.config);
 
   const theme = useThemeStore((state) => state.theme);
   const setTheme = useThemeStore((state) => state.setTheme);
@@ -647,7 +600,6 @@ export function MainLayout() {
     },
     {
       id: 'gateway',
-      labelKey: 'nav_groups.gateway',
       items: [
         {
           path: '/auth-files',
@@ -659,12 +611,6 @@ export function MainLayout() {
               ? t('sidebar.auth_files_count', { count: authFilesCount })
               : undefined,
           icon: sidebarIcons.authFiles,
-        },
-        {
-          path: '/oauth',
-          labelKey: 'nav.oauth',
-          metaKey: 'nav_meta.oauth',
-          icon: sidebarIcons.oauth,
         },
         {
           path: '/ai-providers',
@@ -684,17 +630,6 @@ export function MainLayout() {
           metaKey: 'nav_meta.api_keys',
           icon: sidebarIcons.apiKeys,
         },
-        // The sponsor page is only worth a slot once it holds a real configuration.
-        ...(hasApiKeyFunConfig(config)
-          ? [
-              {
-                path: '/quick-start',
-                label: APIKEY_FUN_DISPLAY_NAME,
-                metaKey: 'nav_meta.quick_start',
-                icon: sidebarIcons.quickStart,
-              },
-            ]
-          : []),
         {
           path: '/routing',
           labelKey: 'nav.routing',
@@ -705,7 +640,6 @@ export function MainLayout() {
     },
     {
       id: 'control',
-      labelKey: 'nav_groups.control',
       items: [
         {
           path: '/config',
@@ -747,6 +681,38 @@ export function MainLayout() {
   useLayoutEffect(() => {
     navOrderRef.current = navOrder;
   });
+  // The marker slides to the open page, so a page change reads as a move in the list.
+  const navSectionRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const section = navSectionRef.current;
+    if (!section) return;
+    const place = () => {
+      const active = section.querySelector<HTMLElement>('a.nav-item.active');
+      if (!active) {
+        delete section.dataset.marker;
+        return;
+      }
+      const top =
+        active.getBoundingClientRect().top -
+        section.getBoundingClientRect().top +
+        section.scrollTop;
+      section.style.setProperty('--marker-y', `${top}px`);
+      section.style.setProperty('--marker-height', `${active.offsetHeight}px`);
+      // The first position must not animate, so motion starts one frame later.
+      if (section.dataset.marker === undefined) {
+        section.dataset.marker = 'placed';
+        requestAnimationFrame(() => {
+          if (section.dataset.marker) section.dataset.marker = 'moving';
+        });
+      }
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(section);
+    for (const group of section.querySelectorAll('.nav-group')) observer.observe(group);
+    return () => observer.disconnect();
+  }, [location.pathname, navOrder.length]);
+
   const getRouteOrder = useCallback((pathname: string) => {
     const order = navOrderRef.current;
     const trimmedPath =
@@ -755,6 +721,7 @@ export function MainLayout() {
 
     const authFilesIndex = order.indexOf('/auth-files');
     if (authFilesIndex !== -1) {
+      if (normalizedPath === '/oauth') return authFilesIndex + 0.3;
       if (normalizedPath === '/auth-files') return authFilesIndex;
       if (normalizedPath.startsWith('/auth-files/')) {
         if (normalizedPath.startsWith('/auth-files/oauth-excluded')) return authFilesIndex + 0.1;
@@ -781,7 +748,7 @@ export function MainLayout() {
     const from = normalize(fromPathname);
     const to = normalize(toPathname);
     const isAuthFiles = (pathname: string) =>
-      pathname === '/auth-files' || pathname.startsWith('/auth-files/');
+      pathname === '/auth-files' || pathname === '/oauth' || pathname.startsWith('/auth-files/');
     if (isAuthFiles(from) && isAuthFiles(to)) return 'ios';
     return 'vertical';
   }, []);
@@ -874,6 +841,15 @@ export function MainLayout() {
   const shortcutText = getSidebarShortcutLabel(isMac);
   const paletteShortcut = isMac ? '⌘K' : 'Ctrl K';
 
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) setSidebarOpen(false);
+    };
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [sidebarOpen]);
+
   const openPalette = () => {
     setSidebarOpen(false);
     hideRailTooltip();
@@ -881,6 +857,13 @@ export function MainLayout() {
   };
 
   const paletteItems: PaletteItem[] = [
+    {
+      id: 'page:/oauth',
+      group: 'pages',
+      label: t('nav.oauth'),
+      icon: sidebarIcons.oauth,
+      run: () => navigate('/oauth'),
+    },
     ...navItems.map((item) => ({
       id: `page:${item.path}`,
       group: 'pages' as const,
@@ -894,7 +877,7 @@ export function MainLayout() {
       label: t('header.refresh_all'),
       run: () => void handleRefreshAll(),
     },
-    ...THEME_CARDS.filter((card) => card.key !== theme).map((card) => ({
+    ...THEMES.filter((card) => card.key !== theme).map((card) => ({
       id: `action:theme-${card.key}`,
       group: 'actions' as const,
       label: `${t('theme.switch')}: ${t(card.labelKey)}`,
@@ -957,7 +940,11 @@ export function MainLayout() {
       <NavLink
         key={item.path}
         to={item.path}
-        className={({ isActive }) => `${className} ${isActive ? 'active' : ''}`}
+        className={({ isActive }) => {
+          // Signing in is a step of adding an account.
+          const isSignIn = item.path === '/auth-files' && location.pathname === '/oauth';
+          return `${className} ${isActive || isSignIn ? 'active' : ''}`;
+        }}
         onClick={() => {
           focusedRailItemRef.current = null;
           setSidebarOpen(false);
@@ -1111,7 +1098,7 @@ export function MainLayout() {
         >
           <div className="sidebar-header">
             <div className="sidebar-brand" title={fullBrandName}>
-              <img src={INLINE_LOGO_JPEG} alt="CPAMC logo" className="sidebar-brand-logo" />
+              <img src={INLINE_LOGO} alt="" className="sidebar-brand-logo" />
               {showSidebarLabels && (
                 <span className="sidebar-brand-text">
                   <span className="sidebar-brand-title">{abbrBrandName}</span>
@@ -1165,7 +1152,8 @@ export function MainLayout() {
             )}
           </button>
 
-          <div className="nav-section">
+          <div className="nav-section" ref={navSectionRef}>
+            <span className="nav-marker" aria-hidden="true" />
             {navGroups.map((group, idx) => (
               <div className="nav-group" key={group.id}>
                 {showSidebarLabels
@@ -1216,7 +1204,7 @@ export function MainLayout() {
                       aria-checked={language === lang}
                     >
                       <span>{t(LANGUAGE_LABEL_KEYS[lang])}</span>
-                      {language === lang ? <span className="language-menu-check">✓</span> : null}
+                      {language === lang ? <IconCheck size={14} /> : null}
                     </button>
                   ))}
                 </div>
@@ -1242,54 +1230,21 @@ export function MainLayout() {
               </Button>
               {themeMenuOpen && (
                 <div
-                  className="notification entering theme-menu-popover"
+                  className="notification entering language-menu-popover"
                   role="menu"
                   aria-label={t('theme.switch')}
                 >
-                  {THEME_CARDS.map((tc) => (
+                  {THEMES.map((option) => (
                     <button
-                      key={tc.key}
+                      key={option.key}
                       type="button"
-                      className={`theme-card ${theme === tc.key ? 'active' : ''}`}
-                      onClick={() => handleThemeSelect(tc.key)}
+                      className={`language-menu-option ${theme === option.key ? 'active' : ''}`}
+                      onClick={() => handleThemeSelect(option.key)}
                       role="menuitemradio"
-                      aria-checked={theme === tc.key}
+                      aria-checked={theme === option.key}
                     >
-                      <div
-                        className="theme-card-preview"
-                        style={{
-                          background: tc.colors.bg,
-                          border: `1px solid ${tc.colors.border}`,
-                        }}
-                      >
-                        <div
-                          className="theme-card-header"
-                          style={{
-                            background: tc.colors.card,
-                            borderBottom: `1px solid ${tc.colors.border}`,
-                          }}
-                        />
-                        <div className="theme-card-body">
-                          <div
-                            className="theme-card-sidebar"
-                            style={{
-                              background: tc.colors.card,
-                              borderRight: `1px solid ${tc.colors.border}`,
-                            }}
-                          />
-                          <div className="theme-card-content" style={{ background: tc.colors.bg }}>
-                            <div
-                              className="theme-card-line"
-                              style={{ background: tc.colors.textMuted }}
-                            />
-                            <div
-                              className="theme-card-line short"
-                              style={{ background: tc.colors.textMuted }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                      <span className="theme-card-label">{t(tc.labelKey)}</span>
+                      <span>{t(option.labelKey)}</span>
+                      {theme === option.key ? <IconCheck size={14} /> : null}
                     </button>
                   ))}
                 </div>

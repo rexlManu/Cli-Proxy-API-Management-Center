@@ -104,7 +104,7 @@ export function formatUnixTimestamp(value: unknown, locale?: string): string {
   })();
 
   if (Number.isNaN(date.getTime())) return '';
-  return locale ? date.toLocaleString(locale) : date.toLocaleString();
+  return date.toLocaleString(locale || undefined, { hourCycle: 'h23' });
 }
 
 export function parseDateValue(value: unknown): Date | null {
@@ -127,5 +127,5 @@ export function formatDateValue(value: unknown, locale?: string): string {
 export function formatDateTimeValue(value: unknown, locale?: string): string {
   const date = parseDateValue(value);
   if (!date) return '';
-  return locale ? date.toLocaleString(locale) : date.toLocaleString();
+  return date.toLocaleString(locale || undefined, { hourCycle: 'h23' });
 }

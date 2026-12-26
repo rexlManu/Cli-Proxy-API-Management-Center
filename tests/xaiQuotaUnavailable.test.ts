@@ -127,7 +127,7 @@ describe('XaiQuotaBody unavailable weekly usage', () => {
     const markup = render(quotaFor(weeklyConfig({ creditUsagePercent: 37 }), monthlyConfig()));
 
     expect(markup).toContain('class="quotaPercent">63%</span>');
-    expect(markup).toContain('width:63%');
+    expect(markup).toContain('scaleX(0.63)');
     expect(markup).not.toContain('Used 37%');
     expect(markup).not.toContain('Usage unavailable from xAI');
   });
@@ -136,7 +136,7 @@ describe('XaiQuotaBody unavailable weekly usage', () => {
     const markup = render(quotaFor(weeklyConfig({ creditUsagePercent: percent }), monthlyConfig()));
 
     expect(markup).toContain('class="quotaPercent">0%</span>');
-    expect(markup).toContain('width:0%');
+    expect(markup).toContain('scaleX(0)');
   });
 
   test.each([0, 3000])('does not use monthly spending %i as weekly usage', (used) => {
@@ -183,7 +183,7 @@ describe('XaiQuotaBody unavailable weekly usage', () => {
     expect(markup).toContain('Monthly credits');
   });
 
-  test('shows the Grok subscription name and the weekly reset beside it', () => {
+  test('shows the Grok subscription name and the weekly reset only once', () => {
     const quota = quotaFor(
       weeklyConfig({
         creditUsagePercent: 94,
@@ -203,8 +203,7 @@ describe('XaiQuotaBody unavailable weekly usage', () => {
 
     expect(markup).toContain('elitePlanValue');
     expect(markup).toContain('SuperGrok Heavy');
-    expect(markup).toContain('Resets');
-    expect(markup).toContain(formatInstantShort(Date.parse(WEEKLY_PERIOD_END)));
+    expect(markup.split(formatInstantShort(Date.parse(WEEKLY_PERIOD_END)))).toHaveLength(2);
     expect(markup).toContain('GrokChat usage');
     expect(markup).toContain('Prepaid');
     expect(markup).toContain('$2.50');
@@ -229,10 +228,10 @@ describe('XaiQuotaBody unavailable weekly usage', () => {
     expect(markup).toContain('Usage breakdown (shared quota)');
     expect(markup).toContain('GrokBuild usage: 14%');
     expect(markup).toContain('GrokChat usage: 2%');
-    expect(markup).toContain('width:84%');
+    expect(markup).toContain('scaleX(0.84)');
     expect(markup.match(/class="quotaRow"/g)).toHaveLength(1);
-    expect(markup).not.toContain('width:86%');
-    expect(markup).not.toContain('width:98%');
+    expect(markup).not.toContain('scaleX(0.86)');
+    expect(markup).not.toContain('scaleX(0.98)');
   });
 
   test('does not derive a weekly total or product remainder from partial usage', () => {
@@ -250,7 +249,7 @@ describe('XaiQuotaBody unavailable weekly usage', () => {
 
     expect(markup).toContain('GrokBuild usage: 14%');
     expect(markup).toContain('GrokChat usage: Usage unavailable from xAI');
-    expect(markup).not.toContain('width:');
+    expect(markup).not.toContain('scaleX(');
     expect(markup).not.toContain('Used 14%');
   });
 
@@ -267,7 +266,7 @@ describe('XaiQuotaBody unavailable weekly usage', () => {
     expect(markup).toContain('>90%<');
     expect(markup).toContain('$135.00 / $150.00');
     expect(markup).not.toContain('$15.00 / $150.00');
-    expect(markup).toContain('width:90%');
+    expect(markup).toContain('scaleX(0.9)');
   });
 
   test('places disabled pay-as-you-go in the plan row above weekly quota', () => {
@@ -294,8 +293,8 @@ describe('XaiQuotaBody unavailable weekly usage', () => {
     expect(markup).toContain(`<span class="quotaModel">${label}</span>`);
     expect(markup.indexOf(label)).toBeGreaterThan(markup.indexOf('class="quotaRow"'));
     expect(markup).not.toContain(i18n.t('xai_quota.pay_as_you_go_disabled'));
-    expect(markup).toContain('width:75%');
-    expect(markup.split(label)).toHaveLength(2);
+    expect(markup).toContain('scaleX(0.75)');
+    expect(markup.split(`>${label}<`)).toHaveLength(2);
   });
 
   test('keeps the monthly-only zero row when no weekly data exists', () => {

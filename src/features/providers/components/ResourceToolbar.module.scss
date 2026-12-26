@@ -1,43 +1,35 @@
-@use '../../../styles/mixins' as *;
-
-/* 工具栏：高频操作区，无入场动画；控件统一 32px 高的药丸语汇 */
-
 .toolbar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 10px;
+  gap: 8px;
 }
-
-/* ---------- 搜索 ---------- */
 
 .search {
   position: relative;
   display: flex;
   align-items: center;
   flex: 1 1 240px;
-  min-width: 180px;
-  max-width: 340px;
-  height: 34px;
-  padding: 0 10px 0 32px;
-  border-radius: 10px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-secondary);
-  box-sizing: border-box;
-  transition:
-    border-color var(--dur-hover) var(--ease-out-strong),
-    box-shadow var(--dur-hover) var(--ease-out-strong);
+  max-width: 360px;
+  height: 36px;
+  padding: 0 4px 0 36px;
+  background: var(--field-bg);
+  transition: background-color var(--dur-hover) ease-out;
+
+  &:hover {
+    background: var(--field-bg-hover);
+  }
 
   &:focus-within {
-    border-color: var(--border-hover);
-    box-shadow: 0 0 0 3px var(--primary-10);
+    outline: 2px solid var(--primary-color);
+    outline-offset: -1px;
   }
 }
 
 .searchIcon {
   position: absolute;
-  left: 11px;
-  color: var(--text-quaternary);
+  left: 12px;
+  color: var(--text-tertiary);
   pointer-events: none;
 }
 
@@ -45,9 +37,11 @@
   flex: 1;
   min-width: 0;
   height: 100%;
+  padding: 0;
   border: 0;
   background: none;
   outline: none;
+  font: inherit;
   font-size: 13px;
   color: var(--text-primary);
   text-overflow: ellipsis;
@@ -61,127 +55,63 @@
   }
 }
 
-.searchClear {
+.sort {
+  display: inline-flex;
+  gap: 2px;
+  min-width: 190px;
+}
+
+.searchClear,
+.iconToggle,
+.trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
-  margin-right: -4px;
+  flex: none;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
   border: 0;
-  border-radius: $radius-full;
-  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
-  color: var(--text-secondary);
+  background: var(--field-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background-color var(--dur-hover) ease-out;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background: var(--field-bg-hover);
+  }
 
   &:focus-visible {
     outline: 2px solid var(--primary-color);
-    outline-offset: 1px;
+    outline-offset: -1px;
   }
-}
-
-/* ---------- 排序 ---------- */
-
-.sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 150px;
 }
 
 .iconToggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 30px;
-  height: 28px;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-primary);
+  width: 36px;
+  padding: 0;
   color: var(--text-secondary);
-  cursor: pointer;
-  transition:
-    color var(--dur-hover) var(--ease-out-strong),
-    border-color var(--dur-hover) var(--ease-out-strong),
-    transform var(--dur-press) var(--ease-out-strong);
-
-  &:active {
-    transform: scale(0.95);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--primary-color);
-    outline-offset: 1px;
-  }
 }
 
-/* ---------- 模型筛选 ---------- */
+.searchClear {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: none;
+  color: var(--text-secondary);
+}
+
+.active {
+  color: var(--primary-color);
+}
 
 .models {
   position: relative;
-}
-
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: $radius-md;
-  border: 1px solid var(--border-color);
-  background: var(--bg-secondary);
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 550;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  transition:
-    color var(--dur-hover) var(--ease-out-strong),
-    border-color var(--dur-hover) var(--ease-out-strong),
-    background-color var(--dur-hover) var(--ease-out-strong),
-    transform var(--dur-press) var(--ease-out-strong);
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-
-  &:active:not(:disabled) {
-    transform: scale(0.96);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--primary-color);
-    outline-offset: 1px;
-  }
-
-  &[aria-expanded='true'] .pillChevron {
-    transform: rotate(180deg);
-  }
-}
-
-.pillChevron {
-  transition: transform var(--dur-hover) var(--ease-out-strong);
-}
-
-/* 有筛选生效：墨色描边 + 实色文字，一眼可见「列表被收窄了」 */
-.pillActive {
-  color: var(--text-primary);
-  border-color: color-mix(in srgb, var(--text-primary) 45%, transparent);
-  background: color-mix(in srgb, var(--text-primary) 5%, var(--bg-secondary));
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pill:hover:not(:disabled),
-  .iconToggle:hover {
-    color: var(--text-primary);
-    border-color: var(--border-hover);
-  }
-
-  .searchClear:hover {
-    color: var(--text-primary);
-  }
 }
 
 .popover {
@@ -191,57 +121,51 @@
   z-index: $z-dropdown;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   width: min(320px, calc(100vw - 32px));
   padding: 8px;
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
   background: var(--floating-surface);
   box-shadow: var(--floating-shadow);
-  transform-origin: top left;
-  animation: toolbar-popover-in var(--dur-hover) var(--ease-out-strong) both;
+  animation: toolbar-popover-in 160ms var(--ease-out-strong);
 }
 
 @keyframes toolbar-popover-in {
   from {
     opacity: 0;
-    transform: scale(0.96) translateY(-2px);
+    transform: translateY(-4px);
   }
 }
 
 .popoverSearch {
-  height: 30px;
-  padding: 0 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-secondary);
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--field-bg);
   color: var(--text-primary);
-  font-size: 12.5px;
-  outline: none;
+  font: inherit;
+  font-size: 13px;
 
   &:focus {
-    border-color: var(--border-hover);
+    outline: 2px solid var(--primary-color);
+    outline-offset: -1px;
   }
 }
 
 .popoverList {
-  list-style: none;
   margin: 0;
   padding: 0;
   max-height: 280px;
   overflow-y: auto;
+  list-style: none;
 }
 
 .popoverItem {
   width: 100%;
-  padding: 6px 8px;
-  border-radius: 7px;
+  padding: 7px 8px;
   box-sizing: border-box;
-}
 
-@media (hover: hover) and (pointer: fine) {
-  .popoverItem:hover {
-    background: var(--bg-tertiary);
+  &:hover {
+    background: var(--field-bg);
   }
 }
 
@@ -254,67 +178,69 @@
 
 .popoverEmpty {
   padding: 14px 8px;
-  font-size: 12.5px;
-  text-align: center;
-  color: var(--text-tertiary);
+  font-size: 13px;
+  color: var(--text-secondary);
 }
 
 .popoverFooter {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  padding-top: 6px;
-  border-top: 1px solid var(--border-color);
 }
 
 .popoverAction {
+  min-height: 32px;
+  padding: 0 8px;
   border: 0;
   background: none;
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 550;
   color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
   cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--field-bg);
+    color: var(--text-primary);
+  }
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.45;
+    opacity: 0.5;
   }
 
   &:focus-visible {
     outline: 2px solid var(--primary-color);
-    outline-offset: 1px;
+    outline-offset: -2px;
   }
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .popoverAction:hover:not(:disabled) {
-    color: var(--text-primary);
-    background: var(--bg-tertiary);
-  }
-}
-
-@media (max-width: 900px) {
+@media (max-width: $breakpoint-mobile) {
   .search {
     flex-basis: 100%;
     max-width: none;
+    height: 40px;
+  }
+
+  .iconToggle,
+  .trigger {
+    height: 40px;
+  }
+
+  .iconToggle {
+    width: 40px;
+  }
+
+  .sort {
+    flex: 1;
+
+    button[aria-haspopup='listbox'] {
+      height: 40px;
+    }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .search,
-  .iconToggle,
-  .pill,
-  .pillChevron {
-    transition: none;
-  }
-
-  .iconToggle:active,
-  .pill:active:not(:disabled) {
-    transform: none;
-  }
-
   .popover {
     animation: none;
   }

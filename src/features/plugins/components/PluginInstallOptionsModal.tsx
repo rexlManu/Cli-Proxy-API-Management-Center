@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
-import { IconExternalLink } from '@/components/ui/icons';
 import { getErrorMessage } from '@/utils/helpers';
 import type { PluginStoreEntry } from '@/types';
 import { isOfficialPlugin } from '../pluginResources';
@@ -226,11 +225,7 @@ export function PluginInstallOptionsModal({
     hint: string | null,
     disabled: boolean
   ) => (
-    <label
-      className={`${styles.mode} ${versionMode === mode ? styles.modeActive : ''} ${
-        disabled ? styles.modeDisabled : ''
-      }`}
-    >
+    <label className={disabled ? `${styles.mode} ${styles.modeDisabled}` : styles.mode}>
       <input
         type="radio"
         name="plugin-store-install-version-mode"
@@ -246,7 +241,27 @@ export function PluginInstallOptionsModal({
   );
 
   return (
-    <Modal open={Boolean(entry)} onClose={handleClose} title={title} closeDisabled={installing}>
+    <Modal
+      open={Boolean(entry)}
+      onClose={handleClose}
+      title={title}
+      closeDisabled={installing}
+      footer={
+        <>
+          <Button variant="secondary" onClick={handleClose} disabled={installing}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            variant={isOfficialPlugin(entry) ? 'primary' : 'danger'}
+            onClick={onConfirm}
+            disabled={confirmDisabled}
+            loading={installing}
+          >
+            {isUpdate ? t('plugin_store.update') : t('plugin_store.install')}
+          </Button>
+        </>
+      }
+    >
       <div className={styles.body}>
         <p className={styles.message}>{message}</p>
         <div className={styles.field}>
@@ -355,22 +370,8 @@ export function PluginInstallOptionsModal({
               rel="noreferrer"
             >
               {t('plugin_store.install_version_releases_link')}
-              <IconExternalLink size={12} />
             </a>
           ) : null}
-        </div>
-        <div className={styles.actions}>
-          <Button variant="ghost" onClick={handleClose} disabled={installing}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            variant={isOfficialPlugin(entry) ? 'primary' : 'danger'}
-            onClick={onConfirm}
-            disabled={confirmDisabled}
-            loading={installing}
-          >
-            {isUpdate ? t('plugin_store.update') : t('plugin_store.install')}
-          </Button>
         </div>
       </div>
     </Modal>

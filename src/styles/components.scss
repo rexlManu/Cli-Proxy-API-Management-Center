@@ -7,10 +7,14 @@
   gap: $spacing-sm;
   border: 1px solid transparent;
   border-radius: $radius-md;
-  padding: 10px 14px;
+  padding: 8px 14px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all $transition-fast;
+  transition:
+    background-color var(--dur-hover) ease-out,
+    color var(--dur-hover) ease-out,
+    transform var(--dur-press) ease-out;
   background-color: var(--bg-secondary);
   color: var(--text-primary);
 
@@ -34,12 +38,10 @@
 
   &.btn-secondary {
     background-color: var(--bg-tertiary);
-    border-color: var(--border-color);
     color: var(--text-primary);
 
     &:hover {
       background-color: var(--bg-hover, var(--bg-tertiary));
-      border-color: var(--border-hover);
     }
   }
 
@@ -55,12 +57,12 @@
   }
 
   &.btn-danger {
-    background-color: var(--danger-color);
-    border-color: var(--danger-color);
+    background-color: var(--danger-solid);
+    border-color: var(--danger-solid);
     color: #fff;
 
     &:hover {
-      background-color: color-mix(in srgb, var(--danger-color) 88%, #000);
+      background-color: color-mix(in srgb, var(--danger-solid) 88%, #000);
     }
   }
 
@@ -69,43 +71,46 @@
   }
 
   &.btn-sm {
-    padding: 8px 10px;
-    font-size: 14px;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+
+  // A press moves the button, so the click is felt before the result arrives.
+  &:active:not(:disabled) {
+    transform: translateY(1px);
   }
 
   &:disabled {
     opacity: 0.6;
     cursor: not-allowed;
   }
-}
 
-[data-theme='dark'] {
-  .btn {
-    color: #fff;
-  }
-
-  .btn.btn-secondary,
-  .btn.btn-ghost {
-    color: #fff;
+  @media (max-width: $breakpoint-mobile) {
+    min-height: 40px;
   }
 }
 
 .input,
 textarea {
   width: 100%;
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: $radius-md;
-  padding: 10px 12px;
-  background-color: var(--bg-secondary);
+  padding: 8px 12px;
+  background-color: var(--field-bg);
   color: var(--text-primary);
-  transition:
-    border-color $transition-fast,
-    box-shadow $transition-fast;
+  transition: background-color var(--dur-hover) ease-out;
+
+  &::placeholder {
+    color: var(--text-tertiary);
+  }
+
+  &:hover:not(:disabled) {
+    background-color: var(--field-bg-hover);
+  }
 
   &:focus {
-    outline: none;
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 20%, transparent);
+    outline: 2px solid var(--primary-color);
+    outline-offset: -1px;
   }
 }
 
@@ -149,9 +154,6 @@ textarea {
 
 .card {
   background-color: var(--bg-primary);
-  border: 1px solid var(--border-color);
-  border-radius: $radius-lg;
-  box-shadow: var(--shadow);
   padding: $spacing-lg;
 }
 
@@ -170,7 +172,7 @@ textarea {
   .title {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: 18px;
+    font-size: 20px;
     font-weight: 700;
     color: var(--text-primary);
   }
@@ -183,7 +185,6 @@ textarea {
   padding: 4px 10px;
   border-radius: $radius-full;
   font-size: 13px;
-  border: 1px solid var(--border-color);
   margin-bottom: $spacing-md;
 
   // 确保后续内容换行显示
@@ -193,19 +194,16 @@ textarea {
 
   &.success {
     color: var(--success-badge-text);
-    border-color: var(--success-badge-border);
     background: var(--success-badge-bg);
   }
 
   &.warning {
     color: var(--warning-text);
-    border-color: var(--warning-border);
     background: var(--warning-bg);
   }
 
   &.error {
     color: var(--failure-badge-text);
-    border-color: var(--failure-badge-border);
     background: var(--failure-badge-bg);
   }
 
@@ -219,7 +217,6 @@ textarea {
   border-radius: $radius-full;
   background: var(--bg-secondary);
   color: var(--text-secondary);
-  border: 1px solid var(--border-color);
   font-size: 12px;
 }
 
@@ -252,7 +249,7 @@ textarea {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.35);
+  background: rgb(20 20 18 / 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -260,11 +257,11 @@ textarea {
   padding: $spacing-lg;
 
   &.modal-overlay-entering {
-    animation: modal-overlay-fade-in 0.25s ease-out forwards;
+    animation: modal-overlay-fade-in 200ms ease-out forwards;
   }
 
   &.modal-overlay-closing {
-    animation: modal-overlay-fade-out 0.35s ease-in forwards;
+    animation: modal-overlay-fade-out 160ms ease-in forwards;
   }
 }
 
@@ -289,45 +286,53 @@ textarea {
 .modal {
   background: var(--bg-primary);
   border-radius: $radius-lg;
-  border: 1px solid var(--border-color);
-  box-shadow: $shadow-lg;
+  box-shadow: var(--floating-shadow);
   max-width: 100%;
   max-height: 90vh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   position: relative;
-  // 关闭按钮中心位置: right 12px + 16px = 28px, top 12px + 16px = 28px
-  transform-origin: calc(100% - 28px) 28px;
 
   &.modal-entering {
-    animation: modal-scale-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    animation: modal-rise 240ms var(--ease-out-strong) forwards;
   }
 
   &.modal-closing {
-    animation: modal-collapse-to-close 0.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    animation: modal-drop 160ms ease-in forwards;
   }
 }
 
-@keyframes modal-scale-in {
+// The dialog is uncovered from its top edge down, like a sheet of paper.
+@keyframes modal-rise {
   from {
-    opacity: 0;
-    transform: scale(0.85) translateY(20px);
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(12px);
   }
   to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
+    clip-path: inset(0);
+    transform: translateY(0);
   }
 }
 
-@keyframes modal-collapse-to-close {
-  0% {
+@keyframes modal-drop {
+  from {
     opacity: 1;
-    transform: scale(1);
+    transform: translateY(0);
   }
-  100% {
+  to {
     opacity: 0;
-    transform: scale(0);
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal.modal-entering {
+    animation: modal-overlay-fade-in 120ms ease-out forwards;
+  }
+
+  .modal.modal-closing {
+    animation: modal-overlay-fade-out 120ms ease-in forwards;
   }
 }
 
@@ -338,8 +343,8 @@ textarea {
   width: 32px;
   height: 32px;
   padding: 0;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  background: transparent;
+  border: 0;
   color: var(--text-secondary);
   cursor: pointer;
   border-radius: $radius-md;
@@ -359,11 +364,6 @@ textarea {
   &:hover {
     color: var(--text-primary);
     background: var(--bg-tertiary);
-    transform: scale(1.1);
-  }
-
-  &:active {
-    transform: scale(0.95);
   }
 
   &:disabled {
@@ -374,20 +374,18 @@ textarea {
 
   &:disabled:hover {
     color: var(--text-secondary);
-    background: var(--bg-secondary);
-    transform: none;
+    background: transparent;
   }
 }
 
 .modal-header {
   display: flex;
   align-items: center;
-  padding: $spacing-md $spacing-lg;
-  border-bottom: 1px solid var(--border-color);
+  padding: $spacing-lg $spacing-lg 0;
 
   .modal-title {
     font-weight: 700;
-    font-size: 18px;
+    font-size: 20px;
     color: var(--text-primary);
   }
 }
@@ -399,8 +397,7 @@ textarea {
 }
 
 .modal-footer {
-  padding: $spacing-md $spacing-lg;
-  border-top: 1px solid var(--border-color);
+  padding: 0 $spacing-lg $spacing-lg;
   display: flex;
   justify-content: flex-end;
   gap: $spacing-sm;
@@ -408,6 +405,11 @@ textarea {
 }
 
 @media (max-width: $breakpoint-mobile) {
+  .modal-close-floating {
+    width: 40px;
+    height: 40px;
+  }
+
   .modal-overlay {
     padding: $spacing-md;
   }
@@ -462,11 +464,9 @@ textarea {
 }
 
 .empty-state {
-  border: 1px dashed var(--border-color);
-  border-radius: $radius-lg;
-  padding: $spacing-lg;
-  background: var(--bg-secondary);
+  padding: $spacing-xl 0;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: $spacing-md;
   align-items: center;
@@ -477,27 +477,8 @@ textarea {
     gap: $spacing-md;
   }
 
-  .empty-icon {
-    width: 42px;
-    height: 42px;
-    flex: 0 0 42px;
-    border-radius: $radius-full;
-    border: 2px solid var(--border-color);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 0;
-    color: var(--text-secondary);
-
-    svg {
-      display: block;
-      width: 20px;
-      height: 20px;
-      flex-shrink: 0;
-    }
-  }
-
   .empty-title {
+    font-size: 16px;
     font-weight: 700;
     color: var(--text-primary);
   }
@@ -505,6 +486,10 @@ textarea {
   .empty-desc {
     color: var(--text-secondary);
     margin-top: 4px;
+  }
+
+  .empty-action .btn {
+    white-space: nowrap;
   }
 
   .empty-action .btn > span {
@@ -528,8 +513,6 @@ textarea {
 }
 
 .item-row {
-  border: 1px solid var(--border-color);
-  border-radius: $radius-md;
   padding: $spacing-md;
   background: var(--bg-primary);
   display: flex;
@@ -565,10 +548,22 @@ textarea {
 
 .error-box {
   background: var(--failure-badge-bg);
-  border: 1px solid var(--failure-badge-border);
   border-radius: $radius-md;
   padding: $spacing-sm $spacing-md;
   color: var(--failure-badge-text);
+}
+
+.load-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+
+  > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 }
 
 .stack {

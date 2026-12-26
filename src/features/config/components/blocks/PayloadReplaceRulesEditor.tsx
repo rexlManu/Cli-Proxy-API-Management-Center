@@ -154,9 +154,9 @@ export const PayloadReplaceRulesEditor = memo(function PayloadReplaceRulesEditor
       <p className={styles.lede}>{copy('description')}</p>
 
       {value.length === 0 ? (
-        <div className={blockStyles.emptyState}>
+        <p className={blockStyles.emptyState}>
           {t('config_management.visual.payload_rules.no_rules')}
-        </div>
+        </p>
       ) : (
         <ol className={styles.rules}>
           {value.map((rule, ruleIndex) => {
@@ -272,7 +272,6 @@ export const PayloadReplaceRulesEditor = memo(function PayloadReplaceRulesEditor
                           data-side={rule.target.all ? 'start' : 'end'}
                           data-disabled={locked ? 'true' : undefined}
                         >
-                          <span className={styles.segmentedThumb} aria-hidden="true" />
                           <label className={styles.segment}>
                             <input
                               type="radio"
@@ -327,10 +326,7 @@ export const PayloadReplaceRulesEditor = memo(function PayloadReplaceRulesEditor
                 </section>
 
                 <section className={styles.band}>
-                  <div className={styles.bandLabel}>
-                    {copy('replacements')}
-                    <span className={styles.count}>{rule.replacements.length}</span>
-                  </div>
+                  <div className={styles.bandLabel}>{copy('replacements')}</div>
                   {rule.replacements.length > 0 && (
                     <div className={styles.pairs}>
                       <div className={styles.pairsHead} aria-hidden="true">

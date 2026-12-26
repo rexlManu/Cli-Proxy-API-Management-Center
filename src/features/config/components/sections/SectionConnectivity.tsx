@@ -1,11 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { Collapsible } from '@/components/ui/Collapsible';
-import { CONFIG_TAB_ICONS, SECTION_INDEX_LABELS } from '../../constants';
 import type { ConfigSectionProps } from '../../types';
-import { SectionCard } from '../SectionCard';
+import { SettingsSection } from '../SettingsSection';
 import {
   BlockSetting,
-  FieldStack,
+  SettingDisclosure,
   SettingList,
   TextSetting,
   ToggleSetting,
@@ -15,14 +13,11 @@ import { getValidationMessage } from '../blocks/shared';
 import { StringListEditor } from '../blocks/StringListEditor';
 import { SectionDiscovery } from './SectionDiscovery';
 
-const Icon = CONFIG_TAB_ICONS.connectivity;
-
 /** 01 接入与认证：服务地址、端口、认证目录、API 密钥 + TLS / 远程管理折叠组。 */
 export function SectionConnectivity({
   values,
   validationErrors,
   disabled,
-  animateIn,
   onChange,
 }: ConfigSectionProps) {
   const { t } = useTranslation();
@@ -32,12 +27,7 @@ export function SectionConnectivity({
   const isMaxRequestBodyOff = !maxRequestBodyBytesError && Number(values.maxRequestBodyBytes) <= 0;
 
   return (
-    <SectionCard
-      indexLabel={SECTION_INDEX_LABELS.connectivity}
-      icon={<Icon size={16} />}
-      title={t('config_management.visual.sections.connectivity.title')}
-      animateIn={animateIn}
-    >
+    <SettingsSection id="connectivity">
       <SettingList>
         <HostField {...fieldProps} />
         <PortField {...fieldProps} error={getValidationMessage(t, validationErrors?.port)} />
@@ -50,11 +40,7 @@ export function SectionConnectivity({
           onChange={(authDir) => onChange({ authDir })}
           disabled={disabled}
         />
-      </SettingList>
-
-      <ApiKeysField />
-
-      <SettingList>
+        <ApiKeysField />
         <TextSetting
           fieldId="serverId"
           label={t('config_management.visual.serverExtras.serverId.label')}
@@ -109,11 +95,10 @@ export function SectionConnectivity({
         </BlockSetting>
       </SettingList>
 
-      <Collapsible label={t('config_management.visual.sections.tls.title')} defaultOpen={false}>
+      <SettingDisclosure label={t('config_management.visual.sections.tls.title')}>
         <SettingList>
           <ToggleSetting
             fieldId="tlsEnable"
-            wide
             label={t('config_management.visual.sections.tls.enable')}
             checked={values.tlsEnable}
             disabled={disabled}
@@ -142,61 +127,58 @@ export function SectionConnectivity({
             </>
           ) : null}
         </SettingList>
-      </Collapsible>
+      </SettingDisclosure>
 
-      <Collapsible label={t('config_management.visual.sections.remote.title')} defaultOpen={false}>
-        <FieldStack>
-          <SettingList>
-            <ToggleSetting
-              fieldId="rmAllowRemote"
-              label={t('config_management.visual.sections.remote.allow_remote')}
-              description={t('config_management.visual.sections.remote.allow_remote_desc')}
-              // 对其他主机开放管理接口：安全相关，常驻可见。
-              keepDescriptionVisible
-              checked={values.rmAllowRemote}
-              disabled={disabled}
-              onChange={(rmAllowRemote) => onChange({ rmAllowRemote })}
-            />
-            <ToggleSetting
-              fieldId="rmDisableControlPanel"
-              label={t('config_management.visual.sections.remote.disable_panel')}
-              checked={values.rmDisableControlPanel}
-              disabled={disabled}
-              onChange={(rmDisableControlPanel) => onChange({ rmDisableControlPanel })}
-            />
-            <ToggleSetting
-              fieldId="rmDisableAutoUpdatePanel"
-              label={t('config_management.visual.sections.remote.disable_auto_update_panel')}
-              description={t(
-                'config_management.visual.sections.remote.disable_auto_update_panel_desc'
-              )}
-              checked={values.rmDisableAutoUpdatePanel}
-              disabled={disabled}
-              onChange={(rmDisableAutoUpdatePanel) => onChange({ rmDisableAutoUpdatePanel })}
-            />
-          </SettingList>
-          <SettingList>
-            <TextSetting
-              fieldId="rmSecretKey"
-              label={t('config_management.visual.sections.remote.secret_key')}
-              type="password"
-              placeholder={t('config_management.visual.sections.remote.secret_key_placeholder')}
-              value={values.rmSecretKey}
-              onChange={(rmSecretKey) => onChange({ rmSecretKey })}
-              disabled={disabled}
-            />
-            <TextSetting
-              fieldId="rmPanelRepo"
-              size="lg"
-              label={t('config_management.visual.sections.remote.panel_repo')}
-              placeholder="https://github.com/router-for-me/Cli-Proxy-API-Management-Center"
-              value={values.rmPanelRepo}
-              onChange={(rmPanelRepo) => onChange({ rmPanelRepo })}
-              disabled={disabled}
-            />
-          </SettingList>
-        </FieldStack>
-      </Collapsible>
+      <SettingDisclosure label={t('config_management.visual.sections.remote.title')}>
+        <SettingList>
+          <ToggleSetting
+            fieldId="rmAllowRemote"
+            label={t('config_management.visual.sections.remote.allow_remote')}
+            description={t('config_management.visual.sections.remote.allow_remote_desc')}
+            // 对其他主机开放管理接口：安全相关，常驻可见。
+            keepDescriptionVisible
+            checked={values.rmAllowRemote}
+            disabled={disabled}
+            onChange={(rmAllowRemote) => onChange({ rmAllowRemote })}
+          />
+          <ToggleSetting
+            fieldId="rmDisableControlPanel"
+            label={t('config_management.visual.sections.remote.disable_panel')}
+            checked={values.rmDisableControlPanel}
+            disabled={disabled}
+            onChange={(rmDisableControlPanel) => onChange({ rmDisableControlPanel })}
+          />
+          <ToggleSetting
+            fieldId="rmDisableAutoUpdatePanel"
+            label={t('config_management.visual.sections.remote.disable_auto_update_panel')}
+            description={t(
+              'config_management.visual.sections.remote.disable_auto_update_panel_desc'
+            )}
+            checked={values.rmDisableAutoUpdatePanel}
+            disabled={disabled}
+            onChange={(rmDisableAutoUpdatePanel) => onChange({ rmDisableAutoUpdatePanel })}
+          />
+
+          <TextSetting
+            fieldId="rmSecretKey"
+            label={t('config_management.visual.sections.remote.secret_key')}
+            type="password"
+            placeholder={t('config_management.visual.sections.remote.secret_key_placeholder')}
+            value={values.rmSecretKey}
+            onChange={(rmSecretKey) => onChange({ rmSecretKey })}
+            disabled={disabled}
+          />
+          <TextSetting
+            fieldId="rmPanelRepo"
+            size="lg"
+            label={t('config_management.visual.sections.remote.panel_repo')}
+            placeholder="https://github.com/rexlManu/Cli-Proxy-API-Management-Center"
+            value={values.rmPanelRepo}
+            onChange={(rmPanelRepo) => onChange({ rmPanelRepo })}
+            disabled={disabled}
+          />
+        </SettingList>
+      </SettingDisclosure>
 
       <SectionDiscovery
         values={values}
@@ -204,6 +186,6 @@ export function SectionConnectivity({
         disabled={disabled}
         onChange={onChange}
       />
-    </SectionCard>
+    </SettingsSection>
   );
 }

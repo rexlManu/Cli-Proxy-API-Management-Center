@@ -423,8 +423,7 @@ describe('Claude usage snapshot rendering and retention', () => {
     expect(markup).toContain(
       '<span class="quotaModel" title="iguana_necktie">iguana_necktie</span><div class="quotaMeta"><span class="quotaPercent">$94.96 remaining</span>'
     );
-    expect(markup).toContain('<div class="quotaMeta"><span class="quotaReset">Resets</span>');
-    expect(markup).not.toMatch(/<div class="quotaRow"><span class="quotaReset">/);
+    expect(markup).toContain('<span class="quotaReset">Resets: Not provided</span>');
     expect(markup).not.toContain('codexResetCreditLabel');
     expect(markup).toContain(
       '<span class="codexPlanItem" data-quota-plan=""><span class="codexPlanLabel">Plan</span>'
@@ -452,40 +451,38 @@ describe('Claude usage snapshot rendering and retention', () => {
     }
   );
 
-  test('host chips join the plan row and host content follows it', () => {
+  test('host content follows the limits and comes before the other balances', () => {
     const markup = renderToStaticMarkup(
       createElement(
         I18nextProvider,
         { i18n: translations },
         createElement(ClaudeQuotaBody, {
-          quota: { ...quota, planType: 'plan_max' },
+          quota: {
+            ...quota,
+            planType: 'plan_max',
+            windows: [
+              {
+                id: 'five-hour',
+                label: '5-hour limit',
+                usedPercent: 10,
+                resetLabel: '-',
+                resetAtMs: null,
+                periodHours: 5,
+              },
+            ],
+          },
           classes,
-          planItems: createElement('span', { 'data-slot': 'chip' }),
-          afterPlan: createElement('div', { 'data-slot': 'after' }),
+          afterLimits: createElement('div', { 'data-slot': 'after' }),
         })
       )
     );
     const plan = markup.indexOf('class="codexPlan"');
-    const chip = markup.indexOf('data-slot="chip"');
+    const limit = markup.indexOf('5-hour limit');
     const after = markup.indexOf('data-slot="after"');
-    const extra = markup.indexOf('Extra Usage');
     expect(plan).toBeGreaterThanOrEqual(0);
-    expect(chip).toBeGreaterThan(plan);
-    expect(after).toBeGreaterThan(chip);
-    expect(extra).toBeGreaterThan(after);
-    // Without a plan type the host chips still get a plan row.
-    const chipOnly = renderToStaticMarkup(
-      createElement(
-        I18nextProvider,
-        { i18n: translations },
-        createElement(ClaudeQuotaBody, {
-          quota,
-          classes,
-          planItems: createElement('span', { 'data-slot': 'chip' }),
-        })
-      )
-    );
-    expect(chipOnly).toContain('<div class="codexPlan"><span data-slot="chip"></span></div>');
+    expect(limit).toBeGreaterThan(plan);
+    expect(after).toBeGreaterThan(limit);
+    expect(markup.indexOf('Extra Usage')).toBeGreaterThan(after);
   });
 
   test('omits redundant user-disabled notes but preserves limits and zero amounts', () => {

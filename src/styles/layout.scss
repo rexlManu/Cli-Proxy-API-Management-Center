@@ -71,7 +71,6 @@
   justify-content: space-between;
   flex-shrink: 0;
   padding-top: 8px;
-  border-top: 1px solid var(--border-color);
 
   .language-menu,
   .theme-menu {
@@ -80,14 +79,12 @@
     align-items: center;
   }
 
-  .language-menu-popover,
-  .theme-menu-popover {
+  .language-menu-popover {
     position: absolute;
     bottom: calc(100% + 8px);
     left: 0;
     z-index: $z-dropdown + 2;
-    border: 1px solid color-mix(in srgb, var(--border-color) 74%, transparent);
-    border-radius: 10px;
+    border-radius: 0;
     background: var(--floating-surface);
     box-shadow: 0 20px 48px rgb(0 0 0 / 0.22);
   }
@@ -132,97 +129,6 @@
       font-weight: 600;
     }
   }
-
-  .language-menu-check {
-    font-size: 13px;
-    line-height: 1;
-  }
-
-  .theme-menu-popover {
-    padding: $spacing-sm $spacing-sm $spacing-xs;
-    display: flex;
-    gap: $spacing-xs;
-    width: max-content;
-    max-width: calc(100vw - 16px);
-  }
-
-  .theme-card {
-    border: 2px solid transparent;
-    border-radius: $radius-md;
-    background: transparent;
-    cursor: pointer;
-    padding: 6px 6px 4px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    transition:
-      border-color $transition-fast,
-      background-color $transition-fast;
-
-    &:hover {
-      background: color-mix(in srgb, var(--text-primary) 8%, transparent);
-    }
-
-    &:focus-visible {
-      outline: none;
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color) 22%, transparent);
-    }
-
-    &.active {
-      border-color: var(--primary-color);
-    }
-  }
-
-  .theme-card-preview {
-    width: 72px;
-    height: 52px;
-    border-radius: $radius-sm;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .theme-card-header {
-    height: 10px;
-    flex-shrink: 0;
-  }
-
-  .theme-card-body {
-    flex: 1;
-    display: flex;
-    min-height: 0;
-  }
-
-  .theme-card-sidebar {
-    width: 16px;
-    flex-shrink: 0;
-  }
-
-  .theme-card-content {
-    flex: 1;
-    padding: 5px 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    justify-content: center;
-  }
-
-  .theme-card-line {
-    height: 3px;
-    border-radius: 1px;
-
-    &.short {
-      width: 60%;
-    }
-  }
-
-  .theme-card-label {
-    font-size: 11px;
-    color: var(--text-primary);
-    font-weight: 500;
-    white-space: nowrap;
-  }
 }
 
 .main-body {
@@ -249,8 +155,6 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity $transition-fast;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
 }
 
 .sidebar {
@@ -263,8 +167,7 @@
   flex-direction: column;
   gap: $spacing-sm;
   flex-shrink: 0;
-  background: var(--sidebar-bg, var(--bg-primary));
-  border-right: 1px solid var(--border-color);
+  background: var(--bg-primary);
   transition:
     width $transition-normal,
     transform $transition-normal,
@@ -291,8 +194,7 @@
       flex-direction: column;
     }
 
-    .language-menu-popover,
-    .theme-menu-popover {
+    .language-menu-popover {
       bottom: 0;
       left: calc(100% + 12px);
     }
@@ -317,7 +219,7 @@
       height: 15px;
       padding: 0 4px;
       border-radius: $radius-full;
-      font-size: 9px;
+      font-size: 12px;
       color: var(--bg-primary);
       background: var(--text-primary);
       box-shadow: 0 0 0 2px var(--bg-primary);
@@ -359,7 +261,7 @@
     justify-content: center;
     flex-shrink: 0;
     border: 0;
-    border-radius: 6px;
+    border-radius: 0;
     background: transparent;
     color: var(--text-tertiary);
     cursor: pointer;
@@ -382,9 +284,8 @@
     margin-bottom: 6px;
     padding: 0 8px 0 11px;
     flex-shrink: 0;
-    border: 1px solid var(--border-color);
-    border-radius: $radius-md;
-    background: transparent;
+    border: 0;
+    background: var(--field-bg);
     color: var(--text-secondary);
     font: inherit;
     font-size: 13px;
@@ -393,12 +294,12 @@
     kbd {
       margin-left: auto;
       font: inherit;
-      font-size: 11px;
+      font-size: 12px;
       color: var(--text-tertiary);
     }
 
     &:hover {
-      border-color: var(--border-hover);
+      background: var(--field-bg-hover);
       color: var(--text-primary);
     }
 
@@ -418,10 +319,10 @@
   }
 
   .sidebar-brand-logo {
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 24px;
     object-fit: contain;
-    border-radius: 6px;
+    border-radius: 0;
     box-shadow: none;
     flex-shrink: 0;
   }
@@ -437,13 +338,38 @@
     min-width: 0;
     overflow: hidden;
     color: var(--text-primary);
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 0;
+    font-size: 16px;
+    font-weight: 750;
+    letter-spacing: -0.03em;
     white-space: nowrap;
   }
 
+  // One marker for the whole list. Until it is placed, the active item fills itself.
+  .nav-marker {
+    display: none;
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--marker-height, 0);
+    transform: translateY(var(--marker-y, 0));
+    background: var(--primary-solid);
+  }
+
+  .nav-section[data-marker] .nav-marker {
+    display: block;
+  }
+
+  .nav-section[data-marker='moving'] .nav-marker {
+    transition:
+      transform 260ms var(--ease-out-strong),
+      height 260ms var(--ease-out-strong);
+  }
+
+  .nav-section[data-marker] a.nav-item.active {
+    background: transparent;
+  }
+
   .nav-section {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 18px;
@@ -454,6 +380,7 @@
   }
 
   .nav-group {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -513,7 +440,7 @@
     border-radius: $radius-md;
     border: 1px solid transparent;
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 550;
     text-decoration: none;
     display: flex;
@@ -546,7 +473,7 @@
         display: block;
         width: 16px;
         height: 16px;
-        border-radius: 4px;
+        border-radius: 0;
         object-fit: cover;
       }
     }
@@ -574,11 +501,11 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      border-radius: $radius-full;
-      background: color-mix(in srgb, var(--text-primary) 9%, transparent);
-      color: var(--text-primary);
-      font-size: 10.5px;
-      font-weight: 700;
+      background: transparent;
+      color: var(--text-tertiary);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 550;
       line-height: 1;
     }
 
@@ -604,19 +531,28 @@
     }
 
     &.active {
-      background: color-mix(in srgb, var(--text-primary) 11%, transparent);
       color: var(--text-primary);
+    }
+
+    &:is(a).active {
+      background: var(--primary-solid);
+      color: var(--primary-contrast);
 
       .nav-icon {
-        color: var(--text-primary);
+        color: inherit;
+      }
+
+      .nav-badge {
+        background: transparent;
+        color: inherit;
       }
     }
 
     &.nav-sub-item {
       min-height: 30px;
       padding: 5px 10px;
-      border-radius: 8px;
-      font-size: 12.5px;
+      border-radius: 0;
+      font-size: 13px;
       font-weight: 600;
 
       .nav-icon {
@@ -649,10 +585,9 @@
   max-height: calc(100vh - 16px);
   padding: 9px 12px;
   overflow: hidden;
-  border-radius: 10px;
-  background: #16171b;
-  color: #eeeef2;
-  box-shadow: 0 14px 36px rgb(0 0 0 / 0.32);
+  border-radius: 0;
+  background: var(--text-primary);
+  color: var(--bg-secondary);
   pointer-events: none;
   animation: nav-tooltip-in $transition-fast ease-out;
   transition: left $transition-normal;
@@ -669,8 +604,8 @@
   .nav-tooltip-meta {
     max-width: 100%;
     overflow-wrap: anywhere;
-    font-size: 11.5px;
-    color: rgb(238 238 242 / 0.6);
+    font-size: 12px;
+    opacity: 0.75;
     white-space: normal;
   }
 }
@@ -718,7 +653,7 @@
   display: flex;
   flex-direction: column;
   gap: $spacing-lg;
-  overflow-x: hidden;
+  overflow-x: clip;
 
   &.main-content-logs {
     flex: 1 1 auto;
@@ -763,8 +698,7 @@
     gap: 6px;
     height: 52px;
     padding: 0 8px;
-    border-bottom: 1px solid var(--border-color);
-    background: var(--bg-secondary);
+    background: var(--bg-primary);
 
     .btn {
       width: 44px;
@@ -776,7 +710,7 @@
     flex: 1;
     min-width: 0;
     overflow: hidden;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 650;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -794,11 +728,6 @@
     .language-menu,
     .theme-menu {
       position: static;
-    }
-
-    .theme-menu-popover {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
@@ -835,13 +764,19 @@
     width: var(--sidebar-panel-width);
     height: auto;
     transform: translateX(calc(-100% - 24px));
-    background: var(--sidebar-bg, var(--bg-primary));
+    // Hidden once it has left, so its links cannot be focused off-screen.
+    visibility: hidden;
+    transition:
+      transform $transition-normal,
+      visibility 0s 220ms;
+    background: var(--bg-primary);
     border: 0;
-    border-right: 1px solid color-mix(in srgb, var(--border-color) 78%, transparent);
     border-radius: 0;
     box-shadow: none;
 
     &.open {
+      visibility: visible;
+      transition: transform $transition-normal;
       transform: translateX(0);
     }
 
@@ -861,7 +796,7 @@
 
     .nav-item {
       min-height: 44px;
-      font-size: 15px;
+      font-size: 16px;
     }
 
     &.collapsed {
@@ -881,8 +816,7 @@
         flex-direction: row;
       }
 
-      .language-menu-popover,
-      .theme-menu-popover {
+      .language-menu-popover {
         bottom: calc(100% + 8px);
         left: 0;
       }
@@ -893,7 +827,7 @@
         height: 18px;
         margin-left: auto;
         padding: 0 5px;
-        font-size: 10.5px;
+        font-size: 12px;
         color: var(--text-primary);
         background: color-mix(in srgb, var(--text-primary) 9%, transparent);
         box-shadow: none;
@@ -941,6 +875,16 @@
       padding: calc(var(--header-height) + 8px) 8px max(8px, env(safe-area-inset-bottom));
       overflow: hidden;
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar .nav-section[data-marker='moving'] .nav-marker {
+    transition: none;
+  }
+
+  .nav-tooltip {
+    animation: none;
   }
 }
 

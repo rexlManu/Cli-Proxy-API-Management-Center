@@ -1,8 +1,9 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AutocompleteInput } from '@/components/ui/AutocompleteInput';
+import { Button } from '@/components/ui/Button';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
-import { IconPlus, IconX } from '@/components/ui/icons';
+import { IconChevronLeft, IconPlus, IconX } from '@/components/ui/icons';
 import type { AuthFileModelItem } from '../constants';
 import type { AliasDraftEntry, AliasRowIssue } from './draft';
 import { RuleGroup } from './RuleGroup';
@@ -64,7 +65,7 @@ export function AliasLedgerRow({
         options={options}
       />
       <span className={styles.arrow} aria-hidden="true">
-        →
+        <IconChevronLeft size={14} />
       </span>
       <div className={`${styles.cell} ${styles.cellAlias}`}>
         <label htmlFor={`${id}-alias`}>{t('oauth_model_alias.alias_placeholder')}</label>
@@ -174,20 +175,21 @@ export function AliasLedger({
             summary={
               group.mappingCount > 0
                 ? t('model_rules.meta_mappings', { count: group.mappingCount })
-                : t('oauth_model_alias.no_models')
+                : undefined
             }
             dirty={group.dirty}
             dirtyLabel={t('model_rules.unsaved_mark')}
             actions={
               group.mappingCount > 0 ? (
-                <button
+                <Button
                   type="button"
-                  className={styles.quietDanger}
+                  variant="ghost"
+                  size="sm"
                   onClick={() => onClearProvider(group.provider)}
                   disabled={disabled}
                 >
                   {t('model_rules.clear_provider')}
-                </button>
+                </Button>
               ) : null
             }
           >
@@ -217,15 +219,16 @@ export function AliasLedger({
               ))}
             </div>
             <footer className={styles.groupFoot}>
-              <button
+              <Button
                 type="button"
-                className={styles.addRow}
+                variant="ghost"
+                size="sm"
                 onClick={() => onAddRow(group.provider)}
                 disabled={disabled}
               >
                 <IconPlus size={14} aria-hidden="true" />
                 {t('oauth_model_alias.add_alias')}
-              </button>
+              </Button>
               {focused && catalogHint ? <p className={styles.groupHint}>{catalogHint}</p> : null}
             </footer>
           </RuleGroup>

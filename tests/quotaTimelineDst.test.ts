@@ -98,7 +98,7 @@ for (const { zone, date, hours, startHour = 0 } of cases) {
       expect(output.offsetHours).toEqual([0, 0]);
       const dayLabels = [
         ...output.markup.matchAll(
-          /data-daystart="1"><span[^>]*>[^<]*<\/span><span[^>]*>([^<]*)<\/span>/g
+          /data-today="[01]"><span[^>]*>[^<]+<\/span><span[^>]*>([^<]*)<\/span>/g
         ),
       ].map((match) => match[1]);
       expect(dayLabels).toHaveLength(output.days);

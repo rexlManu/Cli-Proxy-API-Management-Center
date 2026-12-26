@@ -76,7 +76,7 @@ export function ProviderTabs({
               </span>
             )}
             <span className={styles.tabLabel}>{label}</span>
-            <span className={styles.tabCount}>{counts[type] ?? 0}</span>
+            {counts[type] > 0 && <span className={styles.tabCount}>{counts[type]}</span>}
           </button>
         );
       })}

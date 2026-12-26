@@ -1,17 +1,13 @@
-@use '../../../styles/mixins' as *;
-
-/* ProviderStatusBar 注入样式（契约类名），与凭证卡的健康条同配方 */
-
 .statusBar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
 
 .statusBlocks {
   display: flex;
-  gap: 2px;
   flex: 1;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -22,61 +18,52 @@
 }
 
 .statusBlock {
-  height: 14px;
-  border-radius: 2px;
+  height: 16px;
 }
 
 .statusBlockIdle {
-  background: color-mix(in srgb, var(--text-quaternary) 26%, transparent);
+  background: var(--bg-hover);
 }
 
 .statusBlockActive .statusBlock {
-  outline: 1px solid var(--text-secondary);
-  outline-offset: 1px;
+  outline: 2px solid var(--primary-color);
 }
 
 .statusRate {
-  font-family: $font-mono;
-  font-size: 11.5px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-quaternary);
   min-width: 40px;
+  font-size: 13px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
   text-align: right;
-}
-
-.statusRateHigh {
-  color: var(--viz-success);
+  color: var(--text-primary);
 }
 
 .statusRateMedium {
-  color: var(--quota-medium-color);
+  color: var(--warning-text);
 }
 
 .statusRateLow {
-  color: var(--viz-failure);
+  color: var(--failure-badge-text);
 }
 
 .statusTooltip {
   position: absolute;
   bottom: calc(100% + 8px);
   left: 50%;
-  transform: translateX(-50%);
   z-index: 20;
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 2px;
   min-width: 150px;
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 8px 12px;
+  transform: translateX(-50%);
   background: var(--floating-surface);
-  border: 1px solid var(--border-color);
   box-shadow: var(--floating-shadow);
-  pointer-events: none;
-  font-family: $font-mono;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  color: var(--text-primary);
+  pointer-events: none;
 }
 
 .statusTooltipLeft {
@@ -85,31 +72,20 @@
 }
 
 .statusTooltipRight {
-  left: auto;
   right: 0;
+  left: auto;
   transform: none;
 }
 
 .tooltipTime {
-  color: var(--text-tertiary);
-  letter-spacing: 0.03em;
+  color: var(--text-secondary);
 }
 
 .tooltipStats {
   display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  color: var(--text-secondary);
-}
-
-.tooltipSuccess {
-  color: var(--viz-success);
+  gap: 8px;
 }
 
 .tooltipFailure {
-  color: var(--viz-failure);
-}
-
-.tooltipRate {
-  color: var(--text-secondary);
+  color: var(--failure-badge-text);
 }

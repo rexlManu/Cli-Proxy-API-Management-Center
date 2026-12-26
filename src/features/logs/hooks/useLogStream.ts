@@ -52,8 +52,10 @@ export function useLogStream({ active, isFollowing, onFollow }: LogStreamOptions
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
   const apiBase = useAuthStore((state) => state.apiBase);
   const managementKey = useAuthStore((state) => state.managementKey);
-  const loggingToFileEnabled = useConfigStore((state) => state.config?.loggingToFile ?? false);
-  const cpaNeedsFileLogging = !loggingToFileEnabled;
+  // Until the configuration is known, the log request itself tells whether logging is off.
+  const cpaNeedsFileLogging = useConfigStore(
+    (state) => state.config !== null && !state.config?.loggingToFile
+  );
   const [fileLoggingRequired, setFileLoggingRequired] = useState(false);
   const showFileLoggingRequired = cpaNeedsFileLogging || fileLoggingRequired;
   const [requests] = useState(() => ({
@@ -170,7 +172,7 @@ export function useLogStream({ active, isFollowing, onFollow }: LogStreamOptions
       title: t('logs.clear_confirm_title', { defaultValue: 'Clear Logs' }),
       message: t('logs.clear_application_confirm'),
       variant: 'danger',
-      confirmText: t('common.confirm'),
+      confirmText: t('logs.clear_button'),
       onConfirm: async () => {
         if (!requests.session.isCurrent(session)) return;
         if (useAuthStore.getState().connectionStatus !== 'connected') return;
@@ -248,7 +250,7 @@ export function useLogStream({ active, isFollowing, onFollow }: LogStreamOptions
       loadLogs(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connectionStatus, apiBase, managementKey, loggingToFileEnabled]);
+  }, [connectionStatus, apiBase, managementKey, cpaNeedsFileLogging]);
 
   useEffect(() => {
     if (!autoRefresh || !active || connectionStatus !== 'connected' || showFileLoggingRequired) {

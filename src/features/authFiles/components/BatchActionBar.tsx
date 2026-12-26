@@ -5,10 +5,11 @@ import { animate } from 'motion/mini';
 import { Button } from '@/components/ui/Button';
 import { prefersReducedMotion } from '@/hooks/motion';
 import { useActionBarHeightVar } from '@/hooks/useActionBarHeightVar';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import styles from './BatchActionBar.module.scss';
 
-const easePower3Out = (progress: number) => 1 - (1 - progress) ** 4;
-const easePower2In = (progress: number) => progress ** 3;
+const easeOut = (progress: number) => 1 - (1 - progress) ** 4;
+const easeIn = (progress: number) => progress ** 3;
 const BASE_TRANSFORM = 'translateX(-50%)';
 const HIDDEN_TRANSFORM = 'translateX(-50%) translateY(56px)';
 
@@ -29,10 +30,8 @@ export type BatchActionBarProps = {
 };
 
 /**
- * 悬浮批量操作条：portal 到 body 的玻璃工具栏。
- * - 选中数 >0 时上浮入场（0.28s 强减速），清零后加速退场（0.22s）再卸载；
- * - reduced-motion 下只做透明度淡入淡出（保留 translateX(-50%) 基础变换，防止错位半宽）；
- * - 实时高度写入 --auth-files-action-bar-height 供页面底部留白。
+ * Actions for the selected accounts. Rises with the first selection and leaves with the last;
+ * with reduced motion it only fades. Its height is published so the page can keep room for it.
  */
 export function BatchActionBar(props: BatchActionBarProps) {
   const {
@@ -98,8 +97,8 @@ export function BatchActionBar(props: BatchActionBarProps) {
           el,
           { transform: [HIDDEN_TRANSFORM, BASE_TRANSFORM], opacity: [0, 1] },
           {
-            duration: 0.28,
-            ease: easePower3Out,
+            duration: 0.24,
+            ease: easeOut,
             onComplete: () => {
               el.style.transform = BASE_TRANSFORM;
               el.style.opacity = '1';
@@ -124,7 +123,7 @@ export function BatchActionBar(props: BatchActionBarProps) {
         animationRef.current = animate(
           el,
           { transform: [BASE_TRANSFORM, HIDDEN_TRANSFORM], opacity: [1, 0] },
-          { duration: 0.22, ease: easePower2In, onComplete: finishExit }
+          { duration: 0.16, ease: easeIn, onComplete: finishExit }
         );
       }
     }
@@ -150,62 +149,56 @@ export function BatchActionBar(props: BatchActionBarProps) {
         aria-label={t('auth_files.batch_toolbar_label')}
         aria-orientation="horizontal"
       >
-        <div className={styles.left}>
-          <span className={styles.count} aria-live="polite">
-            {t('auth_files.batch_selected', { count: selectionCount })}
-          </span>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onSelectPage}
-            disabled={selectablePageCount === 0}
-          >
-            {t('auth_files.batch_select_page')}
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onSelectFiltered}
-            disabled={selectableFilteredCount === 0}
-          >
-            {t('auth_files.batch_select_filtered')}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onInvertPage}
-            disabled={selectablePageCount === 0}
-          >
-            {t('auth_files.batch_invert_page')}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={onDeselectAll}>
-            {t('auth_files.batch_deselect')}
-          </Button>
-        </div>
-        <div className={styles.right}>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onDownload}
-            disabled={disableControls || selectionCount === 0}
-          >
-            {t('auth_files.batch_download')}
-          </Button>
-          <Button size="sm" onClick={onEnable} disabled={batchStatusDisabled}>
+        <span className={styles.count} aria-live="polite">
+          {t('auth_files.batch_selected', { count: selectionCount })}
+        </span>
+        <Button variant="ghost" size="sm" onClick={onDeselectAll}>
+          {t('auth_files.batch_deselect')}
+        </Button>
+        <span className={styles.actions}>
+          <Button variant="secondary" size="sm" onClick={onEnable} disabled={batchStatusDisabled}>
             {t('auth_files.batch_enable')}
           </Button>
           <Button variant="secondary" size="sm" onClick={onDisable} disabled={batchStatusDisabled}>
             {t('auth_files.batch_disable')}
           </Button>
-          <Button
-            variant="danger"
-            size="sm"
-            onClick={onDelete}
-            disabled={disableControls || selectionCount === 0}
-          >
-            {t('common.delete')}
-          </Button>
-        </div>
+          <ActionMenu
+            label={t('auth_files.more_actions')}
+            items={[
+              {
+                label: t('auth_files.batch_select_all'),
+                onSelect: onSelectFiltered,
+                disabled: selectableFilteredCount === 0,
+              },
+              ...(selectablePageCount < selectableFilteredCount
+                ? [
+                    {
+                      label: t('auth_files.batch_select_page'),
+                      onSelect: onSelectPage,
+                      disabled: selectablePageCount === 0,
+                    },
+                  ]
+                : []),
+              {
+                label: t('auth_files.batch_invert_page'),
+                onSelect: onInvertPage,
+                disabled: selectablePageCount === 0,
+              },
+              {
+                label: t('auth_files.batch_download'),
+                onSelect: onDownload,
+                disabled: disableControls || selectionCount === 0,
+              },
+              {
+                label: t('common.delete'),
+                onSelect: onDelete,
+                disabled: disableControls || selectionCount === 0,
+                danger: true,
+                separated: true,
+              },
+            ]}
+          />
+        </span>
       </div>
     </div>,
     document.body

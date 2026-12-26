@@ -6,19 +6,16 @@
   gap: 8px;
 }
 
-/* 标签 + InfoTip 同行（InfoTip 自带前导间距） */
 .labelRow {
   display: flex;
   align-items: center;
 }
 
 .label {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 550;
 }
 
-/* 选文件 + 拖放落点：虚线 → 悬停/拖入变实线（与额度卡 idle 落点同语汇） */
 .dropZone {
   @include button-reset;
   display: flex;
@@ -26,145 +23,80 @@
   gap: 12px;
   width: 100%;
   min-height: 64px;
-  padding: 12px 14px;
-  border: 1px dashed var(--border-primary);
-  border-radius: 12px;
-  background: var(--bg-secondary);
+  padding: 12px 16px;
+  background: var(--field-bg);
+  color: var(--text-secondary);
   text-align: left;
-  transition:
-    transform var(--dur-press, 160ms) var(--ease-out-strong, ease-out),
-    border-color var(--dur-hover, 200ms) var(--ease-out-strong, ease-out),
-    background-color var(--dur-hover, 200ms) var(--ease-out-strong, ease-out);
+  transition: background-color var(--dur-hover) ease-out;
 
-  &:focus {
-    outline: none;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--primary-color);
-    outline-offset: 2px;
-  }
-
-  &:active {
-    transform: scale(0.99);
+  &:hover,
+  &[data-dragging='true'] {
+    background: var(--field-bg-hover);
   }
 
   &[data-dragging='true'] {
-    border-style: solid;
-    border-color: var(--text-primary);
-    background: var(--bg-tertiary);
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
   }
 
-  &[data-filled='true'] {
-    border-style: solid;
+  &:focus:not(:focus-visible):not([data-dragging='true']) {
+    outline: none;
   }
-}
 
-@media (hover: hover) and (pointer: fine) {
-  .dropZone:hover {
-    border-style: solid;
-    border-color: var(--border-hover);
+  svg {
+    flex-shrink: 0;
   }
-}
-
-.dropGlyph {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--bg-tertiary);
-  color: var(--text-secondary);
 }
 
 .dropText {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
+  font-size: 14px;
 }
 
-.dropTitle {
-  font-size: 13.5px;
-  font-weight: 600;
+.dropTitle,
+.fileName {
   color: var(--text-primary);
 }
 
 .fileName {
   font-family: $font-mono;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-size: 13px;
   @include text-ellipsis;
 }
 
 .dropHint {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-tertiary);
+  font-size: 13px;
 }
 
-.locationField {
-  :global(.form-group) {
-    margin-bottom: 0;
-  }
-
-  :global(.input) {
-    height: 36px;
-    padding: 0 12px;
-    border-radius: 10px;
-    font-family: $font-mono;
-    font-size: 12.5px;
-  }
-
-  :global(.form-group label) {
-    font-size: 13.5px;
-  }
+.locationField :global(.form-group) {
+  margin-bottom: 0;
 }
 
-/* 导入结果：发丝分隔的键值行 */
 .facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   width: 100%;
-  margin: 12px 0 0;
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-secondary);
-  text-align: left;
-  overflow: hidden;
+  margin: 8px 0 0;
 }
 
 .fact {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-columns: 120px minmax(0, 1fr);
   gap: 12px;
-  padding: 9px 14px;
-
-  & + & {
-    border-top: 1px solid var(--border-color);
-  }
+  font-size: 14px;
 
   dt {
-    font-size: 12px;
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
   }
 
   dd {
     margin: 0;
     font-family: $font-mono;
-    font-size: 12px;
-    color: var(--text-primary);
+    font-size: 13px;
     overflow-wrap: anywhere;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dropZone {
-    transition: none;
-  }
-
-  .dropZone:active {
-    transform: none;
   }
 }

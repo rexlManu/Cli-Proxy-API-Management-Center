@@ -190,9 +190,6 @@ export function ModelAdvancedFields({
                       : THINKING_LEVELS.filter((item) => item === level || levels.includes(item)),
                   })
                 }
-                className={`${styles.thinkingLevelOption} ${
-                  levels.includes(level) ? styles.thinkingLevelOptionSelected : ''
-                }`}
                 labelClassName={styles.thinkingLevelLabel}
                 label={
                   <>

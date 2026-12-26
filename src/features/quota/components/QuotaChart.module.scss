@@ -1,0 +1,51 @@
+.wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+}
+
+.grid {
+  stroke: var(--border-color);
+}
+
+.tick,
+.nowLabel {
+  fill: var(--text-tertiary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.nowLabel {
+  fill: var(--text-primary);
+}
+
+.now {
+  stroke: var(--text-tertiary);
+}
+
+.line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.point {
+  stroke: var(--bg-primary);
+  stroke-width: 2;
+}
+
+.readout {
+  position: absolute;
+  top: 0;
+  padding: 4px 8px;
+  background: var(--floating-surface);
+  box-shadow: var(--floating-shadow);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}

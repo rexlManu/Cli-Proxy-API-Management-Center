@@ -1,12 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
+import { LoadError } from '@/components/ui/LoadError';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { IconAlertTriangle, IconShield } from '@/components/ui/icons';
 import type { PluginStoreEntry, PluginStoreResponse } from '@/types';
 import type { StoreLoadError } from '../hooks/usePluginStore';
-import type { StoreLayout } from '../pluginsView';
 import { getStoreEntryKey } from '../pluginStoreEntries';
-import { PluginListReveal } from './PluginListReveal';
 import { StorePluginRow, StorePluginRowSkeleton, type StoreRowAction } from './StorePluginRow';
 import styles from './PluginList.module.scss';
 
@@ -17,7 +15,6 @@ interface PluginStoreViewProps {
   error: StoreLoadError | null;
   loading: boolean;
   entries: PluginStoreEntry[];
-  layout: StoreLayout;
   query: string;
   connected: boolean;
   actionBusy: boolean;
@@ -34,7 +31,6 @@ export function PluginStoreView({
   error,
   loading,
   entries,
-  layout,
   query,
   connected,
   actionBusy,
@@ -46,7 +42,6 @@ export function PluginStoreView({
   onClearSearch,
 }: PluginStoreViewProps) {
   const { t } = useTranslation();
-  const containerClass = layout === 'cards' ? styles.grid : styles.list;
 
   const renderList = (response: PluginStoreResponse) => {
     if (response.plugins.length === 0) {
@@ -55,12 +50,7 @@ export function PluginStoreView({
           title={t('plugin_store.no_plugins')}
           description={t('plugin_store.no_plugins_desc')}
           action={
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={onRetry}
-              disabled={!connected || loading}
-            >
+            <Button variant="secondary" onClick={onRetry} disabled={!connected || loading}>
               {t('plugin_store.refresh')}
             </Button>
           }
@@ -74,7 +64,7 @@ export function PluginStoreView({
           title={t('plugin_management.no_matches')}
           description={t('plugin_management.no_matches_desc', { query })}
           action={
-            <Button variant="secondary" size="sm" onClick={onClearSearch}>
+            <Button variant="secondary" onClick={onClearSearch}>
               {t('plugin_management.clear_search')}
             </Button>
           }
@@ -83,7 +73,7 @@ export function PluginStoreView({
     }
 
     return (
-      <div className={containerClass}>
+      <div className={styles.list}>
         {entries.map((entry) => {
           const entryKey = getStoreEntryKey(entry);
           const installing = installingKey === entryKey;
@@ -91,7 +81,6 @@ export function PluginStoreView({
             <StorePluginRow
               key={entryKey}
               entry={entry}
-              layout={layout}
               logo={getLogo(entry)}
               action={getAction(entry)}
               installing={installing}
@@ -106,50 +95,44 @@ export function PluginStoreView({
 
   return (
     <>
-      <div className={styles.note} role="note">
-        <IconShield size={16} />
-        <div>
-          <strong>{t('plugin_store.security_banner_title')}</strong>
-          <p>{t('plugin_store.security_banner_text')}</p>
-        </div>
-      </div>
+      {/* Read once, before installing anything: what a plugin is allowed to do. */}
+      <p className={styles.note}>
+        <strong>{t('plugin_store.security_banner_title')}.</strong>{' '}
+        {t('plugin_store.security_banner_text')}
+      </p>
 
       {error ? (
-        <div className={styles.errorBox} role="alert">
-          <span>{error.message}</span>
-          {error.kind !== 'unsupported' ? (
-            <Button variant="secondary" size="sm" onClick={onRetry} disabled={loading}>
-              {t('plugin_store.retry')}
-            </Button>
-          ) : null}
-        </div>
+        <LoadError
+          message={error.message}
+          onRetry={error.kind !== 'unsupported' ? onRetry : undefined}
+          disabled={loading}
+        />
       ) : null}
 
       {data?.sourceErrors.length ? (
-        <div className={styles.sourceErrors}>
-          <p className={styles.sourceErrorsTitle}>
-            <IconAlertTriangle size={14} />
-            <span>{t('plugin_store.source_errors_title')}</span>
-          </p>
-          <ul>
-            {data.sourceErrors.map((sourceError, index) => (
-              <li key={`${sourceError.sourceId}-${sourceError.sourceUrl}-${index}`}>
-                <span>
-                  {sourceError.sourceName || sourceError.sourceUrl || sourceError.sourceId}
-                </span>
-                {sourceError.message ? <small>{sourceError.message}</small> : null}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ul className={styles.sourceErrors} role="status">
+          <li>
+            <strong>{t('plugin_store.source_errors_title')}</strong>
+          </li>
+          {data.sourceErrors.map((sourceError, index) => (
+            <li key={`${sourceError.sourceId}-${sourceError.sourceUrl}-${index}`}>
+              {[
+                sourceError.sourceName || sourceError.sourceUrl || sourceError.sourceId,
+                sourceError.message,
+              ]
+                .filter(Boolean)
+                .join(': ')}
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       {data ? (
-        <PluginListReveal>{renderList(data)}</PluginListReveal>
+        renderList(data)
       ) : loading ? (
-        <div className={containerClass} aria-busy="true">
+        <div className={styles.list} aria-busy="true">
           {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-            <StorePluginRowSkeleton key={index} layout={layout} />
+            <StorePluginRowSkeleton key={index} />
           ))}
         </div>
       ) : null}

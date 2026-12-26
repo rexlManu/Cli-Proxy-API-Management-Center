@@ -142,6 +142,8 @@ export function useClaudeResetGrants(
   return {
     count: status?.grants.reduce((sum, grant) => sum + grant.resetsLeft, 0) ?? null,
     grants,
+    /** The grants of the last finished read. Null while one runs. */
+    readGrants: status?.grants ?? null,
     loading: !status && !message && !pending,
     open,
     selected,

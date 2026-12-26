@@ -22,7 +22,7 @@ interface ModalProps {
   closeDisabled?: boolean;
 }
 
-const CLOSE_ANIMATION_DURATION = 350;
+const CLOSE_ANIMATION_DURATION = 160;
 
 export function Modal({
   open,
@@ -102,6 +102,14 @@ export function Modal({
       }
     };
   }, []);
+
+  // A parent may drop the dialog at once, without the closing animation.
+  useEffect(
+    () => () => {
+      previouslyFocusedRef.current?.focus();
+    },
+    []
+  );
 
   const shouldLockScroll = open || isVisible;
 

@@ -1,6 +1,8 @@
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Input } from '@/components/ui/Input';
 import { IconChevronUp, IconSearch } from '@/components/ui/icons';
 import { InfoTip } from '@/components/ui/Tooltip';
 import { ModelMappingDiagram, type ModelMappingDiagramRef } from '@/components/modelAlias';
@@ -283,19 +285,10 @@ export function AuthFilesOAuthModelAliasEditPage() {
   }, [baseline, data, dirtyProviders, draft, saving, showNotification, t]);
 
   const hasMappings = stats.mappings > 0;
-  const meta = hasMappings
-    ? [
-        t('model_rules.meta_providers', { count: stats.providers }),
-        t('model_rules.meta_mappings', { count: stats.mappings }),
-        t('model_rules.meta_aliases', { count: stats.aliases }),
-      ]
-    : [t('model_rules.meta_empty')];
 
   return (
     <ModelRulesWorkspace
       kind="alias"
-      title={t('oauth_model_alias.title')}
-      meta={data.status === 'ready' ? meta : []}
       status={data.status}
       errorMessage={data.errorMessage}
       unsupportedTitle={t('oauth_model_alias.upgrade_required_title')}
@@ -304,15 +297,17 @@ export function AuthFilesOAuthModelAliasEditPage() {
       onBack={route.goBack}
       onSwitchKind={route.switchKind}
       headerExtra={
-        <Segmented<AliasView>
-          label={t('model_rules.view_label')}
-          value={view}
-          onChange={route.setView}
-          options={[
-            { value: 'ledger', label: t('oauth_model_alias.view_mode_list') },
-            { value: 'graph', label: t('oauth_model_alias.view_mode_diagram') },
-          ]}
-        />
+        (hasMappings || view === 'graph') && (
+          <Segmented<AliasView>
+            label={t('model_rules.view_label')}
+            value={view}
+            onChange={route.setView}
+            options={[
+              { value: 'ledger', label: t('oauth_model_alias.view_mode_list') },
+              { value: 'graph', label: t('oauth_model_alias.view_mode_diagram') },
+            ]}
+          />
+        )
       }
       rail={
         view === 'ledger' ? (
@@ -345,14 +340,15 @@ export function AuthFilesOAuthModelAliasEditPage() {
                   label={t('oauth_model_alias.chart_title')}
                 />
               </div>
-              <button
+              <Button
                 type="button"
-                className={styles.quietAction}
+                variant="ghost"
+                size="sm"
                 onClick={() => diagramRef.current?.collapseAll()}
               >
                 <IconChevronUp size={14} aria-hidden="true" />
                 {t('oauth_model_alias.diagram_collapse')}
-              </button>
+              </Button>
             </header>
             <ModelMappingDiagram
               ref={diagramRef}
@@ -384,29 +380,25 @@ export function AuthFilesOAuthModelAliasEditPage() {
             />
           </section>
         ) : (
-          <div className={styles.notice}>
-            <EmptyState
-              title={t('oauth_model_alias.list_empty_all')}
-              description={t('model_rules.graph_empty_hint')}
-            />
-          </div>
+          <EmptyState
+            title={t('oauth_model_alias.list_empty_all')}
+            description={t('model_rules.graph_empty_hint')}
+          />
         )
       ) : (
         <>
           {hasMappings ? (
-            <div className={styles.stageBar}>
-              <label className={styles.search}>
-                <IconSearch size={15} aria-hidden="true" />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder={t('model_rules.search_alias_placeholder')}
-                  aria-label={t('model_rules.search_alias_placeholder')}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-              </label>
+            <div className={styles.search}>
+              <Input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t('model_rules.search_alias_placeholder')}
+                aria-label={t('model_rules.search_alias_placeholder')}
+                autoComplete="off"
+                spellCheck={false}
+                rightElement={<IconSearch size={16} aria-hidden="true" />}
+              />
             </div>
           ) : null}
           {groups.length > 0 ? (
@@ -428,15 +420,13 @@ export function AuthFilesOAuthModelAliasEditPage() {
               }
             />
           ) : (
-            <div className={styles.notice}>
-              <EmptyState
-                title={
-                  normalizedQuery
-                    ? t('model_rules.search_empty')
-                    : t('oauth_model_alias.list_empty_all')
-                }
-              />
-            </div>
+            <EmptyState
+              title={
+                normalizedQuery
+                  ? t('model_rules.search_empty')
+                  : t('oauth_model_alias.list_empty_all')
+              }
+            />
           )}
         </>
       )}

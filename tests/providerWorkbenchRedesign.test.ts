@@ -7,24 +7,23 @@ import en from '@/i18n/locales/en.json';
 import type { ProviderRecentUsageMap } from '@/components/providers/utils';
 import {
   claudeToResource,
-  fennoAIToResource,
   geminiToResource,
   openaiToResource,
 } from '@/features/providers/adapters';
-import { BrandTabs } from '@/features/providers/components/BrandTabs';
 import { ProviderPicker } from '@/features/providers/components/ProviderPicker';
-import { ResourceCard } from '@/features/providers/components/ResourceCard';
+import { ProviderRow } from '@/features/providers/components/ProviderRow';
+import { PROVIDER_BRAND_ORDER } from '@/features/providers/descriptors';
 import { FormDisclosure } from '@/features/providers/sheets/forms/FormSection';
 import {
-  collectGroupModels,
-  getConnectionFormTarget,
-  getResourceDisplayName,
+  buildProviderEntries,
+  collectModels,
+  findEntryToEdit,
   matchesResourceFilter,
-  partitionProviderGroups,
-  resolveResourceUsage,
-  selectVisibleResources,
+  selectVisibleEntries,
 } from '@/features/providers/resourceView';
 import type { ProviderGroup, ProviderResource } from '@/features/providers/types';
+import { buildProviderGroups } from '@/features/providers/useProviderWorkbench';
+import { normalizeConfigResponse } from '@/services/api/transformers';
 
 const i18n = createInstance();
 await i18n.init({ lng: 'en', resources: { en: { translation: en } } });
@@ -61,8 +60,9 @@ const group = (id: ProviderGroup['id'], resources: ProviderResource[] = []): Pro
   id,
   resources,
 });
+const entriesOf = (...groups: ProviderGroup[]) => buildProviderEntries(groups, emptyUsage);
 
-describe('resource view logic', () => {
+describe('provider list logic', () => {
   test('filter matches identity, endpoint and prefix case-insensitively', () => {
     expect(matchesResourceFilter(alpha, '')).toBe(true);
     expect(matchesResourceFilter(alpha, 'ALPHA.example')).toBe(true);
@@ -70,234 +70,142 @@ describe('resource view logic', () => {
     expect(matchesResourceFilter(beta, 'team')).toBe(false);
   });
 
-  test('visible resources apply text and model filters, then a stable sort', () => {
-    const resources = [beta, alpha, disabled];
+  test('visible entries apply text and model filters, then a stable sort', () => {
+    const entries = entriesOf(group('gemini', [beta, alpha, disabled]));
     const query = { filter: '', selectedModels: new Set<string>(), sortBy: 'name', sortDir: 'asc' };
-    expect(
-      selectVisibleResources(resources, query as never, emptyUsage).map((r) => r.name)
-    ).toEqual(['alpha', 'beta', 'gamma']);
-    expect(
-      selectVisibleResources(
-        resources,
-        { ...query, sortBy: 'priority', sortDir: 'desc' } as never,
-        emptyUsage
-      ).map((r) => r.name)
-    ).toEqual(['alpha', 'beta', 'gamma']);
-    expect(
-      selectVisibleResources(
-        resources,
-        { ...query, selectedModels: new Set(['gemini-flash']) } as never,
-        emptyUsage
-      ).map((r) => r.name)
-    ).toEqual(['beta']);
-    expect(collectGroupModels(group('gemini', resources))).toEqual(['gemini-flash', 'gemini-pro']);
+    const titles = (patch: object) =>
+      selectVisibleEntries(entries, { ...query, ...patch } as never, emptyUsage).map(
+        (entry) => entry.title
+      );
+    expect(titles({})).toEqual(['alpha', 'beta', 'gamma']);
+    expect(titles({ sortDir: 'desc' })).toEqual(['gamma', 'beta', 'alpha']);
+    expect(titles({ sortBy: 'priority', sortDir: 'desc' })).toEqual(['alpha', 'beta', 'gamma']);
+    expect(titles({ selectedModels: new Set(['gemini-flash']) })).toEqual(['beta']);
+    expect(titles({ filter: 'alpha', selectedModels: new Set(['gemini-flash']) })).toEqual([]);
+    expect(titles({ filter: 'gemini' })).toHaveLength(3);
+    expect(collectModels(entries)).toEqual(['gemini-flash', 'gemini-pro']);
   });
 
-  test('quick-fill partners are split out and ordered after regular providers', () => {
-    const { providers, quickFill } = partitionProviderGroups([
-      group('modelGo'),
-      group('aiCodeMirror'),
-      group('gemini'),
-      group('fennoAI'),
-      group('kimi'),
-      group('qiniuCloud'),
-    ]);
-    expect(providers.map((g) => g.id)).toEqual(['gemini', 'kimi']);
-    expect(quickFill.map((g) => g.id)).toEqual([
-      'modelGo',
-      'fennoAI',
-      'qiniuCloud',
-      'aiCodeMirror',
-    ]);
+  test('provider types without entries add nothing to the list', () => {
+    expect(buildProviderEntries(buildProviderGroups({}), emptyUsage)).toEqual([]);
   });
 
-  test('sponsor bundles carry no request health; others always resolve a status bar', () => {
-    const fenno = fennoAIToResource({
-      openai: [],
-      claude: [],
-      codex: [{ config: { apiKey: 'fenno-key', baseUrl: 'https://api.fenno.ai/v1' }, index: 0 }],
-      gemini: [],
+  test('a connection without a name is titled by its host, never by its credentials', () => {
+    const config = normalizeConfigResponse({
+      'api-keys': {
+        claude: [
+          { 'base-url': 'https://user:secret@relay.example/v1?key=token', keys: [] },
+          { keys: [{ 'api-key': 'fixture' }] },
+        ],
+      },
     });
-    expect(fenno).not.toBeNull();
-    expect(resolveResourceUsage(fenno!, emptyUsage)).toBeNull();
-    const usage = resolveResourceUsage(alpha, emptyUsage);
-    expect(usage).toMatchObject({ success: 0, failure: 0 });
-    expect(usage!.statusData.blockDetails.length).toBeGreaterThan(0);
-    expect(getResourceDisplayName(alpha)).toBe('alpha');
+    const entries = buildProviderEntries(buildProviderGroups(config), emptyUsage);
+    expect(entries.map((entry) => [entry.title, entry.endpoint])).toEqual([
+      ['relay.example', 'https://relay.example/v1'],
+      ['#2', null],
+    ]);
+  });
+
+  test('models set on single keys count for their connection', () => {
+    const config = normalizeConfigResponse({
+      'api-keys': {
+        codex: [{ keys: [{ 'api-key': 'a', models: [{ name: 'one' }] }, { 'api-key': 'b' }] }],
+      },
+    });
+    const [entry] = buildProviderEntries(buildProviderGroups(config), emptyUsage);
+    expect(entry.modelCount).toBe(1);
   });
 });
 
-describe('resource card', () => {
-  const card = (resource: ProviderResource, disableMutations = false) =>
+describe('provider row', () => {
+  const row = (resource: ProviderResource, patch: object = {}) =>
     render(
-      createElement(ResourceCard, {
-        resource,
-        selected: false,
-        disableMutations,
-        usage: resolveResourceUsage(resource, emptyUsage),
-        onView: () => {},
+      createElement(ProviderRow, {
+        entry: { ...entriesOf(group(resource.brand, [resource]))[0], ...patch },
+        disableMutations: false,
         onEdit: () => {},
+        onDetails: () => {},
         onDelete: () => {},
-        onToggleDisabled: () => {},
+        onToggle: () => {},
       })
     );
+  const router = openaiToResource(
+    {
+      name: 'router',
+      baseUrl: 'https://router.example.com/v1',
+      apiKeyEntries: [{ apiKey: 'sk-one' }, { apiKey: 'sk-two' }],
+      models: [{ name: 'm' }],
+    },
+    0
+  );
 
-  test('shows identity, endpoint, prefix and capability chips with named actions', () => {
-    const html = card(alpha);
-    expect(html).toMatch(/<article[^>]*aria-labelledby="([^"]+)"/);
-    expect(html).toContain('>alpha</button>');
-    expect(html).toContain('https://alpha.example.com');
-    expect(html).toContain('team');
-    expect(html).toContain(en.providersPage.card.requests);
-    for (const action of ['view', 'edit', 'delete'] as const) {
-      expect(html).toContain(`aria-label="${en.providersPage.actions[action]}"`);
+  test('shows name, type, endpoint, keys, models, switch and one named menu', () => {
+    const html = row(router);
+    expect(html).toMatch(/<li[^>]*aria-labelledby="([^"]+)"[\s\S]*<button id="\1"/);
+    for (const text of ['router', 'OpenAI Compatible', 'https://router.example.com/v1']) {
+      expect(html).toContain(text);
     }
-    expect(html).not.toContain(en.providersPage.status.disabled);
+    expect(html).toContain('2 keys');
+    expect(html).toContain('1 model<');
+    expect(html).toContain('checked=""');
+    expect(html.match(/aria-haspopup="menu"/g)).toHaveLength(1);
   });
 
-  test('disabled resources show their state and mutations lock while busy', () => {
-    const html = card(disabled, true);
-    expect(html).toContain(en.providersPage.status.disabled);
-    const edit = new RegExp(`<button[^>]*aria-label="${en.providersPage.actions.edit}"[^>]*>`);
-    expect(edit.exec(html)![0]).toContain('disabled=""');
-    const view = new RegExp(`<button[^>]*aria-label="${en.providersPage.actions.view}"[^>]*>`);
-    expect(view.exec(html)![0]).not.toContain('disabled=""');
+  test('a disabled entry only turns its switch off', () => {
+    const html = row(openaiToResource({ ...(router.raw as object), disabled: true } as never, 0));
+    expect(html).not.toContain('checked=""');
+    expect(html).toContain('2 keys');
   });
 
-  test('claude without a base URL shows the default endpoint; OpenAI shows key count', () => {
-    expect(card(claudeToResource({ apiKey: 'sk-ant-fixture' }, 0))).toContain(
+  test('claude without a base URL shows the official endpoint', () => {
+    expect(row(claudeToResource({ apiKey: 'sk-ant-fixture' }, 0))).toContain(
       'https://api.anthropic.com'
     );
-    const openai = openaiToResource(
-      {
-        name: 'router',
-        baseUrl: 'https://router.example.com/v1',
-        apiKeyEntries: [{ apiKey: 'sk-one' }, { apiKey: 'sk-two' }],
+  });
+
+  test('only a clearly failing entry reports its request health', () => {
+    const health = (totalSuccess: number, totalFailure: number) => ({
+      usage: {
+        success: totalSuccess,
+        failure: totalFailure,
+        statusData: {
+          blocks: [],
+          blockDetails: [],
+          totalSuccess,
+          totalFailure,
+          successRate: (100 * totalSuccess) / (totalSuccess + totalFailure),
+        },
       },
-      0
-    );
-    const html = card(openai);
-    expect(html).toContain('+1');
-    expect(html).toContain(en.providersPage.table.metrics.keys);
-  });
-  test('sponsor bundles show their resolved endpoint instead of repeating protocols', () => {
-    const fenno = fennoAIToResource({
-      openai: [],
-      claude: [],
-      codex: [{ config: { apiKey: 'fenno-key', baseUrl: 'https://api.fenno.ai/v1' }, index: 0 }],
-      gemini: [],
-    })!;
-    const html = card(fenno);
-    expect(html).toMatch(/title="https:\/\/api\.fenno\.ai[^"]*"/);
-    expect(html).not.toContain(en.providersPage.card.requests);
-  });
-});
-
-describe('brand tabs', () => {
-  test('list every brand and pin a quick-connect invitation for unconnected partners', () => {
-    const html = render(
-      createElement(BrandTabs, {
-        groups: [group('gemini', [alpha, beta]), group('codex', [disabled]), group('fennoAI')],
-        activeBrand: 'gemini',
-        onSelect: () => {},
-        tabId: (brand: string) => `tab-${brand}`,
-        panelId: 'panel',
-        onAdd: () => {},
-        partnerBrands: ['fennoAI', 'qiniuCloud'],
-      })
-    );
-    expect(html).toContain('role="tablist"');
-    const tabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*>/g)].map((m) => m[0]);
-    expect(tabs).toHaveLength(3);
-    // Partners stay in the strip, after a labelled divider, without a zero badge.
-    expect(html.indexOf(en.providersPage.categories.quickFill)).toBeLessThan(
-      html.indexOf('id="tab-fennoAI"')
-    );
-    expect(html).not.toContain('>0</span>');
-    const active = tabs.find((tab) => tab.includes('id="tab-gemini"'))!;
-    expect(active).toContain('aria-selected="true"');
-    expect(active).toContain('tabindex="0"');
-    expect(active).toContain('aria-controls="panel"');
-    expect(tabs.find((tab) => tab.includes('id="tab-codex"'))).toContain('tabindex="-1"');
-    const invite = new RegExp(
-      `<button[^>]*aria-label="${en.providersPage.picker.moreQuickConnect}"[^>]*>`
-    ).exec(html);
-    expect(invite).not.toBeNull();
-    expect(invite![0]).toContain('FennoAI');
-    // The invitation sits outside the tablist so it is not announced as a tab.
-    expect(html.indexOf('</div>')).toBeLessThan(html.indexOf(invite![0]));
-  });
-
-  test('omit the invitation once every partner is connected', () => {
-    const html = render(
-      createElement(BrandTabs, {
-        groups: [group('gemini', [alpha])],
-        activeBrand: 'gemini',
-        onSelect: () => {},
-        tabId: (brand: string) => `tab-${brand}`,
-        panelId: 'panel',
-        onAdd: () => {},
-      })
-    );
-    expect(html).not.toContain(en.providersPage.picker.moreQuickConnect);
+    });
+    expect(row(router, health(99, 1))).not.toContain('failed');
+    expect(row(router, health(3, 7))).toContain('7 of 10 recent requests failed');
   });
 });
 
 describe('provider picker', () => {
-  const catalogue = [
-    group('kimi'),
-    group('gemini', [alpha]),
-    group('codex'),
-    group('openaiCompatibility'),
-    group('fennoAI'),
-    group('qiniuCloud'),
-    group('aiCodeMirror'),
-    group('modelGo'),
-  ];
-
-  test('lists quick-connect partners after official APIs with connect and register actions', () => {
-    const html = render(createElement(ProviderPicker, { groups: catalogue, onPick: () => {} }));
-    const featured = html.indexOf(en.providersPage.picker.featured);
-    const official = html.indexOf(en.providersPage.picker.official);
-    expect(featured).toBeGreaterThanOrEqual(0);
-    expect(featured).toBeGreaterThan(official);
-    for (const name of ['FennoAI', en.providersPage.providerNames.qiniuCloud, 'ModelGo']) {
-      expect(html).toContain(`aria-label="${en.providersPage.picker.connect} ${name}"`);
-      expect(html.indexOf(name)).toBeGreaterThan(featured);
+  test('offers every provider type once, without links or recommendations', () => {
+    const html = render(createElement(ProviderPicker, { onPick: () => {} }));
+    expect(html.match(/<button/g)).toHaveLength(PROVIDER_BRAND_ORDER.length);
+    for (const brand of PROVIDER_BRAND_ORDER) {
+      expect(html).toContain(en.providersPage.providerNames[brand]);
     }
-    const links = [...html.matchAll(/<a[^>]*target="_blank"[^>]*>/g)];
-    // Four partners plus the Kimi registration link.
-    expect(links).toHaveLength(5);
-    expect(html).toContain(
-      'https://modelgo.ai/?utm_source=cliproxyapi&amp;utm_medium=sponsorship&amp;utm_content=app&amp;campaign_id=cliproxyapi&amp;ad_group_id=app'
-    );
-    expect(html).toContain(en.providersPage.picker.oneKey.replace('{{count}}', '2'));
+    expect(html).not.toContain('<a ');
   });
 
-  test('edits the full connected partner bundle but allows another ordinary connection', () => {
-    const bundle = fennoAIToResource({
-      openai: [],
-      gemini: [],
-      claude: [{ config: { apiKey: 'fixture-claude' }, index: 0 }],
-      codex: [{ config: { apiKey: 'fixture-codex' }, index: 0 }],
-    })!;
-    const partner = group('fennoAI', [bundle]);
-    expect(getConnectionFormTarget(partner)).toEqual({ mode: 'edit', resource: bundle });
-    expect(getConnectionFormTarget(group('fennoAI'))).toEqual({ mode: 'create', resource: null });
-    expect(getConnectionFormTarget(group('gemini', [alpha])).mode).toBe('create');
-    const html = render(createElement(ProviderPicker, { groups: [partner], onPick: () => {} }));
-    expect(html).toContain(`aria-label="${en.providersPage.actions.edit} FennoAI"`);
-  });
-
-  test('marks connected brands and keeps the custom entry last', () => {
-    const html = render(createElement(ProviderPicker, { groups: catalogue, onPick: () => {} }));
-    expect(html).toContain(en.providersPage.picker.connected.replace('{{count}}', '1'));
-    expect(html.indexOf(en.providersPage.picker.custom)).toBeGreaterThan(
-      html.indexOf(en.providersPage.picker.official)
-    );
-    expect(html.lastIndexOf(en.providersPage.providerNames.openaiCompatibility)).toBeGreaterThan(
-      html.indexOf(en.providersPage.picker.custom)
-    );
+  test('Kimi keeps one bundle, every other type can have several entries', () => {
+    const config = normalizeConfigResponse({
+      'api-keys': {
+        claude: [
+          { 'base-url': 'https://api.moonshot.ai/anthropic', keys: [{ 'api-key': 'kimi' }] },
+          { name: 'mine', keys: [{ 'api-key': 'claude' }] },
+        ],
+      },
+    });
+    const entries = buildProviderEntries(buildProviderGroups(config), emptyUsage);
+    expect(entries.map((entry) => entry.title)).toEqual(['mine', 'Kimi']);
+    expect(findEntryToEdit(entries, 'kimi')?.title).toBe('Kimi');
+    expect(findEntryToEdit(entries, 'claude')).toBeUndefined();
+    expect(findEntryToEdit([], 'kimi')).toBeUndefined();
   });
 });
 

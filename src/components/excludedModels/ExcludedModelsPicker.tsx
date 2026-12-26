@@ -1,6 +1,7 @@
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconAlertTriangle, IconChevronDown, IconLoader2 } from '@/components/ui/icons';
+import { Button } from '@/components/ui/Button';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import { ExcludedModelChipRow, ExcludedModelRuleChip } from './ExcludedModelRuleChip';
 import { ExcludedModelsPanel, type ExcludedModelCandidate } from './ExcludedModelsPanel';
@@ -236,9 +237,9 @@ export function ExcludedModelsPicker({
                     : t('excluded_models.catalog_unavailable')}
               </span>
               {onRetryCatalog && catalogState !== 'loading' ? (
-                <button type="button" className={styles.retryButton} onClick={onRetryCatalog}>
-                  {t('excluded_models.catalog_retry')}
-                </button>
+                <Button type="button" variant="ghost" size="sm" onClick={onRetryCatalog}>
+                  {t('common.try_again')}
+                </Button>
               ) : null}
             </div>
           )}

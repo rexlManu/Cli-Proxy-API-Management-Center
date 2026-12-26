@@ -17,6 +17,25 @@ body {
     color $transition-normal;
 }
 
+::selection {
+  background: var(--primary-solid);
+  color: var(--primary-contrast);
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+input,
+textarea {
+  caret-color: var(--primary-color);
+}
+
+a {
+  text-underline-offset: 0.2em;
+}
+
 html.modal-open,
 body.modal-open {
   overflow: hidden;
@@ -33,7 +52,7 @@ body.modal-open .content {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg-secondary);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
@@ -44,4 +63,3 @@ body.modal-open .content {
     background: var(--border-hover);
   }
 }
-

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconChevronDown, IconNetwork } from '@/components/ui/icons';
+import { Button } from '@/components/ui/Button';
+import { IconChevronDown } from '@/components/ui/icons';
 import { checkLoginProxyUrl, maskProxyUrl, shouldShowLoginProxyError } from '../loginProxy';
 import styles from './LoginProxyField.module.scss';
 
@@ -68,7 +69,6 @@ export function LoginProxyField({ value, rejectedValue, onChange }: LoginProxyFi
       className={styles.root}
       data-active={active || undefined}
       data-invalid={(active && invalid) || undefined}
-      data-reveal
     >
       <button
         type="button"
@@ -77,14 +77,8 @@ export function LoginProxyField({ value, rejectedValue, onChange }: LoginProxyFi
         aria-controls={panelId}
         onClick={toggle}
       >
-        <IconNetwork size={14} className={styles.toggleIcon} aria-hidden="true" />
         <span className={styles.toggleLabel}>{t('auth_login.login_proxy_toggle')}</span>
-        {statusText && (
-          <span className={styles.toggleStatus}>
-            <span className={styles.statusDot} aria-hidden="true" />
-            <span className={styles.statusText}>{statusText}</span>
-          </span>
-        )}
+        {statusText && <span className={styles.toggleStatus}>{statusText}</span>}
         <IconChevronDown size={14} className={styles.chevron} aria-hidden="true" />
       </button>
 
@@ -111,9 +105,9 @@ export function LoginProxyField({ value, rejectedValue, onChange }: LoginProxyFi
             aria-describedby={showError ? errorId : undefined}
           />
           {value && (
-            <button type="button" className={styles.clear} onClick={clear}>
+            <Button type="button" variant="ghost" onClick={clear}>
               {t('auth_login.login_proxy_clear')}
-            </button>
+            </Button>
           )}
         </div>
         {showError && (

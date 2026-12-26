@@ -2,68 +2,90 @@
 
 .panel {
   padding: 14px 8px 8px;
-  border: 1px solid var(--warning-border);
-  border-radius: $radius-lg;
   background: var(--warning-bg);
 }
 
-.title {
-  margin: 0;
-  padding: 0 12px 8px;
-  font-size: 14px;
-  font-weight: 650;
-}
-
-.list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.row {
+.head {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 6px 12px;
-  border-radius: 6px;
-  color: var(--text-primary);
-  font-size: 14px;
-  text-decoration: none;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 12px 6px;
+
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+  }
+}
+
+.toggle {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--primary-color);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
 
   &:hover {
-    background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+    text-decoration: underline;
   }
 
   &:focus-visible {
     outline: 2px solid var(--primary-color);
-  }
-
-  img {
-    flex-shrink: 0;
+    outline-offset: 2px;
   }
 
   @include mobile {
-    flex-wrap: wrap;
+    min-height: 40px;
+  }
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  column-gap: 16px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 12px;
+
+  &:hover {
+    background: var(--field-bg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
   }
 }
 
 .name {
-  min-width: 0;
-  overflow-wrap: anywhere;
+  @include text-ellipsis;
 }
 
 .reason {
   @include text-ellipsis;
 
-  min-width: 0;
-  max-width: 60%;
-  margin-left: auto;
   color: var(--warning-text);
+  font-size: 13px;
+  text-align: right;
+}
 
-  @include mobile {
-    width: 100%;
-    max-width: none;
-    margin-left: 28px;
+@include mobile {
+  .row {
+    grid-template-columns: 18px minmax(0, 1fr);
+    row-gap: 2px;
+  }
+
+  .reason {
+    grid-column: 2;
+    text-align: left;
   }
 }

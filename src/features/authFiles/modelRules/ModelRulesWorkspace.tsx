@@ -1,5 +1,5 @@
 import { ProviderArtwork } from '@/components/common/ProviderArtwork';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -7,7 +7,6 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { IconChevronLeft, IconFilterAll, IconNetwork, IconPlus } from '@/components/ui/icons';
 import { FloatingSaveBar } from '@/features/config/components/FloatingSaveBar';
 import { useEdgeSwipeBack } from '@/hooks/useEdgeSwipeBack';
-import { useRevealGroup } from '@/hooks/motion';
 import type { ModelRulesKind, ModelRulesStatus } from './useModelRulesData';
 import styles from './ModelRules.module.scss';
 
@@ -21,7 +20,6 @@ type SegmentedProps<T extends string> = {
   disabled?: boolean;
 };
 
-/** 两三个互斥选项的分段控件；按下即切换（pointer-down 反馈由 :active 承担）。 */
 export function Segmented<T extends string>({
   label,
   value,
@@ -59,6 +57,8 @@ export type ProviderRailItem = {
   /** 该 provider 下的规则 / 映射条数；0 表示尚未配置。 */
   count: number;
   dirty: boolean;
+  /** No account and no rule: offered as a suggestion instead of taking a line. */
+  idle?: boolean;
 };
 
 type ProviderRailProps = {
@@ -69,14 +69,12 @@ type ProviderRailProps = {
   onSelect: (provider: string) => void;
 };
 
-/**
- * provider 导轨：既是筛选器，也是「新增」入口——
- * 未配置的 provider 就列在这里，点一下即开始编辑，不再需要单独的新增页面。
- */
+/** Filters the rules by provider and starts new ones: opening a provider begins editing it. */
 export function ProviderRail({ items, selected, total, disabled, onSelect }: ProviderRailProps) {
   const { t } = useTranslation();
   const [custom, setCustom] = useState('');
   const railRef = useRef<HTMLElement | null>(null);
+  const suggestionsId = useId();
 
   // 窄屏下导轨横向滚动：把当前项带回视野。只动导轨自身的 scrollLeft，不牵动页面滚动。
   useEffect(() => {
@@ -111,41 +109,37 @@ export function ProviderRail({ items, selected, total, disabled, onSelect }: Pro
             <IconFilterAll size={15} />
           </span>
           <span className={styles.railLabel}>{t('model_rules.scope_all')}</span>
-          <span className={styles.railCount}>{total}</span>
+          {total > 0 && <span className={styles.railCount}>{total}</span>}
         </button>
-        {items.map((item) => {
-          const active = item.key === selected;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              className={[
-                styles.railItem,
-                active ? styles.railItemActive : '',
-                item.count === 0 && !item.dirty ? styles.railItemIdle : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              aria-current={active ? 'true' : undefined}
-              onClick={() => onSelect(item.key)}
-            >
-              <span className={styles.railIcon} aria-hidden="true">
-                <ProviderArtwork provider={item.key} src={item.icon}>
-                  <IconNetwork size={15} />
-                </ProviderArtwork>
-              </span>
-              <span className={styles.railLabel}>{item.label}</span>
-              {item.dirty ? (
-                <span
-                  className={styles.railDirty}
-                  role="img"
-                  aria-label={t('model_rules.unsaved_mark')}
-                />
-              ) : null}
-              <span className={styles.railCount}>{item.count > 0 ? item.count : '+'}</span>
-            </button>
-          );
-        })}
+        {items
+          .filter((item) => !item.idle)
+          .map((item) => {
+            const active = item.key === selected;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                className={`${styles.railItem} ${active ? styles.railItemActive : ''}`}
+                aria-current={active ? 'true' : undefined}
+                onClick={() => onSelect(item.key)}
+              >
+                <span className={styles.railIcon} aria-hidden="true">
+                  <ProviderArtwork provider={item.key} src={item.icon}>
+                    <IconNetwork size={15} />
+                  </ProviderArtwork>
+                </span>
+                <span className={styles.railLabel}>{item.label}</span>
+                {item.dirty ? (
+                  <span
+                    className={styles.railDirty}
+                    role="img"
+                    aria-label={t('model_rules.unsaved_mark')}
+                  />
+                ) : null}
+                {item.count > 0 && <span className={styles.railCount}>{item.count}</span>}
+              </button>
+            );
+          })}
       </div>
       <form className={styles.railCustom} onSubmit={submitCustom}>
         <IconPlus size={14} aria-hidden="true" />
@@ -159,7 +153,17 @@ export function ProviderRail({ items, selected, total, disabled, onSelect }: Pro
           autoCapitalize="off"
           spellCheck={false}
           enterKeyHint="go"
+          list={suggestionsId}
         />
+        <datalist id={suggestionsId}>
+          {items
+            .filter((item) => item.idle)
+            .map((item) => (
+              <option key={item.key} value={item.key}>
+                {item.label}
+              </option>
+            ))}
+        </datalist>
       </form>
     </nav>
   );
@@ -167,9 +171,6 @@ export function ProviderRail({ items, selected, total, disabled, onSelect }: Pro
 
 export type ModelRulesWorkspaceProps = {
   kind: ModelRulesKind;
-  title: string;
-  /** mono 遥测行，例如 ['3 个提供商', '14 条映射']。 */
-  meta: readonly string[];
   status: ModelRulesStatus;
   errorMessage: string;
   unsupportedTitle: string;
@@ -189,8 +190,6 @@ export type ModelRulesWorkspaceProps = {
 
 export function ModelRulesWorkspace({
   kind,
-  title,
-  meta,
   status,
   errorMessage,
   unsupportedTitle,
@@ -209,7 +208,6 @@ export function ModelRulesWorkspace({
 }: ModelRulesWorkspaceProps) {
   const { t } = useTranslation();
   const swipeRef = useEdgeSwipeBack({ onBack });
-  const revealRef = useRevealGroup<HTMLElement>();
   const dirty = dirtyCount > 0;
   // 保存栏退场的那一拍仍显示最后一次的非零计数，避免闪出「0 个提供商」。
   const [shownCount, setShownCount] = useState(dirtyCount);
@@ -230,68 +228,50 @@ export function ModelRulesWorkspace({
 
   return (
     <div className={styles.page} ref={swipeRef}>
-      <header className={styles.header} ref={revealRef}>
-        <button type="button" className={styles.back} onClick={onBack} data-reveal>
-          <IconChevronLeft size={15} aria-hidden="true" />
+      <header className={styles.header}>
+        <button type="button" className={styles.back} onClick={onBack}>
+          <IconChevronLeft size={16} aria-hidden="true" />
           {t('nav.auth_files')}
         </button>
-        <div className={styles.headRow} data-reveal>
-          <div className={styles.copy}>
-            <h1 className={styles.title}>{title}</h1>
-            <p className={styles.meta}>
-              {meta.map((item, index) => (
-                <span key={item} className={styles.metaItem}>
-                  {index > 0 ? (
-                    <span className={styles.metaDot} aria-hidden="true">
-                      ·
-                    </span>
-                  ) : null}
-                  {item}
-                </span>
-              ))}
-            </p>
-          </div>
-          <div className={styles.headActions}>
-            {status === 'ready' ? headerExtra : null}
-            <Segmented<ModelRulesKind>
-              label={t('model_rules.section_label')}
-              value={kind}
-              onChange={onSwitchKind}
-              options={[
-                { value: 'excluded', label: t('model_rules.kind_excluded') },
-                { value: 'alias', label: t('model_rules.kind_alias') },
-              ]}
-            />
-          </div>
+        <div className={styles.headRow}>
+          <h1 className={styles.title}>{t('model_rules.section_label')}</h1>
+          <Segmented<ModelRulesKind>
+            label={t('model_rules.section_label')}
+            value={kind}
+            onChange={onSwitchKind}
+            options={[
+              { value: 'excluded', label: t('model_rules.kind_excluded') },
+              { value: 'alias', label: t('model_rules.kind_alias') },
+            ]}
+          />
+          {status === 'ready' && headerExtra ? (
+            <div className={styles.headExtra}>{headerExtra}</div>
+          ) : null}
         </div>
       </header>
 
       {status === 'loading' ? (
         <div className={styles.workspace} aria-busy="true" aria-label={t('common.loading')}>
           <div className={styles.railSkeleton} aria-hidden="true">
-            <Skeleton height={220} rounded={16} />
+            <Skeleton height={220} />
           </div>
           <div className={styles.stage} aria-hidden="true">
-            <Skeleton height={148} rounded={16} />
-            <Skeleton height={148} rounded={16} />
+            <Skeleton height={148} />
+            <Skeleton height={148} />
           </div>
         </div>
       ) : status === 'unsupported' ? (
-        <div className={styles.notice}>
-          <EmptyState title={unsupportedTitle} description={unsupportedDescription} />
-        </div>
+        <EmptyState title={unsupportedTitle} description={unsupportedDescription} />
       ) : status === 'error' ? (
-        <div className={styles.notice}>
-          <EmptyState
-            title={t('notification.refresh_failed')}
-            description={errorMessage || undefined}
-            action={
-              <Button variant="secondary" size="sm" onClick={onRetry}>
-                {t('common.refresh')}
-              </Button>
-            }
-          />
-        </div>
+        <EmptyState
+          title={t('notification.refresh_failed')}
+          description={errorMessage || undefined}
+          action={
+            <Button variant="secondary" size="sm" onClick={onRetry}>
+              {t('common.refresh')}
+            </Button>
+          }
+        />
       ) : (
         <div className={`${styles.workspace} ${rail ? '' : styles.workspaceWide}`}>
           {rail}

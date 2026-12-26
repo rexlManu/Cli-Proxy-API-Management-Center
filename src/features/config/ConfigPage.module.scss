@@ -1,43 +1,72 @@
 @use '../../styles/mixins' as *;
 
-/* 配置面板页壳：纯布局，视觉细节都在各组件的 colocated 模块里。 */
-
 .page {
   display: flex;
   flex-direction: column;
   gap: 20px;
   width: 100%;
+  max-width: 1040px;
   min-width: 0;
-  /* 悬浮保存栏出现时由 --config-action-bar-height 撑出底部留白 */
-  padding-bottom: calc(
-    var(--config-action-bar-height, 0px) + 16px + env(safe-area-inset-bottom, 0px)
-  );
+  /* Room to scroll the last row above the save bar. */
+  padding-bottom: calc(var(--config-action-bar-height, 0px) + 16px);
 }
 
-/* 工具栏行：模式相关搜索（字段搜索 / 源码搜索）+ 右端的模式切换 */
-.toolbar {
+.title {
+  @include page-title;
+}
+
+.header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 10px;
   flex-wrap: wrap;
-  min-width: 0;
+  gap: 12px;
 }
 
-.tabsRow {
-  display: flex;
+.layout {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  align-items: start;
+  gap: 48px;
   min-width: 0;
-  border-bottom: 1px solid var(--border-color);
 }
 
 .panel {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
+}
+
+.status {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.skeleton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 52px;
+
+  & + & {
+    border-top: 1px solid var(--border-color);
+  }
+}
+
+@media (max-width: $breakpoint-tablet) {
+  .layout {
+    gap: 32px;
+    grid-template-columns: 152px minmax(0, 1fr);
+  }
 }
 
 @include mobile {
   .page {
-    gap: 16px;
+    gap: 12px;
+  }
+
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
 }

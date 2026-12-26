@@ -1,85 +1,62 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useInterval } from '@/hooks/useInterval';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
-import { useRevealOnScroll } from '@/hooks/motion';
 import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
 import { Button } from '@/components/ui/Button';
+import { LoadError } from '@/components/ui/LoadError';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { StackedColumns } from '@/components/ui/StackedColumns';
-import { readCardLayout, writeCardLayout, type CardLayout } from '@/components/ui/cardLayout';
 import { copyToClipboard } from '@/utils/clipboard';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import {
-  QUOTA_PROVIDER_TYPES,
-  clampCardPageSize,
+  getTypeLabel,
   isProblemAuthFile,
   isRuntimeOnlyAuthFile,
   normalizeProviderKey,
-  type AuthFileQuotaFilter,
-  type QuotaProviderType,
   type ResolvedTheme,
 } from '@/features/authFiles/constants';
 import { apiClient } from '@/services/api/client';
-import { CredentialRecoveryDialog } from './components/CredentialRecoveryDialog';
-import { AuthFileCard } from '@/features/authFiles/components/AuthFileCard';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { AuthFileDetailsSheet } from '@/features/authFiles/components/AuthFileDetailsSheet';
-import { getAuthFileRefreshKey } from '@/features/authFiles/manualRefresh';
-import { AuthFileRefreshResults } from '@/features/authFiles/components/AuthFileRefreshResults';
 import { AuthFileModelsModal } from '@/features/authFiles/components/AuthFileModelsModal';
+import { AuthFileOverview } from '@/features/authFiles/components/AuthFileOverview';
+import { AuthFileRefreshResults } from '@/features/authFiles/components/AuthFileRefreshResults';
+import { AuthFileRow } from '@/features/authFiles/components/AuthFileRow';
 import { AuthFilesToolbar } from '@/features/authFiles/components/AuthFilesToolbar';
 import { BatchActionBar } from '@/features/authFiles/components/BatchActionBar';
+import { CredentialRecoveryDialog } from '@/features/authFiles/components/CredentialRecoveryDialog';
 import { ModelRulesEntry } from '@/features/authFiles/components/ModelRulesEntry';
-import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
-import { VaultHeader } from '@/features/authFiles/components/VaultHeader';
-import { VaultPulse } from '@/features/authFiles/components/VaultPulse';
 import { invalidateAuthFileDerivedCaches } from '@/features/authFiles/cacheInvalidation';
-import { getAuthFileListResults } from '@/features/authFiles/logic';
+import { deriveAuthFileIdentity } from '@/features/authFiles/identity';
+import { getAuthFileListResults, needsAuthFileFilters } from '@/features/authFiles/logic';
+import { getAuthFileRefreshKey } from '@/features/authFiles/manualRefresh';
 import { useAuthFilesData } from '@/features/authFiles/hooks/useAuthFilesData';
-import { useModelCatalogSync } from '@/features/authFiles/hooks/useModelCatalogSync';
 import { useAuthFilesModels } from '@/features/authFiles/hooks/useAuthFilesModels';
 import { useAuthFilesOauth } from '@/features/authFiles/hooks/useAuthFilesOauth';
-import { buildModelRulesPath } from '@/features/authFiles/modelRules/useModelRulesRoute';
-import type { ModelRulesKind } from '@/features/authFiles/modelRules/useModelRulesData';
 import { useAuthFilesPrefixProxyEditor } from '@/features/authFiles/hooks/useAuthFilesPrefixProxyEditor';
-import { useAuthFilesStatusBarCache } from '@/features/authFiles/hooks/useAuthFilesStatusBarCache';
+import { useModelCatalogSync } from '@/features/authFiles/hooks/useModelCatalogSync';
+import { useRecordedQuota } from '@/features/authFiles/hooks/useRecordedQuota';
+import { useRowMotion } from '@/features/authFiles/hooks/useRowMotion';
+import type { ModelRulesKind } from '@/features/authFiles/modelRules/useModelRulesData';
+import { buildModelRulesPath } from '@/features/authFiles/modelRules/useModelRulesRoute';
 import {
-  AUTH_FILES_CARD_LAYOUT_KEY,
-  isAuthFilesStatusFilterMode,
   isAuthFilesSortMode,
+  isAuthFilesStatusFilterMode,
   readAuthFilesUiState,
-  readPersistedAuthFilesCompactMode,
   writeAuthFilesUiState,
-  writePersistedAuthFilesCompactMode,
-  type AuthFilesStatusFilterMode,
-  type AuthFilesSortMode,
 } from '@/features/authFiles/uiState';
-import { QUOTA_ADAPTERS } from '@/features/quota/providers';
-import type { QuotaStore } from '@/features/quota/providers/types';
-import { useAuthStore, useNotificationStore, useQuotaStore, useThemeStore } from '@/stores';
+import { SiwcBindDialog } from '@/features/oauth/components/SiwcBindDialog';
+import { useAuthStore, useNotificationStore, useThemeStore } from '@/stores';
+import type { AuthFileItem } from '@/types';
 import styles from './AuthFilesPage.module.scss';
 
-const DEFAULT_REGULAR_PAGE_SIZE = 9;
-const DEFAULT_COMPACT_PAGE_SIZE = 12;
-const SKELETON_CARD_COUNT = 6;
-/** 首屏卡片级联入场总预算，与 useRevealGroup 同一 360ms 语汇。 */
-const CARD_ENTRANCE_BUDGET_MS = 360;
+const PAGE_SIZE = 50;
+const SKELETON_ROWS = 5;
 
-const resolveStatusFilterMode = (
-  problemOnly: boolean,
-  disabledOnly: boolean
-): AuthFilesStatusFilterMode => {
-  if (problemOnly) return 'problem';
-  if (disabledOnly) return 'disabled';
-  return 'all';
-};
-
-const normalizePersistedStatusFilterMode = (value: unknown): AuthFilesStatusFilterMode | null => {
-  if (value === 'disabledProblem') return 'problem';
-  return isAuthFilesStatusFilterMode(value) ? value : null;
-};
+const fileProvider = (file: AuthFileItem) =>
+  normalizeProviderKey(String(file.type ?? file.provider ?? ''));
 
 export function AuthFilesPage() {
   const { t } = useTranslation();
@@ -95,20 +72,20 @@ export function AuthFilesPage() {
     null
   );
   const closeRecovery = useCallback(() => setRecoveryTarget(null), []);
-  const [filter, setFilter] = useState<'all' | string>('all');
-  const [statusFilterMode, setStatusFilterMode] = useState<AuthFilesStatusFilterMode>('all');
-  const [layout, setLayout] = useState<CardLayout>('even');
-  // Compact is the page's existing compact card; it keeps its own page size.
-  const compactMode = layout === 'compact';
-  const [search, setSearch] = useState('');
+  // A new key per opening gives the dialog a fresh session.
+  const [siwcTarget, setSiwcTarget] = useState<{
+    key: number;
+    open: boolean;
+    file: AuthFileItem;
+  }>();
+
+  const [filters, setFilters] = useState(readAuthFilesUiState);
   const [page, setPage] = useState(1);
-  const [pageSizeByMode, setPageSizeByMode] = useState({
-    regular: DEFAULT_REGULAR_PAGE_SIZE,
-    compact: DEFAULT_COMPACT_PAGE_SIZE,
-  });
-  const [pageSizeInput, setPageSizeInput] = useState('9');
-  const [sortMode, setSortMode] = useState<AuthFilesSortMode>('default');
-  const [uiStateHydrated, setUiStateHydrated] = useState(false);
+  const updateFilters = useCallback((next: Partial<typeof filters>) => {
+    setFilters((current) => ({ ...current, ...next }));
+    setPage(1);
+  }, []);
+  useEffect(() => writeAuthFilesUiState(filters), [filters]);
 
   const {
     modelsModalOpen,
@@ -134,52 +111,13 @@ export function AuthFilesPage() {
     [invalidateModels]
   );
 
-  const {
-    files,
-    filesRevision,
-    selectedFiles,
-    selectionCount,
-    loading,
-    refreshing,
-    error,
-    uploading,
-    deleting,
-    deletingAll,
-    statusUpdating,
-    manualRefreshing,
-    refreshingAllCredentials,
-    refreshResults,
-    closeRefreshResults,
-    handleRefreshAllCredentials,
-    cooldownResetting,
-    batchStatusUpdating,
-    fileInputRef,
-    loadFiles,
-    handleUploadClick,
-    handleFileChange,
-    handleDelete,
-    handleDownload,
-    handleManualRefresh,
-    handleCooldownReset,
-    handleStatusToggle,
-    toggleSelect,
-    selectAllVisible,
-    invertVisibleSelection,
-    deselectAll,
-    batchDownload,
-    batchSetStatus,
-    batchDelete,
-  } = useAuthFilesData({ onFilesMutated: invalidateDerivedCaches });
-
-  const recoveryFile =
-    recoveryTarget?.revision === apiClient.getConnectionRevision()
-      ? files.find((file) => getAuthFileRefreshKey(file) === recoveryTarget.key)
-      : undefined;
-  const statusBarCache = useAuthFilesStatusBarCache(files);
+  const { fileInputRef, ...data } = useAuthFilesData({ onFilesMutated: invalidateDerivedCaches });
+  const { files, filesRevision, loading, error, loadFiles, selectedFiles, statusUpdating } = data;
 
   const { excluded, excludedError, modelAlias, modelAliasError, loadExcluded, loadModelAlias } =
     useAuthFilesOauth();
 
+  const disableControls = connectionStatus !== 'connected' || data.refreshingAllCredentials;
   const {
     prefixProxyEditor,
     prefixProxyUpdatedText,
@@ -189,207 +127,32 @@ export function AuthFilesPage() {
     handlePrefixProxyChange,
     handlePrefixProxySave,
   } = useAuthFilesPrefixProxyEditor({
-    disableControls: connectionStatus !== 'connected' || refreshingAllCredentials,
+    disableControls,
     loadFiles,
     onFilesMutated: invalidateDerivedCaches,
   });
-
-  const disableControls = connectionStatus !== 'connected' || refreshingAllCredentials;
-  const normalizedFilter = normalizeProviderKey(String(filter));
-  const quotaFilterType: QuotaProviderType | null = QUOTA_PROVIDER_TYPES.has(
-    normalizedFilter as QuotaProviderType
-  )
-    ? (normalizedFilter as QuotaProviderType)
-    : null;
-  const activeQuotaFilter: AuthFileQuotaFilter =
-    normalizedFilter === 'all' ? 'all' : (quotaFilterType ?? normalizedFilter) || null;
-  const pageSize = compactMode ? pageSizeByMode.compact : pageSizeByMode.regular;
-  const problemOnly = statusFilterMode === 'problem';
-  const disabledOnly = statusFilterMode === 'disabled';
-  const enabledOnly = statusFilterMode === 'enabled';
-
-  /* ---------- uiState 水合与持久化（localStorage key/形状与旧版完全一致） ---------- */
-
-  useEffect(() => {
-    const persistedCompactMode = readPersistedAuthFilesCompactMode();
-    let compactFallback = persistedCompactMode === true;
-
-    const persisted = readAuthFilesUiState();
-    if (persisted) {
-      if (typeof persisted.filter === 'string' && persisted.filter.trim()) {
-        setFilter(normalizeProviderKey(persisted.filter));
-      }
-      const persistedStatusFilterMode = normalizePersistedStatusFilterMode(
-        persisted.statusFilterMode
-      );
-      if (persistedStatusFilterMode) {
-        setStatusFilterMode(persistedStatusFilterMode);
-      } else if (
-        typeof persisted.problemOnly === 'boolean' ||
-        typeof persisted.disabledOnly === 'boolean'
-      ) {
-        setStatusFilterMode(
-          resolveStatusFilterMode(persisted.problemOnly === true, persisted.disabledOnly === true)
-        );
-      }
-      if (typeof persistedCompactMode !== 'boolean' && typeof persisted.compactMode === 'boolean') {
-        compactFallback = persisted.compactMode;
-      }
-      if (typeof persisted.search === 'string') {
-        setSearch(persisted.search);
-      }
-      if (typeof persisted.page === 'number' && Number.isFinite(persisted.page)) {
-        setPage(Math.max(1, Math.round(persisted.page)));
-      }
-      const legacyPageSize =
-        typeof persisted.pageSize === 'number' && Number.isFinite(persisted.pageSize)
-          ? clampCardPageSize(persisted.pageSize)
-          : null;
-      const regularPageSize =
-        typeof persisted.regularPageSize === 'number' && Number.isFinite(persisted.regularPageSize)
-          ? clampCardPageSize(persisted.regularPageSize)
-          : (legacyPageSize ?? DEFAULT_REGULAR_PAGE_SIZE);
-      const compactPageSize =
-        typeof persisted.compactPageSize === 'number' && Number.isFinite(persisted.compactPageSize)
-          ? clampCardPageSize(persisted.compactPageSize)
-          : (legacyPageSize ?? DEFAULT_COMPACT_PAGE_SIZE);
-      setPageSizeByMode({
-        regular: regularPageSize,
-        compact: compactPageSize,
-      });
-      if (isAuthFilesSortMode(persisted.sortMode)) {
-        setSortMode(persisted.sortMode);
-      }
-    }
-
-    // Before card layouts existed, the compact switch was the only choice.
-    setLayout(readCardLayout(AUTH_FILES_CARD_LAYOUT_KEY, compactFallback ? 'compact' : 'even'));
-    setUiStateHydrated(true);
-  }, []);
 
   // Links such as /auth-files?search=name show that account, whatever was filtered before.
   useEffect(() => {
     const requested = new URLSearchParams(locationSearch).get('search');
     if (requested === null || pathname !== '/auth-files') return;
-    setSearch(requested);
-    setFilter('all');
-    setStatusFilterMode('all');
-    setPage(1);
+    updateFilters({ search: requested, filter: 'all', statusFilterMode: 'all' });
     void navigate('/auth-files', { replace: true });
-  }, [locationSearch, navigate, pathname]);
+  }, [locationSearch, navigate, pathname, updateFilters]);
 
-  useEffect(() => {
-    if (!uiStateHydrated) return;
-
-    writeAuthFilesUiState({
-      filter,
-      statusFilterMode,
-      problemOnly,
-      disabledOnly,
-      compactMode,
-      search,
-      page,
-      pageSize,
-      regularPageSize: pageSizeByMode.regular,
-      compactPageSize: pageSizeByMode.compact,
-      sortMode,
-    });
-    writePersistedAuthFilesCompactMode(compactMode);
-    writeCardLayout(AUTH_FILES_CARD_LAYOUT_KEY, layout);
-  }, [
-    compactMode,
-    layout,
-    disabledOnly,
-    filter,
-    page,
-    pageSize,
-    pageSizeByMode,
-    problemOnly,
-    search,
-    sortMode,
-    statusFilterMode,
-    uiStateHydrated,
-  ]);
-
-  useEffect(() => {
-    setPageSizeInput(String(pageSize));
-  }, [pageSize]);
-
-  const setCurrentModePageSize = useCallback(
-    (next: number) => {
-      setPageSizeByMode((current) =>
-        compactMode ? { ...current, compact: next } : { ...current, regular: next }
-      );
-    },
-    [compactMode]
-  );
-
-  const commitPageSizeInput = useCallback(
-    (rawValue: string) => {
-      const trimmed = rawValue.trim();
-      if (!trimmed) {
-        setPageSizeInput(String(pageSize));
-        return;
-      }
-
-      const value = Number(trimmed);
-      if (!Number.isFinite(value)) {
-        setPageSizeInput(String(pageSize));
-        return;
-      }
-
-      const next = clampCardPageSize(value);
-      setCurrentModePageSize(next);
-      setPageSizeInput(String(next));
-      setPage(1);
-    },
-    [pageSize, setCurrentModePageSize]
-  );
-
-  const handlePageSizeChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const rawValue = event.currentTarget.value;
-      setPageSizeInput(rawValue);
-
-      const trimmed = rawValue.trim();
-      if (!trimmed) return;
-
-      const parsed = Number(trimmed);
-      if (!Number.isFinite(parsed)) return;
-
-      const rounded = Math.round(parsed);
-      // 超出 [MIN, MAX] 时不提交（clamp 后不等于原值即越界）
-      if (clampCardPageSize(rounded) !== rounded) return;
-
-      setCurrentModePageSize(rounded);
-      setPage(1);
-    },
-    [setCurrentModePageSize]
-  );
-
-  const handleSortModeChange = useCallback(
-    (value: string) => {
-      if (!isAuthFilesSortMode(value) || value === sortMode) return;
-      setSortMode(value);
-      setPage(1);
-    },
-    [sortMode]
-  );
-
-  const handleStatusFilterModeChange = useCallback((nextMode: AuthFilesStatusFilterMode) => {
-    setStatusFilterMode(nextMode);
-    setPage(1);
-  }, []);
-
-  /* ---------- 数据加载：首载前台（骨架屏），此后一律后台（不清空网格） ---------- */
-
+  // The first load shows placeholders; later ones keep the list on screen.
   const initialLoadDoneRef = useRef(false);
-
-  const handleHeaderRefresh = useCallback(async () => {
-    await Promise.all([loadFiles({ background: true }), loadExcluded(), loadModelAlias()]);
+  // Only a reload somebody asked for shows a spinner; the timed one below stays silent.
+  const [reloading, setReloading] = useState(false);
+  const reload = useCallback(async () => {
+    setReloading(true);
+    try {
+      await Promise.all([loadFiles({ background: true }), loadExcluded(), loadModelAlias()]);
+    } finally {
+      setReloading(false);
+    }
   }, [loadFiles, loadExcluded, loadModelAlias]);
-
-  useHeaderRefresh(handleHeaderRefresh);
+  useHeaderRefresh(reload);
 
   useEffect(() => {
     if (!isCurrentLayer) return;
@@ -398,46 +161,86 @@ export function AuthFilesPage() {
     loadExcluded();
     loadModelAlias();
   }, [isCurrentLayer, loadFiles, loadExcluded, loadModelAlias]);
-
   useInterval(
     () => {
       void loadFiles({ background: true }).catch(() => {});
     },
     isCurrentLayer ? 240_000 : null
   );
+  const recordedQuota = useRecordedQuota(isCurrentLayer && connectionStatus === 'connected');
 
-  /* ---------- 过滤 / 排序 / 分页 memos ---------- */
+  const provider = normalizeProviderKey(filters.filter);
+  const status = filters.statusFilterMode;
+  const search = filters.search.trim();
+  const filtering = provider !== 'all' || status !== 'all' || search !== '';
+  // Once shown they stay for this visit, so clearing the search does not take the field away.
+  const [filtersShown, setFiltersShown] = useState(false);
+  if (!filtersShown && (filtering || needsAuthFileFilters(files.length))) setFiltersShown(true);
 
-  const existingTypes = useMemo(() => {
-    const types = new Set<string>(['all']);
-    files.forEach((file) => {
-      const type = normalizeProviderKey(String(file.type ?? file.provider ?? ''));
-      if (type) types.add(type);
+  const { sorted, selectableNames } = useMemo(() => {
+    const matching = files.filter((file) => {
+      if (status === 'enabled') return file.disabled !== true;
+      if (status === 'disabled') return file.disabled === true;
+      return status !== 'problem' || isProblemAuthFile(file);
     });
-    return Array.from(types);
+    return getAuthFileListResults(matching, provider, search, filters.sortMode);
+  }, [files, filters.sortMode, provider, search, status]);
+
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = useMemo(
+    () => sorted.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [currentPage, sorted]
+  );
+  const selectablePageCount = pageItems.filter((file) => !isRuntimeOnlyAuthFile(file)).length;
+
+  // Two accounts of one provider can share an address; only those rows need the file name.
+  const sharedNames = useMemo(() => {
+    const seen = new Map<string, number>();
+    files.forEach((file) => {
+      const key = `${fileProvider(file)}\n${deriveAuthFileIdentity(file).primary}`;
+      seen.set(key, (seen.get(key) ?? 0) + 1);
+    });
+    return seen;
   }, [files]);
 
-  const filesMatchingStatusFilters = useMemo(
-    () =>
-      files.filter((file) => {
-        if (enabledOnly && file.disabled === true) return false;
-        if (disabledOnly && file.disabled !== true) return false;
-        if (problemOnly && !isProblemAuthFile(file)) return false;
-        return true;
-      }),
-    [disabledOnly, enabledOnly, files, problemOnly]
-  );
+  const providerOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    files.forEach((file) => {
+      const key = fileProvider(file);
+      if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
+    });
+    return [
+      { value: 'all', label: t('auth_files.filter_provider_all') },
+      ...Array.from(counts, ([value, count]) => ({
+        value,
+        label: `${getTypeLabel(t, value)} (${count})`,
+      })).sort((a, b) => a.label.localeCompare(b.label)),
+    ];
+  }, [files, t]);
 
-  const statusFilterOptions = useMemo(
-    () =>
-      [
-        { value: 'all', label: t('auth_files.problem_filter_all') },
-        { value: 'enabled', label: t('auth_files.problem_filter_enabled') },
-        { value: 'disabled', label: t('auth_files.problem_filter_disabled') },
-        { value: 'problem', label: t('auth_files.problem_filter_problem') },
-      ] satisfies Array<{ value: AuthFilesStatusFilterMode; label: string }>,
-    [t]
-  );
+  const statusOptions = useMemo(() => {
+    const disabled = files.filter((file) => file.disabled === true).length;
+    const problems = files.filter(isProblemAuthFile).length;
+    return [
+      { value: 'all', label: t('auth_files.filter_status_all'), shown: true },
+      {
+        value: 'enabled',
+        label: t('auth_files.problem_filter_enabled'),
+        shown: disabled > 0,
+      },
+      {
+        value: 'disabled',
+        label: `${t('auth_files.problem_filter_disabled')} (${disabled})`,
+        shown: disabled > 0,
+      },
+      {
+        value: 'problem',
+        label: `${t('auth_files.problem_filter_problem')} (${problems})`,
+        shown: problems > 0,
+      },
+    ].filter((option) => option.shown || option.value === status);
+  }, [files, status, t]);
 
   const sortOptions = useMemo(
     () => [
@@ -448,83 +251,53 @@ export function AuthFilesPage() {
     [t]
   );
 
-  const typeCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: filesMatchingStatusFilters.length };
-    filesMatchingStatusFilters.forEach((file) => {
-      const type = normalizeProviderKey(String(file.type ?? file.provider ?? ''));
-      if (!type) return;
-      counts[type] = (counts[type] || 0) + 1;
-    });
-    return counts;
-  }, [filesMatchingStatusFilters]);
+  const listRef = useRef<HTMLUListElement>(null);
+  const ghostRef = useRef<HTMLDivElement>(null);
+  useRowMotion(listRef, ghostRef, pageItems.map(getQuotaCacheKey).join('\n'));
 
-  const normalizedSearch = search.trim();
-  const { sorted, selectableNames } = useMemo(
-    () =>
-      getAuthFileListResults(
-        filesMatchingStatusFilters,
-        normalizedFilter,
-        normalizedSearch,
-        sortMode
-      ),
-    [filesMatchingStatusFilters, normalizedFilter, normalizedSearch, sortMode]
-  );
-
-  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const start = (currentPage - 1) * pageSize;
-  const pageItems = useMemo(() => sorted.slice(start, start + pageSize), [pageSize, sorted, start]);
-  const selectablePageItems = useMemo(
-    () => pageItems.filter((file) => !isRuntimeOnlyAuthFile(file)),
-    [pageItems]
-  );
-  const selectedNames = useMemo(() => Array.from(selectedFiles), [selectedFiles]);
-  const selectedHasStatusUpdating = useMemo(
-    () =>
-      files.some(
-        (file) =>
-          selectedFiles.has(file.name) && statusUpdating[getAuthFileRefreshKey(file)] === true
-      ),
-    [files, selectedFiles, statusUpdating]
-  );
-  const batchStatusButtonsDisabled =
-    disableControls ||
-    selectedNames.length === 0 ||
-    batchStatusUpdating ||
-    selectedHasStatusUpdating;
-
-  /* ---------- 头部遥测计数 ---------- */
-
-  const activeCount = useMemo(() => files.filter((file) => file.disabled !== true).length, [files]);
-  const problemCount = useMemo(() => files.filter(isProblemAuthFile).length, [files]);
-
-  /* ---------- 首屏卡片一次性级联入场 ----------
-   * 首批数据渲染后立即翻转 cardsAnimated；已挂载的卡片在挂载时捕获过
-   * 自己的延迟（AuthFileCard 内 useState 初始化），不受后续 null 影响，
-   * 而过滤/翻页/轮询新挂载的卡片拿到 null——不重播。 */
-
-  const [cardsAnimated, setCardsAnimated] = useState(false);
-  const enableCardEntrance = !cardsAnimated && isCurrentLayer && !loading && pageItems.length > 0;
+  // A deleted row takes the focus with it; the list picks it up once the dialog is gone.
+  const fileCount = useRef(files.length);
   useEffect(() => {
-    if (enableCardEntrance) {
-      setCardsAnimated(true);
-    }
-  }, [enableCardEntrance]);
-  const cardEntranceDelay = (index: number): number | null => {
-    if (!enableCardEntrance) return null;
-    if (pageItems.length <= 1) return 0;
-    return Math.round((index / (pageItems.length - 1)) * CARD_ENTRANCE_BUDGET_MS);
+    const shrank = files.length < fileCount.current;
+    fileCount.current = files.length;
+    if (!shrank) return;
+    const timer = window.setTimeout(() => {
+      if (document.activeElement === document.body) listRef.current?.focus({ preventScroll: true });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [files.length]);
+
+  const isBusy = (file: AuthFileItem) => {
+    const key = getAuthFileRefreshKey(file);
+    return (
+      statusUpdating[key] === true ||
+      data.manualRefreshing[key] === true ||
+      data.deleting === file.name
+    );
   };
 
-  /* ---------- 杂项 ---------- */
+  const canRecover = filesRevision === apiClient.getConnectionRevision();
+  const openRecovery = (file: AuthFileItem) => {
+    if (filesRevision === apiClient.getConnectionRevision())
+      setRecoveryTarget({ key: getAuthFileRefreshKey(file), revision: filesRevision });
+  };
+  const recoveryFile =
+    recoveryTarget?.revision === apiClient.getConnectionRevision()
+      ? files.find((file) => getAuthFileRefreshKey(file) === recoveryTarget.key)
+      : undefined;
+
+  const [openedKey, setOpenedKey] = useState('');
+  const openDetails = (file: AuthFileItem) => {
+    setOpenedKey(getAuthFileRefreshKey(file));
+    void openPrefixProxyEditor(file);
+  };
+  const openedFile = files.find((file) => getAuthFileRefreshKey(file) === openedKey);
 
   const copyTextWithNotification = useCallback(
     async (text: string) => {
       const copied = await copyToClipboard(text);
       showNotification(
-        copied
-          ? t('notification.link_copied', { defaultValue: 'Copied to clipboard' })
-          : t('notification.copy_failed', { defaultValue: 'Copy failed' }),
+        copied ? t('notification.link_copied') : t('notification.copy_failed'),
         copied ? 'success' : 'error'
       );
     },
@@ -538,243 +311,228 @@ export function AuthFilesPage() {
     [navigate]
   );
 
-  const clearFilters = useCallback(() => {
-    setFilter('all');
-    setStatusFilterMode('all');
-    setSearch('');
-    setPage(1);
-  }, []);
-
-  const deleteAllButtonLabel =
-    normalizedSearch || normalizedFilter !== 'all' || statusFilterMode !== 'all'
-      ? t('auth_files.delete_filtered_result_button')
-      : t('auth_files.delete_all_button');
-
-  const oauthSectionRef = useRevealOnScroll<HTMLDivElement>();
+  const selectedNames = useMemo(() => Array.from(selectedFiles), [selectedFiles]);
+  const selectionUpdating = files.some(
+    (file) => selectedFiles.has(file.name) && statusUpdating[getAuthFileRefreshKey(file)] === true
+  );
 
   const isFirstRunEmpty = !loading && files.length === 0 && !error;
-  const isNoResults = !loading && files.length > 0 && pageItems.length === 0;
-
-  const gridClasses = [
-    styles.grid,
-    compactMode ? styles.gridCompact : '',
-    activeQuotaFilter ? styles.gridQuota : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-
-  // Credentials whose quota is loading, joined into one string so the selector result compares
-  // by value. Stacked prevents loading cards from shrinking, but allows growth to avoid overlap.
-  const loadingQuotaKeys = useQuotaStore((state) =>
-    Object.values(QUOTA_ADAPTERS)
-      .flatMap((adapter) =>
-        Object.entries(adapter.storeSelector(state as unknown as QuotaStore))
-          .filter(([, quota]) => quota?.status === 'loading')
-          .map(([key]) => key)
-      )
-      .join('\n')
-  );
-  const loadingQuotaSet = useMemo(() => new Set(loadingQuotaKeys.split('\n')), [loadingQuotaKeys]);
-
-  const renderCard = (file: (typeof pageItems)[number], index: number) => (
-    <AuthFileCard
-      key={getQuotaCacheKey(file)}
-      file={file}
-      compact={compactMode}
-      selected={selectedFiles.has(file.name)}
-      resolvedTheme={resolvedTheme}
-      disableControls={disableControls}
-      deleting={deleting}
-      statusUpdating={statusUpdating}
-      manualRefreshing={manualRefreshing}
-      cooldownResetting={cooldownResetting}
-      quotaFilterType={activeQuotaFilter}
-      statusBarCache={statusBarCache}
-      entranceDelayMs={cardEntranceDelay(index)}
-      onRecovery={
-        filesRevision !== apiClient.getConnectionRevision()
-          ? undefined
-          : (file) => {
-              if (filesRevision === apiClient.getConnectionRevision())
-                setRecoveryTarget({ key: getAuthFileRefreshKey(file), revision: filesRevision });
-            }
-      }
-      onShowModels={showModels}
-      onDownload={handleDownload}
-      onManualRefresh={handleManualRefresh}
-      onCooldownReset={handleCooldownReset}
-      onOpenPrefixProxyEditor={openPrefixProxyEditor}
-      onDelete={handleDelete}
-      onToggleStatus={handleStatusToggle}
-      onToggleSelect={toggleSelect}
-    />
-  );
+  const openedIdentity = openedFile ? deriveAuthFileIdentity(openedFile) : null;
 
   return (
     <div className={styles.page}>
-      <VaultHeader
-        syncingModelCatalog={syncingModelCatalog}
-        onSyncModelCatalog={() => void syncModelCatalog()}
-        modelCatalogSyncDisabled={connectionStatus !== 'connected'}
-        totalCount={files.length}
-        activeCount={activeCount}
-        problemCount={problemCount}
-        loading={loading}
-        refreshing={refreshing}
-        uploading={uploading}
-        disableControls={disableControls}
-        onUpload={handleUploadClick}
-        onRefresh={() => void handleHeaderRefresh()}
-        refreshingCredentials={refreshingAllCredentials}
-        credentialRefreshDisabled={Object.keys(manualRefreshing).length > 0}
-        onRefreshCredentials={handleRefreshAllCredentials}
-      />
-      <AuthFileRefreshResults results={refreshResults} onClose={closeRefreshResults} />
+      <header className={styles.header}>
+        <h1 className={styles.title}>{t('nav.auth_files')}</h1>
+        <div className={styles.actions}>
+          {!isFirstRunEmpty && <Button onClick={() => navigate('/oauth')}>{t('nav.oauth')}</Button>}
+          <ActionMenu
+            label={t('auth_files.more_actions')}
+            busy={
+              reloading ||
+              data.uploading ||
+              data.deletingAll ||
+              data.refreshingAllCredentials ||
+              syncingModelCatalog
+            }
+            items={[
+              {
+                label: t('auth_files.upload_button'),
+                onSelect: data.handleUploadClick,
+                disabled: disableControls || data.uploading,
+              },
+              {
+                label: t('auth_files.reload_button'),
+                onSelect: () => void reload(),
+                disabled: loading || reloading,
+              },
+              {
+                label: t('auth_files.refresh_all_button'),
+                onSelect: data.handleRefreshAllCredentials,
+                disabled:
+                  disableControls ||
+                  loading ||
+                  files.length === 0 ||
+                  Object.keys(data.manualRefreshing).length > 0,
+              },
+              {
+                label: t('auth_files.sync_catalog_button'),
+                onSelect: () => void syncModelCatalog(),
+                disabled: connectionStatus !== 'connected' || syncingModelCatalog,
+              },
+              {
+                label: t(
+                  filtering
+                    ? 'auth_files.delete_filtered_result_button'
+                    : 'auth_files.delete_all_button'
+                ),
+                onSelect: () => data.batchDelete(selectableNames),
+                disabled:
+                  disableControls || loading || data.deletingAll || selectableNames.length === 0,
+                danger: true,
+                separated: true,
+              },
+            ]}
+          />
+        </div>
+      </header>
       <input
         ref={fileInputRef}
         type="file"
         accept=".json,application/json"
         multiple
-        style={{ display: 'none' }}
-        onChange={handleFileChange}
+        hidden
+        onChange={data.handleFileChange}
       />
 
-      <VaultPulse files={files} statusBarCache={statusBarCache} />
-
-      <section className={styles.workbench} aria-label={t('auth_files.title_section')}>
-        <ProviderTabs
-          types={existingTypes}
-          counts={typeCounts}
-          active={normalizedFilter}
-          resolvedTheme={resolvedTheme}
-          onChange={(type) => {
-            setFilter(type);
-            setPage(1);
-          }}
-        />
-
+      {filtersShown && files.length > 0 && (
         <AuthFilesToolbar
-          search={search}
-          onSearchChange={(value) => {
-            setSearch(value);
-            setPage(1);
+          search={filters.search}
+          onSearchChange={(value) => updateFilters({ search: value })}
+          provider={provider}
+          providerOptions={providerOptions}
+          onProviderChange={(value) => updateFilters({ filter: value })}
+          status={status}
+          statusOptions={statusOptions}
+          onStatusChange={(value) => {
+            if (isAuthFilesStatusFilterMode(value)) updateFilters({ statusFilterMode: value });
           }}
-          statusFilterMode={statusFilterMode}
-          statusFilterOptions={statusFilterOptions}
-          onStatusFilterChange={handleStatusFilterModeChange}
-          sortMode={sortMode}
+          sortMode={filters.sortMode}
           sortOptions={sortOptions}
-          onSortModeChange={handleSortModeChange}
-          pageSizeInput={pageSizeInput}
-          onPageSizeInputChange={handlePageSizeChange}
-          onPageSizeCommit={commitPageSizeInput}
-          layout={layout}
-          onLayoutChange={setLayout}
-          deleteLabel={deleteAllButtonLabel}
-          deleteDisabled={disableControls || loading || deletingAll || selectableNames.length === 0}
-          deleteLoading={deletingAll}
-          onDelete={() => batchDelete(selectableNames)}
+          onSortModeChange={(value) => {
+            if (isAuthFilesSortMode(value)) updateFilters({ sortMode: value });
+          }}
         />
+      )}
 
-        {error && (
-          <div className={styles.errorBanner} role="alert">
-            {error}
-          </div>
-        )}
+      {error && <LoadError message={error} onRetry={() => void reload()} />}
 
-        {loading ? (
-          <div className={gridClasses} aria-hidden="true">
-            {Array.from({ length: SKELETON_CARD_COUNT }, (_, index) => (
-              <Skeleton key={index} height={206} rounded={14} />
-            ))}
-          </div>
-        ) : isFirstRunEmpty ? (
-          <EmptyState
-            title={t('auth_files.empty_title')}
-            description={t('auth_files.empty_desc')}
-            action={
-              <div className={styles.emptyActions}>
-                <Button
-                  size="sm"
-                  onClick={handleUploadClick}
-                  disabled={disableControls || uploading}
-                >
-                  {t('auth_files.upload_button')}
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => navigate('/oauth')}>
-                  {t('auth_files.empty_oauth_link')}
-                </Button>
-              </div>
-            }
-          />
-        ) : isNoResults ? (
-          <EmptyState
-            title={t('auth_files.search_empty_title')}
-            description={t('auth_files.search_empty_desc')}
-            action={
-              <Button variant="secondary" size="sm" onClick={clearFilters}>
-                {t('auth_files.no_results_clear')}
-              </Button>
-            }
-          />
-        ) : (
-          // One container for every layout, so switching layouts never remounts the cards.
-          <StackedColumns
-            stacked={layout !== 'even'}
-            className={layout === 'even' ? gridClasses : undefined}
-            minColumnWidth={compactMode && !activeQuotaFilter ? 260 : 340}
-            gap={16}
-            items={pageItems.map((file, index) => ({
-              key: getQuotaCacheKey(file),
-              node: renderCard(file, index),
-              settled: !loadingQuotaSet.has(getQuotaCacheKey(file)),
-            }))}
-          />
-        )}
-
-        {!loading && sorted.length > pageSize && (
-          <div className={styles.pagination}>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setPage(Math.max(1, currentPage - 1))}
-              disabled={currentPage <= 1}
-            >
-              {t('auth_files.pagination_prev')}
-            </Button>
-            <div className={styles.pageInfo}>
-              {t('auth_files.pagination_info', {
-                current: currentPage,
-                total: totalPages,
-                count: sorted.length,
-              })}
+      {loading ? (
+        <div className={styles.panel} aria-busy="true" aria-label={t('common.loading')}>
+          {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+            <div key={index} className={styles.placeholder}>
+              <Skeleton width={24} height={24} />
+              <Skeleton width="min(220px, 60%)" height={16} />
             </div>
+          ))}
+        </div>
+      ) : isFirstRunEmpty ? (
+        <EmptyState
+          title={t('auth_files.empty_title')}
+          description={t('auth_files.empty_desc')}
+          action={
+            <div className={styles.actions}>
+              <Button onClick={() => navigate('/oauth')}>{t('nav.oauth')}</Button>
+              <Button
+                variant="secondary"
+                onClick={data.handleUploadClick}
+                disabled={disableControls || data.uploading}
+              >
+                {t('auth_files.upload_button')}
+              </Button>
+            </div>
+          }
+        />
+      ) : files.length > 0 && pageItems.length === 0 ? (
+        <EmptyState
+          title={t('auth_files.search_empty_title')}
+          action={
             <Button
               variant="secondary"
-              size="sm"
-              onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
-              disabled={currentPage >= totalPages}
+              onClick={() => updateFilters({ filter: 'all', statusFilterMode: 'all', search: '' })}
             >
-              {t('auth_files.pagination_next')}
+              {t('auth_files.no_results_clear')}
             </Button>
-          </div>
-        )}
-      </section>
+          }
+        />
+      ) : pageItems.length > 0 ? (
+        <div className={styles.panel}>
+          <div ref={ghostRef} aria-hidden="true" />
+          <ul
+            ref={listRef}
+            className={styles.list}
+            tabIndex={-1}
+            aria-label={t('nav.auth_files')}
+            data-selecting={data.selectionCount > 0 || undefined}
+          >
+            {pageItems.map((file) => {
+              const key = getQuotaCacheKey(file);
+              const shared = `${fileProvider(file)}\n${deriveAuthFileIdentity(file).primary}`;
+              return (
+                <AuthFileRow
+                  key={key}
+                  rowKey={key}
+                  file={file}
+                  selected={selectedFiles.has(file.name)}
+                  resolvedTheme={resolvedTheme}
+                  disableControls={disableControls}
+                  busy={isBusy(file)}
+                  showFileName={(sharedNames.get(shared) ?? 0) > 1}
+                  recordedQuota={recordedQuota.get(String(file.authIndex ?? ''))}
+                  onOpen={openDetails}
+                  onRecovery={canRecover ? openRecovery : undefined}
+                  onShowModels={showModels}
+                  onDownload={data.handleDownload}
+                  onManualRefresh={data.handleManualRefresh}
+                  onBindSiwc={(target) =>
+                    setSiwcTarget((last) => ({
+                      key: (last?.key ?? 0) + 1,
+                      open: true,
+                      file: target,
+                    }))
+                  }
+                  onDelete={data.handleDelete}
+                  onToggleStatus={data.handleStatusToggle}
+                  onToggleSelect={data.toggleSelect}
+                />
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
 
-      <div ref={oauthSectionRef}>
+      {!loading && totalPages > 1 && (
+        <nav className={styles.pagination} aria-label={t('auth_files.pagination_label')}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setPage(currentPage - 1)}
+            disabled={currentPage <= 1}
+          >
+            {t('auth_files.pagination_prev')}
+          </Button>
+          <span>
+            {t('auth_files.pagination_info', {
+              current: currentPage,
+              total: totalPages,
+              count: sorted.length,
+            })}
+          </span>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setPage(currentPage + 1)}
+            disabled={currentPage >= totalPages}
+          >
+            {t('auth_files.pagination_next')}
+          </Button>
+        </nav>
+      )}
+
+      {!loading && files.length > 0 && (
         <ModelRulesEntry
           excluded={excluded}
           excludedError={excludedError}
           modelAlias={modelAlias}
           modelAliasError={modelAliasError}
-          scope={normalizedFilter}
-          resolvedTheme={resolvedTheme}
+          scope={provider}
           onOpenExcluded={(provider) => openModelRules('excluded', provider)}
           onOpenAlias={(provider) => openModelRules('alias', provider)}
           onRetryExcluded={loadExcluded}
           onRetryAlias={loadModelAlias}
         />
-      </div>
+      )}
+
+      <AuthFileRefreshResults results={data.refreshResults} onClose={data.closeRefreshResults} />
 
       <AuthFileModelsModal
         open={modelsModalOpen}
@@ -800,7 +558,47 @@ export function AuthFilesPage() {
           }}
         />
       )}
+
+      {siwcTarget && (
+        <SiwcBindDialog
+          key={siwcTarget.key}
+          open={siwcTarget.open}
+          file={siwcTarget.file}
+          onClose={() => {
+            setSiwcTarget((current) => current && { ...current, open: false });
+            void loadFiles({ background: true });
+          }}
+        />
+      )}
+
       <AuthFileDetailsSheet
+        title={openedIdentity?.primary}
+        description={
+          openedFile &&
+          [getTypeLabel(t, fileProvider(openedFile)), openedFile.name].filter(Boolean).join(' · ')
+        }
+        overview={
+          openedFile && (
+            <AuthFileOverview
+              file={openedFile}
+              disableControls={disableControls}
+              busy={isBusy(openedFile)}
+              cooldownResetting={
+                data.cooldownResetting[String(openedFile.authIndex ?? '')] === true
+              }
+              // Two layers would both react to Escape, so the sheet leaves first.
+              onRecovery={
+                canRecover && !prefixProxyDirty
+                  ? () => {
+                      closePrefixProxyEditor();
+                      openRecovery(openedFile);
+                    }
+                  : undefined
+              }
+              onCooldownReset={data.handleCooldownReset}
+            />
+          )
+        }
         disableControls={disableControls}
         editor={prefixProxyEditor}
         updatedText={prefixProxyUpdatedText}
@@ -812,19 +610,24 @@ export function AuthFilesPage() {
       />
 
       <BatchActionBar
-        selectionCount={selectionCount}
-        selectablePageCount={selectablePageItems.length}
+        selectionCount={data.selectionCount}
+        selectablePageCount={selectablePageCount}
         selectableFilteredCount={selectableNames.length}
-        disableControls={disableControls || deletingAll}
-        batchStatusDisabled={batchStatusButtonsDisabled}
-        onSelectPage={() => selectAllVisible(pageItems)}
-        onSelectFiltered={() => selectAllVisible(sorted)}
-        onInvertPage={() => invertVisibleSelection(pageItems)}
-        onDeselectAll={deselectAll}
-        onDownload={() => void batchDownload(selectedNames)}
-        onEnable={() => batchSetStatus(selectedNames, true)}
-        onDisable={() => batchSetStatus(selectedNames, false)}
-        onDelete={() => batchDelete(selectedNames)}
+        disableControls={disableControls || data.deletingAll}
+        batchStatusDisabled={
+          disableControls ||
+          selectedNames.length === 0 ||
+          data.batchStatusUpdating ||
+          selectionUpdating
+        }
+        onSelectPage={() => data.selectAllVisible(pageItems)}
+        onSelectFiltered={() => data.selectAllVisible(sorted)}
+        onInvertPage={() => data.invertVisibleSelection(pageItems)}
+        onDeselectAll={data.deselectAll}
+        onDownload={() => void data.batchDownload(selectedNames)}
+        onEnable={() => void data.batchSetStatus(selectedNames, true)}
+        onDisable={() => void data.batchSetStatus(selectedNames, false)}
+        onDelete={() => data.batchDelete(selectedNames)}
       />
     </div>
   );

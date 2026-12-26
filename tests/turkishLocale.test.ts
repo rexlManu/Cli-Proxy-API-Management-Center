@@ -8,8 +8,6 @@ import { isSupportedLanguage } from '@/utils/language';
 // Key and interpolation parity is covered for every locale by localeParity.test.ts.
 const ratios = [
   ['excluded_models.footer_count', 'excluded'],
-  ['providersPage.header.activeResources', 'active'],
-  ['providersPage.categories.activeCount', 'active'],
   ['providersPage.discovery.selectedCount', 'selected'],
   ['providersPage.toolbar.filter.selectedModels', 'selected'],
   ['claude_reset.count', 'left'],

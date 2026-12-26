@@ -1,69 +1,45 @@
 @use '../../../styles/mixins' as *;
 
-/* ============================================================
- * 插件配置抽屉：iOS 设置式分组列表。
- * 每个分区一个圆角分组，行间发丝线分隔；字段本身不再各自加框。
- * ============================================================ */
+/* Same rows as the config page: label, control, one line between them. */
 
-.form,
-.skeleton {
+.form {
   display: flex;
   flex-direction: column;
-  gap: $spacing-lg;
+  gap: 32px;
 }
 
 .section {
-  display: flex;
   min-width: 0;
-  flex-direction: column;
-  gap: $spacing-sm;
 }
 
 .sectionTitle {
   margin: 0;
-  padding: 0 4px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: 0.02em;
+  padding-bottom: 8px;
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
-.group {
-  display: flex;
+.switchRow,
+.fieldRow {
   min-width: 0;
-  margin: 0;
-  flex-direction: column;
-  border: 1px solid var(--border-color);
-  border-radius: $radius-lg;
-  background: var(--bg-secondary);
-  overflow: hidden;
+  padding: 12px 0;
 
-  > * + * {
+  * + & {
     border-top: 1px solid var(--border-color);
   }
 }
 
-// ─── Rows ───────────────────────────────────────────────
-
-.switchRow,
-.fieldRow,
-.detailRow,
-.emptyRow,
-.skeletonRow {
-  min-width: 0;
-  padding: 12px $spacing-md;
-}
-
 .switchRow {
   display: flex;
-  min-height: 52px;
   align-items: center;
   justify-content: space-between;
-  gap: $spacing-md;
+  gap: 16px;
+  min-height: 52px;
+  padding-block: 8px;
 }
 
-/* Field name + InfoTip on one line (the field's description lives in the tooltip). */
 .labelRow {
   min-width: 0;
 }
@@ -74,78 +50,53 @@
   gap: 6px;
 
   :global(.form-group) {
+    gap: 6px;
     margin: 0;
-  }
-
-  :global(.form-group label) {
-    font-size: 14px;
-    overflow-wrap: anywhere;
   }
 }
 
-.rowLabel {
+.rowLabel,
+.fieldRow :global(.form-group label) {
   color: var(--text-primary);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 550;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
-.textarea {
+.textarea:global(.input) {
   min-height: 148px;
-  resize: vertical;
-  border: 1px solid var(--border-color);
-  border-radius: $radius-md;
-  padding: 10px 12px;
-  background: var(--bg-primary);
-  color: var(--text-primary);
   font-family: $font-mono;
   font-size: 13px;
   line-height: 1.5;
-
-  &:focus {
-    border-color: var(--primary-color);
-    outline: none;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 18%, transparent);
-  }
+  resize: vertical;
 }
 
 .fieldError {
-  padding: 8px 10px;
-  border-radius: $radius-sm;
-  background: var(--bg-error-light);
-  color: var(--danger-color);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.emptyRow {
-  color: var(--text-secondary);
+  color: var(--error-color);
   font-size: 13px;
   line-height: 1.5;
 }
 
-.skeletonRow {
-  display: flex;
-  min-height: 48px;
-  align-items: center;
-  justify-content: space-between;
-  gap: $spacing-md;
+.empty {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
 }
 
-// ─── Details ────────────────────────────────────────────
-
 .details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
   font-size: 13px;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .detailRow {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
-  gap: $spacing-md;
-  padding-top: 10px;
-  padding-bottom: 10px;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 2px 16px;
 
   dt {
     color: var(--text-secondary);
@@ -154,56 +105,19 @@
   dd {
     min-width: 0;
     margin: 0;
-    color: var(--text-primary);
     overflow-wrap: anywhere;
+  }
+
+  a {
+    color: var(--primary-color);
   }
 
   @include mobile {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
   }
 }
 
 .mono {
   font-family: $font-mono;
   font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-.link {
-  color: var(--text-primary);
-  text-decoration: underline;
-  text-decoration-color: var(--border-primary);
-  text-underline-offset: 3px;
-  overflow-wrap: anywhere;
-  transition: text-decoration-color var(--dur-hover) ease;
-
-  &:focus-visible {
-    outline: 2px solid var(--text-primary);
-    outline-offset: 2px;
-    border-radius: 2px;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    &:hover {
-      text-decoration-color: currentColor;
-    }
-  }
-}
-
-// ─── Footer ─────────────────────────────────────────────
-
-.footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: $spacing-sm;
-
-  @include mobile {
-    width: 100%;
-    flex-direction: column-reverse;
-
-    :global(.btn) {
-      width: 100%;
-    }
-  }
 }

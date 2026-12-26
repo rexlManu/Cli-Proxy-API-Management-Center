@@ -154,12 +154,14 @@ export const buildRailItems = (
   });
 
   const dirty = new Set(source.dirtyProviders);
+  const known = new Set(Array.from(candidates, normalizeProviderKey));
   const items = buildOAuthProviderOptions(candidates).map((key) => ({
     key,
     label: getTypeLabel(t, key),
     icon: getAuthFileIcon(key, resolvedTheme),
     count: source.counts[key] ?? 0,
     dirty: dirty.has(key),
+    idle: !known.has(key),
   }));
   const saved = new Set(source.configured.map((value) => normalizeProviderKey(value)));
   const isSaved = (item: ProviderRailItem) => saved.has(item.key);

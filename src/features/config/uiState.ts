@@ -1,4 +1,4 @@
-// 配置页 UI 状态的纯函数层：状态机、徽章分桶、脏字段归属、localStorage 读取。
+// 配置页 UI 状态的纯函数层：状态机、错误分桶、脏字段归属与命名、localStorage 读取。
 // 全部无副作用，由 tests/configUiState.test.ts 覆盖。
 
 import type { VisualConfigValidationErrors } from '@/types/visualConfig';
@@ -11,10 +11,11 @@ import {
   type ConfigEditorMode,
   type ConfigTabId,
 } from './constants';
-import { CONFIG_FIELD_SEARCH_INDEX, type VisualSectionId } from './searchIndex';
-
-/** 可视化编辑器暴露的配置项总数（头部 meta 行的「N 项配置」）。 */
-export const CONFIG_FIELD_COUNT = CONFIG_FIELD_SEARCH_INDEX.length;
+import {
+  CONFIG_FIELD_SEARCH_INDEX,
+  type ConfigFieldSearchEntry,
+  type VisualSectionId,
+} from './searchIndex';
 
 /** 叶值键（= useVisualConfig dirtyFields 的键）→ fieldId 反查表。 */
 const VALUE_KEY_TO_FIELD_ID: ReadonlyMap<string, string> = (() => {
@@ -72,13 +73,23 @@ export function countSectionErrors(
   return counts;
 }
 
-/** 全页校验错误总数（头部 meta 行）。 */
-export function countTotalErrors(
-  validationErrors: VisualConfigValidationErrors | undefined,
-  hasPayloadValidationErrors: boolean
-): number {
-  const fieldErrors = Object.values(validationErrors ?? {}).filter(Boolean).length;
-  return fieldErrors + (hasPayloadValidationErrors ? 1 : 0);
+/** Search-index entries behind a set of value keys, in page order. Unknown keys are skipped. */
+export function resolveFieldEntries(valueKeys: Iterable<string>): ConfigFieldSearchEntry[] {
+  const fieldIds = new Set<string>();
+  for (const valueKey of valueKeys) {
+    const fieldId = VALUE_KEY_TO_FIELD_ID.get(valueKey);
+    if (fieldId) fieldIds.add(fieldId);
+  }
+  return CONFIG_FIELD_SEARCH_INDEX.filter((entry) => fieldIds.has(entry.fieldId));
+}
+
+const NAMED_FIELDS = 3;
+
+/** The first few names, then how many more: "Port, Debug mode, Proxy URL +2". */
+export function summarizeNames(names: readonly string[]): string {
+  const shown = names.slice(0, NAMED_FIELDS).join(', ');
+  const rest = names.length - NAMED_FIELDS;
+  return rest > 0 ? `${shown} +${rest}` : shown;
 }
 
 export type ConfigStatusKey =
@@ -97,8 +108,6 @@ export type ConfigStatus = {
   key: ConfigStatusKey;
   /** 完整状态文案的 i18n 键。 */
   labelKey: string;
-  /** 移动端短文案的 i18n 键。validation_blocked 的短键在 config_management 顶层（历史路径 bug 的修正）。 */
-  shortLabelKey: string;
   tone: ConfigStatusTone;
 };
 
@@ -118,7 +127,6 @@ export function resolveStatus(input: ConfigStatusInput): ConfigStatus {
     return {
       key: 'disconnected',
       labelKey: 'config_management.status_disconnected',
-      shortLabelKey: 'config_management.status_disconnected_short',
       tone: 'muted',
     };
   }
@@ -126,7 +134,6 @@ export function resolveStatus(input: ConfigStatusInput): ConfigStatus {
     return {
       key: 'loading',
       labelKey: 'config_management.status_loading',
-      shortLabelKey: 'config_management.status_loading_short',
       tone: 'busy',
     };
   }
@@ -134,7 +141,6 @@ export function resolveStatus(input: ConfigStatusInput): ConfigStatus {
     return {
       key: 'load_failed',
       labelKey: 'config_management.status_load_failed',
-      shortLabelKey: 'config_management.status_load_failed_short',
       tone: 'error',
     };
   }
@@ -142,7 +148,6 @@ export function resolveStatus(input: ConfigStatusInput): ConfigStatus {
     return {
       key: 'yaml_error',
       labelKey: 'config_management.visual_mode_unavailable',
-      shortLabelKey: 'config_management.visual_mode_unavailable_short',
       tone: 'error',
     };
   }
@@ -150,7 +155,6 @@ export function resolveStatus(input: ConfigStatusInput): ConfigStatus {
     return {
       key: 'validation_blocked',
       labelKey: 'config_management.visual.validation.validation_blocked',
-      shortLabelKey: 'config_management.validation_blocked_short',
       tone: 'error',
     };
   }
@@ -158,7 +162,6 @@ export function resolveStatus(input: ConfigStatusInput): ConfigStatus {
     return {
       key: 'saving',
       labelKey: 'config_management.status_saving',
-      shortLabelKey: 'config_management.status_saving_short',
       tone: 'busy',
     };
   }
@@ -166,94 +169,14 @@ export function resolveStatus(input: ConfigStatusInput): ConfigStatus {
     return {
       key: 'dirty',
       labelKey: 'config_management.status_dirty',
-      shortLabelKey: 'config_management.status_dirty_short',
       tone: 'warning',
     };
   }
   return {
     key: 'synced',
     labelKey: 'config_management.status_loaded',
-    shortLabelKey: 'config_management.status_loaded_short',
     tone: 'ok',
   };
-}
-
-export type HeaderMetaSegment = {
-  key: 'fields' | ConfigStatusKey | 'dirty_source' | 'errors';
-  labelKey: string;
-  count?: number;
-  tone: 'muted' | 'warning' | 'error' | 'ok';
-};
-
-export type HeaderMetaInput = {
-  fieldCount: number;
-  status: ConfigStatus;
-  dirtyCount: number;
-  sourceDirty: boolean;
-  errorCount: number;
-};
-
-/**
- * 头部 ▍mono meta 行直接消费页面状态机，避免 Header 与保存栏各自推导连接/加载状态。
- * 字段总数常驻；阻断状态优先，编辑状态再补充待保存和校验错误数量。
- */
-export function buildHeaderMeta(input: HeaderMetaInput): HeaderMetaSegment[] {
-  const segments: HeaderMetaSegment[] = [
-    {
-      key: 'fields',
-      labelKey: 'config_management.meta_fields',
-      count: input.fieldCount,
-      tone: 'muted',
-    },
-  ];
-  const { status } = input;
-
-  if (
-    status.key === 'disconnected' ||
-    status.key === 'loading' ||
-    status.key === 'load_failed' ||
-    status.key === 'saving'
-  ) {
-    segments.push({
-      key: status.key,
-      labelKey: status.labelKey,
-      tone: status.tone === 'busy' ? 'muted' : status.tone,
-    });
-    return segments;
-  }
-  if (status.key === 'yaml_error') {
-    segments.push({
-      key: status.key,
-      labelKey: status.shortLabelKey,
-      tone: 'error',
-    });
-  }
-  if (input.sourceDirty) {
-    segments.push({
-      key: 'dirty_source',
-      labelKey: 'config_management.meta_dirty_source',
-      tone: 'warning',
-    });
-  } else if (input.dirtyCount > 0) {
-    segments.push({
-      key: 'dirty',
-      labelKey: 'config_management.meta_dirty',
-      count: input.dirtyCount,
-      tone: 'warning',
-    });
-  }
-  if (input.errorCount > 0) {
-    segments.push({
-      key: 'errors',
-      labelKey: 'config_management.meta_errors',
-      count: input.errorCount,
-      tone: 'error',
-    });
-  }
-  if (status.key === 'synced') {
-    segments.push({ key: status.key, labelKey: 'config_management.meta_synced', tone: 'ok' });
-  }
-  return segments;
 }
 
 /** localStorage 读取：非法/陈旧值回退默认。 */

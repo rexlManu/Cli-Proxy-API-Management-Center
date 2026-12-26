@@ -1,18 +1,9 @@
-import {
-  Children,
-  cloneElement,
-  Fragment,
-  isValidElement,
-  useId,
-  type InputHTMLAttributes,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { useId, type ComponentProps, type InputHTMLAttributes, type ReactNode } from 'react';
+import { Collapsible } from '@/components/ui/Collapsible';
 import { Select, type SelectOption } from '@/components/ui/Select';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { InfoTip } from '@/components/ui/Tooltip';
 import { configFieldDomId } from '../../searchIndex';
-import { resolveRowSpans } from './rowSpans';
 import styles from './Field.module.scss';
 
 /** 搜索跳转的脉冲高亮 class（useFieldJump 命令式挂载/移除）。 */
@@ -20,7 +11,7 @@ export const FIELD_HIGHLIGHT_CLASS: string = styles.fieldHighlightActive;
 
 /**
  * 表单控件宿主 class：区块编辑器内 :global(.input/.form-group/...) 覆盖的作用域根。
- * SectionCard 的内容区自动挂载；脱离卡片渲染表单块（如 Modal 内容）时手动挂。
+ * SettingsSection 自动挂载；脱离分区渲染表单块（如 Modal 内容）时手动挂。
  */
 export const FIELDS_ROOT_CLASS: string = styles.fieldsRoot;
 
@@ -29,12 +20,11 @@ const cx = (...classes: Array<string | false | undefined>) => classes.filter(Boo
 /* ======================================================================
    设置行：开关 / 输入 / 下拉 / 区块编辑器共用同一副骨架——
    左列「标题（+ InfoTip）+ 错误」，右列控件；只有控件槽的内容不同。
-   行收进 SettingList（圆角容器 + 发丝分隔线），宽容器下两列排布。
+   行直接排在页面上，只用一条分隔线隔开，没有容器。
 
    说明文字（description / hint）默认不占版面：标题后挂一个 InfoTip 承载，
    同时以视觉隐藏的元素留在 DOM 里，控件的 aria-describedby 照旧指向它。
    需要常驻页面的说明（安全提示、不可逆后果）传 keepDescriptionVisible / keepHintVisible。
-   不是「说明」的可见附加内容（链接等可交互内容）走 aside，不进 InfoTip、不挂 aria-describedby。
    错误始终可见。
    ====================================================================== */
 
@@ -71,17 +61,7 @@ type SettingCopy = {
    * 只给「不读就会出错」的说明用：安全相关、破坏性或不可逆后果、含链接等可交互内容。
    */
   keepDescriptionVisible?: boolean;
-  /**
-   * 标题下方常驻的附加内容，但不是对控件的说明（如代理 URL 的赞助链接）：
-   * 原样可见、可被键盘访问，不进 InfoTip，也不进控件的 aria-describedby。
-   */
-  aside?: ReactNode;
   error?: string;
-  /**
-   * 两列布局下独占一整行——只为语义而设（长 URL、总开关置顶）。
-   * 落单的行（末尾或下一项独占）由 SettingList 自动补成整行，无需手动凑奇偶。
-   */
-  wide?: boolean;
 };
 
 type SettingIds = { controlId: string; labelId: string; hintId: string; errorId: string };
@@ -110,9 +90,7 @@ function SettingRow({
   label,
   description,
   keepDescriptionVisible = false,
-  aside,
   error,
-  wide,
   ids,
   kind,
   size,
@@ -133,8 +111,7 @@ function SettingRow({
         styles.row,
         kind === 'toggle' && styles.rowToggle,
         kind === 'block' && styles.rowBlock,
-        size && styles[`size_${size}`],
-        (wide || kind === 'block') && styles.rowWide
+        size && styles[`size_${size}`]
       )}
     >
       <div className={styles.rowCopy}>
@@ -161,7 +138,6 @@ function SettingRow({
             {description}
           </DescriptionText>
         ) : null}
-        {aside ? <div className={styles.rowAside}>{aside}</div> : null}
         {error ? (
           <div id={ids.errorId} className={styles.rowError}>
             {error}
@@ -312,7 +288,7 @@ export type BlockSettingA11y = { describedBy?: string; invalid: boolean };
 export function BlockSetting({
   children,
   ...copy
-}: Omit<SettingCopy, 'wide'> & {
+}: SettingCopy & {
   children: ReactNode | ((a11y: BlockSettingA11y) => ReactNode);
 }) {
   const ids = useSettingIds(copy.fieldId);
@@ -339,37 +315,22 @@ export function BlockSetting({
   );
 }
 
-/** 自带标题区的区块（如 API 密钥卡片编辑器）：只提供锚点与整行单元格，不渲染标题。 */
+/** A setting that lives elsewhere: the same row, with a link or button as its control. */
+export function LinkSetting({ children, ...copy }: SettingCopy & { children: ReactNode }) {
+  const ids = useSettingIds(copy.fieldId);
+  return <SettingRow {...copy} ids={ids} kind="toggle" control={children} />;
+}
+
+/** 自带标题区的区块（如插件源认证编辑器）：只提供锚点与整行单元格，不渲染标题。 */
 export function SettingCell({ fieldId, children }: { fieldId: string; children: ReactNode }) {
   return (
-    <div id={configFieldDomId(fieldId)} className={cx(styles.row, styles.rowCell, styles.rowWide)}>
+    <div id={configFieldDomId(fieldId)} className={cx(styles.row, styles.rowCell)}>
       {children}
     </div>
   );
 }
 
-type RowElement = ReactElement<{ wide?: boolean; children?: ReactNode }>;
-
-/** 展开 Fragment（如 TLS 开启后才出现的证书/私钥两行），并给嵌套项加前缀防 key 冲突。 */
-function flattenRows(children: ReactNode, prefix = ''): RowElement[] {
-  return Children.toArray(children).flatMap((child) => {
-    if (!isValidElement<{ wide?: boolean; children?: ReactNode }>(child)) return [];
-    if (child.type === Fragment) {
-      return flattenRows(child.props.children, `${prefix}${String(child.key)}/`);
-    }
-    return [prefix ? cloneElement(child, { key: `${prefix}${String(child.key)}` }) : child];
-  });
-}
-
-const isFullRow = (row: RowElement) =>
-  row.type === BlockSetting || row.type === SettingCell || Boolean(row.props.wide);
-
-/**
- * 设置组：可选的组标题 + 一个圆角列表容器。容器宽度足够时行两列排布，
- * 窄屏单列、输入行改为上下堆叠（容器查询，随侧栏收起/折叠组缩进自适应）。
- * 两列配对只读直接子元素的 props.wide（及 BlockSetting / SettingCell 类型），
- * 包装组件若要占整行，须在调用处显式传 wide。
- */
+/** 设置组：可选的组标题 + 一列设置行。输入行在窄容器里改为上下堆叠（容器查询）。 */
 export function SettingList({
   title,
   description,
@@ -383,12 +344,10 @@ export function SettingList({
   keepDescriptionVisible?: boolean;
   children: ReactNode;
 }) {
-  const rows = flattenRows(children);
-  const spans = resolveRowSpans(rows.map(isFullRow));
   // 有组标题才是带名分区；无标题时只是一个列表容器。
   const Group = title ? 'section' : 'div';
   return (
-    <Group className={styles.group}>
+    <Group className={cx(styles.group, title && styles.groupTitled)}>
       {title ? (
         <header className={styles.groupHeader}>
           <div className={styles.groupTitleLine}>
@@ -402,23 +361,20 @@ export function SettingList({
           ) : null}
         </header>
       ) : null}
-      <div className={styles.list}>
-        {rows.map((row, index) =>
-          spans[index] && !isFullRow(row) ? cloneElement(row, { wide: true }) : row
-        )}
-      </div>
+      <div className={styles.list}>{children}</div>
     </Group>
   );
+}
+
+/** Settings few people need: a row that opens in place, without a box around it. */
+export function SettingDisclosure({ className, ...props }: ComponentProps<typeof Collapsible>) {
+  return <Collapsible {...props} className={cx(styles.disclosure, className)} />;
 }
 
 /* ---------- 布局与区块编辑器内部原语 ---------- */
 
 export function FieldGrid({ children }: { children: ReactNode }) {
   return <div className={styles.fieldGrid}>{children}</div>;
-}
-
-export function FieldStack({ children }: { children: ReactNode }) {
-  return <div className={styles.fieldStack}>{children}</div>;
 }
 
 // Stable, stateless anchor around a searchable block that is not a setting row

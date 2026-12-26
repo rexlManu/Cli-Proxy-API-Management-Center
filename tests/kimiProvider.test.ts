@@ -5,22 +5,20 @@ import {
 } from '../src/components/providers/utils';
 import {
   KIMI_ANTHROPIC_BASE_URL,
-  KIMI_CHINESE_AFFILIATE_URL,
   KIMI_DOMESTIC_ANTHROPIC_BASE_URL,
   KIMI_DOMESTIC_BASE_URL,
   KIMI_DOMESTIC_OPENAI_BASE_URL,
-  KIMI_INTERNATIONAL_AFFILIATE_URL,
   KIMI_LEGACY_OPENAI_BASE_URL,
+  KIMI_ENDPOINTS,
   KIMI_OPENAI_BASE_URL,
+  KIMI_PROTOCOLS,
   buildKimiRaw,
-  getKimiAffiliateUrl,
   getKimiProtocolUrls,
   isKimiClaudeProvider,
   isKimiCodexProvider,
   isKimiOpenAIProvider,
   resolveKimiBaseUrl,
 } from '../src/features/providers/kimi';
-import { getSponsorProviderDefinition } from '../src/features/providers/sponsorDefinitions';
 import { apiCallApi } from '../src/services/api/apiCall';
 import { modelsApi } from '../src/services/api/models';
 
@@ -34,15 +32,13 @@ describe('Kimi provider', () => {
   test('defaults to the domestic OpenAI-compatible, Claude, and Responses endpoints', () => {
     expect(getKimiProtocolUrls(undefined)).toEqual({
       openai: 'https://api.moonshot.cn/v1',
-      anthropic: 'https://api.moonshot.cn/anthropic',
+      claude: 'https://api.moonshot.cn/anthropic',
       codex: 'https://api.moonshot.cn/v1',
-      gemini: '',
     });
     expect(getKimiProtocolUrls(KIMI_OPENAI_BASE_URL)).toEqual({
       openai: 'https://api.moonshot.ai/v1',
-      anthropic: 'https://api.moonshot.ai/anthropic',
+      claude: 'https://api.moonshot.ai/anthropic',
       codex: 'https://api.moonshot.ai/v1',
-      gemini: '',
     });
     expect(buildOpenAIChatCompletionsEndpoint(KIMI_OPENAI_BASE_URL)).toBe(
       'https://api.moonshot.ai/v1/chat/completions'
@@ -50,16 +46,11 @@ describe('Kimi provider', () => {
     expect(buildCodexResponsesEndpoint(KIMI_OPENAI_BASE_URL)).toBe(
       'https://api.moonshot.ai/v1/responses'
     );
-    expect(getSponsorProviderDefinition('kimi').protocols).toEqual(['openai', 'claude', 'codex']);
+    expect(KIMI_PROTOCOLS).toEqual(['openai', 'claude', 'codex']);
   });
 
   test('offers overseas and domestic URLs and maps the domestic protocol endpoints', () => {
-    expect(
-      getSponsorProviderDefinition('kimi').baseUrlOptions.map(({ id, baseUrl }) => ({
-        id,
-        baseUrl,
-      }))
-    ).toEqual([
+    expect(KIMI_ENDPOINTS.map(({ id, baseUrl }) => ({ id, baseUrl }))).toEqual([
       { id: 'domestic', baseUrl: KIMI_DOMESTIC_OPENAI_BASE_URL },
       { id: 'overseas', baseUrl: KIMI_OPENAI_BASE_URL },
     ]);
@@ -71,9 +62,8 @@ describe('Kimi provider', () => {
     );
     expect(getKimiProtocolUrls(KIMI_DOMESTIC_OPENAI_BASE_URL)).toEqual({
       openai: 'https://api.moonshot.cn/v1',
-      anthropic: 'https://api.moonshot.cn/anthropic',
+      claude: 'https://api.moonshot.cn/anthropic',
       codex: 'https://api.moonshot.cn/v1',
-      gemini: '',
     });
   });
 
@@ -87,13 +77,6 @@ describe('Kimi provider', () => {
     await modelsApi.fetchModelsViaApiCall(KIMI_OPENAI_BASE_URL, 'test-key');
 
     expect(requestedUrl).toBe('https://api.moonshot.ai/v1/models');
-  });
-
-  test('uses the domestic registration link for Chinese and the international link otherwise', () => {
-    expect(getKimiAffiliateUrl('zh-CN')).toBe(KIMI_CHINESE_AFFILIATE_URL);
-    expect(getKimiAffiliateUrl('zh-TW')).toBe(KIMI_CHINESE_AFFILIATE_URL);
-    expect(getKimiAffiliateUrl('en')).toBe(KIMI_INTERNATIONAL_AFFILIATE_URL);
-    expect(getKimiAffiliateUrl('ru')).toBe(KIMI_INTERNATIONAL_AFFILIATE_URL);
   });
 
   test('recognizes Kimi configs only by supported protocol endpoint', () => {
@@ -152,6 +135,5 @@ describe('Kimi provider', () => {
     expect(raw.openai.map((item) => item.index)).toEqual([0]);
     expect(raw.claude.map((item) => item.index)).toEqual([0]);
     expect(raw.codex.map((item) => item.index)).toEqual([0]);
-    expect(raw.gemini).toEqual([]);
   });
 });

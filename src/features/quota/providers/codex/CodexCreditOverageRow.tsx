@@ -1,6 +1,6 @@
 /**
  * Codex card row for the account-level "use credits after the usage limit" setting.
- * Host-owned (passed through the body's afterPlan slot) so CodexQuotaBody stays pure;
+ * Host-owned (passed through the body's afterLimits slot) so CodexQuotaBody stays pure;
  * the layout reuses the Claude extra-usage label + state pairing.
  */
 

@@ -99,7 +99,7 @@ export function useAuthFilesModels(): UseAuthFilesModelsResult {
           setModelsError('unsupported');
         } else {
           const errorMessage = err instanceof Error ? err.message : '';
-          showNotification(`${t('notification.load_failed')}: ${errorMessage}`, 'error');
+          showNotification(`${t('notification.refresh_failed')}: ${errorMessage}`, 'error');
         }
       } finally {
         if (isRequestCurrent()) setModelsLoading(false);
