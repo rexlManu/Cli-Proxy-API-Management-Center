@@ -1,9 +1,11 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Input } from '@/components/ayane/input';
+import { FieldDescription } from '@/components/ayane/field';
 import { Select } from '@/components/ui/Select';
 import type { ConnectionPool } from '@/types/provider';
+import { FieldRow, FormField } from './FormField';
 import { FormDisclosure } from './FormSection';
-import styles from './sharedForm.module.scss';
 
 interface OptionalBooleanProps {
   label: string;
@@ -16,10 +18,7 @@ export function OptionalBooleanField({ label, value, disabled, onChange }: Optio
   const { t } = useTranslation();
   const id = useId();
   return (
-    <div className={styles.field}>
-      <label className={styles.label} htmlFor={id}>
-        {label}
-      </label>
+    <FormField label={label} id={id}>
       <Select
         id={id}
         ariaLabel={label}
@@ -32,7 +31,7 @@ export function OptionalBooleanField({ label, value, disabled, onChange }: Optio
         ]}
         onChange={(mode) => onChange(mode === '' ? undefined : mode === 'true')}
       />
-    </div>
+    </FormField>
   );
 }
 
@@ -49,13 +48,11 @@ export function ConnectionPoolEditor({
   const id = useId();
   return (
     <FormDisclosure label={t('providersPage.nativeKey.pool')}>
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor={id}>
-          {t('providersPage.nativeKey.pool')}
-        </label>
+      <FormField label={t('providersPage.nativeKey.pool')} id={id}>
         <Select
           id={id}
           ariaLabel={t('providersPage.nativeKey.pool')}
+          ariaDescribedBy={`${id}-note`}
           disabled={disabled}
           value={value ? 'override' : 'inherit'}
           options={['inherit', 'override'].map((mode) => ({
@@ -64,9 +61,11 @@ export function ConnectionPoolEditor({
           }))}
           onChange={(mode) => onChange(mode === 'inherit' ? undefined : {})}
         />
-      </div>
-      <p className={styles.sectionDesc}>{t('providersPage.nativeKey.poolHint')}</p>
-      {value && (
+        <FieldDescription id={`${id}-note`}>
+          {t('providersPage.nativeKey.poolHint')}
+        </FieldDescription>
+      </FormField>
+      {value ? (
         <>
           <OptionalBooleanField
             label={t('providersPage.nativeKey.reuse')}
@@ -74,34 +73,34 @@ export function ConnectionPoolEditor({
             value={value.enabled}
             onChange={(enabled) => onChange({ ...value, enabled })}
           />
-          <label className={styles.field}>
-            <span className={styles.label}>{t('providersPage.nativeKey.timeout')}</span>
-            <input
-              className={styles.input}
-              disabled={disabled}
-              placeholder="300s"
-              value={value.idleConnTimeout ?? ''}
-              onChange={(e) => onChange({ ...value, idleConnTimeout: e.target.value })}
-            />
-          </label>
-          <label className={styles.field}>
-            <span className={styles.label}>{t('providersPage.nativeKey.maxIdle')}</span>
-            <input
-              className={styles.input}
-              disabled={disabled}
-              type="number"
-              step="1"
-              value={value.maxIdleConnsPerHost ?? ''}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  maxIdleConnsPerHost: e.target.value === '' ? undefined : Number(e.target.value),
-                })
-              }
-            />
-          </label>
+          <FieldRow>
+            <FormField label={t('providersPage.nativeKey.timeout')} id={`${id}-timeout`}>
+              <Input
+                id={`${id}-timeout`}
+                disabled={disabled}
+                placeholder="300s"
+                value={value.idleConnTimeout ?? ''}
+                onChange={(e) => onChange({ ...value, idleConnTimeout: e.target.value })}
+              />
+            </FormField>
+            <FormField label={t('providersPage.nativeKey.maxIdle')} id={`${id}-max-idle`}>
+              <Input
+                id={`${id}-max-idle`}
+                disabled={disabled}
+                type="number"
+                step="1"
+                value={value.maxIdleConnsPerHost ?? ''}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    maxIdleConnsPerHost: e.target.value === '' ? undefined : Number(e.target.value),
+                  })
+                }
+              />
+            </FormField>
+          </FieldRow>
         </>
-      )}
+      ) : null}
     </FormDisclosure>
   );
 }

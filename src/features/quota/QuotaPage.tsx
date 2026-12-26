@@ -5,34 +5,38 @@ import { authFilesApi } from '@/services/api';
 import { Button } from '@/components/ui/Button';
 import { LoadError } from '@/components/ui/LoadError';
 import { EmptyState } from '@/components/ayane/empty-state';
-import { IconRefreshCw, IconSearch, IconSlidersHorizontal, IconX } from '@/components/ui/icons';
-import { StackedColumns } from '@/components/ui/StackedColumns';
 import {
-  CARD_LAYOUTS,
-  readCardLayout,
-  writeCardLayout,
-  type CardLayout,
-} from '@/components/ui/cardLayout';
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/components/ayane/input-group';
+import { Skeleton } from '@/components/ayane/skeleton';
+import { SegmentedControl } from '@/components/ayane/toggle-group';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { IconRefreshCw, IconSearch, IconX } from '@/components/ui/icons';
+import { StackedColumns } from '@/components/ui/StackedColumns';
+import { readCardLayout, writeCardLayout, type CardLayout } from '@/components/ui/cardLayout';
 import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useNow } from '@/hooks/useNow';
-import { useAuthStore, useQuotaStore, useThemeStore } from '@/stores';
-import type { AuthFileItem, ResolvedTheme } from '@/types';
+import { useAuthStore, useQuotaStore } from '@/stores';
+import type { AuthFileItem } from '@/types';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { QuotaCard } from './components/QuotaCard';
 import { QuotaForecast } from './components/QuotaForecast';
-import { QuotaGroupHeading } from './components/QuotaGroupHeading';
-import { QuotaMenu, type QuotaMenuGroup } from './components/QuotaMenu';
+import { QuotaList, QuotaProviderList } from './components/QuotaList';
+import type { QuotaListLayout } from './components/listLayout';
+import { QuotaRow } from './components/QuotaRow';
+import { QuotaViewMenu } from './components/QuotaViewMenu';
 import { maskQuotaEmail } from './ledger';
 import {
   QUOTA_CARD_LAYOUT_KEY,
   QUOTA_COMPACT_COLUMNS,
-  QUOTA_GROUPINGS,
   QUOTA_PAGE_SIZE,
   QUOTA_SEARCH_MIN_ACCOUNTS,
-  QUOTA_STACKED_COLUMNS,
-  QUOTA_SORT_MODES,
+  QUOTA_CARD_COLUMNS,
   QUOTA_TAB_ORDER,
   type QuotaGrouping,
   type QuotaSortMode,
@@ -61,18 +65,15 @@ import { useLastReadings } from './hooks/useLastReadings';
 import { useQuotaAutoLoad } from './hooks/useQuotaAutoLoad';
 import { useQuotaActions } from './hooks/useQuotaActions';
 import { useQuotaBatchLoader } from './hooks/useQuotaBatchLoader';
-import { useRowTravel } from './hooks/useRowTravel';
 import { readQuotaUiState, writeQuotaUiState } from './uiState';
-import styles from './QuotaPage.module.scss';
 
-const SKELETON_ROW_COUNT = 5;
+const SKELETON_COUNT = 3;
 const NO_FILES: AuthFileItem[] = [];
 
 export function QuotaPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
-  const resolvedTheme: ResolvedTheme = useThemeStore((state) => state.resolvedTheme);
 
   const [view, setView] = useLocalStorage<'ledger' | 'cards'>('quotaPage.view', 'ledger');
   const [grouping, setGrouping] = useLocalStorage<QuotaGrouping>('quotaPage.grouping', 'provider');
@@ -235,10 +236,10 @@ export function QuotaPage() {
     writeQuotaUiState({ tab: next as QuotaTabId });
   }, []);
 
-  const handleSortModeChange = useCallback((next: string) => {
-    setSortMode(next as QuotaSortMode);
+  const handleSortModeChange = useCallback((next: QuotaSortMode) => {
+    setSortMode(next);
     setPage(1);
-    writeQuotaUiState({ sortMode: next as QuotaSortMode });
+    writeQuotaUiState({ sortMode: next });
   }, []);
 
   const handleLayoutChange = useCallback((next: CardLayout) => {
@@ -337,204 +338,144 @@ export function QuotaPage() {
   const searching = search.trim() !== '';
   const showSearch = entries.length >= QUOTA_SEARCH_MIN_ACCOUNTS || search !== '';
   const cardKey = (entry: QuotaFileEntry) => `${entry.type}:${getQuotaCacheKey(entry.file)}`;
-  const listRef = useRowTravel<HTMLDivElement>(pageItems.map(cardKey).join('\n') + grouped);
 
-  const viewMenu: QuotaMenuGroup[] = [
-    {
-      id: 'view',
-      items: (['ledger', 'cards'] as const).map((value) => ({
-        id: value,
-        role: 'menuitemradio',
-        label: t(`quota_management.view_${value}`),
-        checked: view === value,
-        onSelect: () => setView(value),
-      })),
-    },
-    ...(view === 'cards'
-      ? [
-          {
-            id: 'layout',
-            label: t('card_layout.label'),
-            items: CARD_LAYOUTS.map((value) => ({
-              id: value,
-              role: 'menuitemradio' as const,
-              label: t(`card_layout.${value}`),
-              checked: layout === value,
-              onSelect: () => handleLayoutChange(value),
-            })),
-          },
-        ]
-      : usedProviders.length > 1
-        ? [
-            {
-              id: 'group',
-              label: t('quota_management.group_label'),
-              items: QUOTA_GROUPINGS.map((value) => ({
-                id: value,
-                role: 'menuitemradio' as const,
-                label: t(`quota_management.group_${value}`),
-                checked: grouping === value,
-                onSelect: () => setGrouping(value),
-              })),
-            },
-          ]
-        : []),
-    {
-      id: 'sort',
-      label: t('quota_management.sort_label'),
-      items: QUOTA_SORT_MODES.map((value) => ({
-        id: value,
-        role: 'menuitemradio',
-        label: t(`quota_management.sort_${value}`),
-        checked: sortMode === value,
-        onSelect: () => handleSortModeChange(value),
-      })),
-    },
-    {
-      id: 'emails',
-      items: [
-        {
-          id: 'emails',
-          role: 'menuitemcheckbox',
-          label: t('quota_management.show_emails'),
-          checked: showEmails,
-          onSelect: () => setShowEmails((current) => !current),
-        },
-      ],
-    },
-  ];
-
-  const renderCard = (entry: QuotaFileEntry) => {
-    const key = cardKey(entry);
-    return (
-      <QuotaCard
-        key={key}
-        entry={entry}
-        layout={view}
-        showEmails={showEmails}
-        showProvider={!grouped}
-        quota={getQuota(entry)}
-        shown={getReading(entry)}
-        resolvedTheme={resolvedTheme}
-        canRefresh={canUseActions && !entry.file.disabled}
-        resetting={resettingQuotaName === getQuotaCacheKey(entry.file)}
-        creditOverageSharedCount={
-          entry.type === 'codex'
-            ? codexCreditOverageCounts.get(codexCreditOverageKey(entry.file) ?? '')
-            : undefined
-        }
-        glance={view === 'cards' && layout === 'compact' ? !expandedCards.has(key) : undefined}
-        onToggleGlance={() => toggleExpandedCard(key)}
-        onRefresh={() => void refreshQuota(entry.file, QUOTA_ADAPTERS[entry.type])}
-        onReset={() => resetQuota(entry.file, QUOTA_ADAPTERS[entry.type])}
-      />
-    );
-  };
+  const accountProps = (entry: QuotaFileEntry) => ({
+    entry,
+    showEmails,
+    quota: getQuota(entry),
+    shown: getReading(entry),
+    canRefresh: canUseActions && !entry.file.disabled,
+    resetting: resettingQuotaName === getQuotaCacheKey(entry.file),
+    creditOverageSharedCount:
+      entry.type === 'codex'
+        ? codexCreditOverageCounts.get(codexCreditOverageKey(entry.file) ?? '')
+        : undefined,
+    onRefresh: () => void refreshQuota(entry.file, QUOTA_ADAPTERS[entry.type]),
+    onReset: () => resetQuota(entry.file, QUOTA_ADAPTERS[entry.type]),
+  });
+  const renderRow = (entry: QuotaFileEntry, rowLayout: QuotaListLayout) => (
+    <QuotaRow key={cardKey(entry)} layout={rowLayout} {...accountProps(entry)} />
+  );
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <h1 className={styles.title}>{t('quota_management.title')}</h1>
-          {/* Always in the page, so a screen reader announces the change. */}
-          <p
-            className={styles.meta}
-            role="status"
-            data-failures={reportedFailures > 0 ? '' : undefined}
-          >
-            {reportedFailures > 0 &&
-              t('quota_management.meta_failed', {
-                failed: reportedFailures,
-                total: entries.length,
-              })}
-            {batchLoading && (
-              <span className={styles.srOnly}>{t('quota_management.meta_checking')}</span>
-            )}
-          </p>
-        </div>
-        <div className={styles.actions}>
-          {entries.length > 0 && (
-            <QuotaMenu
-              label={t('quota_management.view_label')}
-              className="btn btn-secondary"
-              groups={viewMenu}
-            >
-              <span>
-                <IconSlidersHorizontal size={16} aria-hidden="true" />
-                {t('quota_management.view_label')}
+    <div className="flex flex-col gap-panels">
+      <PageHeader
+        title={t('quota_management.title')}
+        meta={
+          // Always in the page, so a screen reader announces the change.
+          <p role="status">
+            {reportedFailures > 0 ? (
+              <span className="text-negative">
+                {t('quota_management.meta_failed', {
+                  failed: reportedFailures,
+                  total: entries.length,
+                })}
               </span>
-            </QuotaMenu>
-          )}
-          <Button
-            onClick={handleRefreshPage}
-            disabled={disableControls || refreshing}
-            aria-busy={refreshing}
-          >
-            <IconRefreshCw
-              size={16}
-              aria-hidden="true"
-              className={refreshing ? styles.spinning : undefined}
-            />
-            {/* Only the accounts on this page are checked again. */}
-            {t(totalPages > 1 ? 'quota_management.refresh_page_quotas' : 'common.refresh')}
-          </Button>
-        </div>
-      </header>
+            ) : null}
+            {batchLoading ? (
+              <span className="sr-only">{t('quota_management.meta_checking')}</span>
+            ) : null}
+          </p>
+        }
+        actions={
+          <>
+            {entries.length > 0 ? (
+              <>
+                <SegmentedControl
+                  aria-label={t('quota_management.view_label')}
+                  value={view}
+                  onValueChange={setView}
+                  options={(['ledger', 'cards'] as const).map((value) => ({
+                    value,
+                    label: t(`quota_management.view_${value}`),
+                  }))}
+                />
+                <QuotaViewMenu
+                  layout={view === 'cards' ? layout : null}
+                  onLayoutChange={handleLayoutChange}
+                  grouping={view === 'ledger' && usedProviders.length > 1 ? grouping : null}
+                  onGroupingChange={setGrouping}
+                  sortMode={sortMode}
+                  onSortModeChange={handleSortModeChange}
+                  showEmails={showEmails}
+                  onShowEmailsChange={setShowEmails}
+                />
+              </>
+            ) : null}
+            <Button
+              onClick={handleRefreshPage}
+              disabled={disableControls || refreshing}
+              aria-busy={refreshing}
+            >
+              <IconRefreshCw
+                aria-hidden="true"
+                className={refreshing ? 'animate-spin motion-reduce:animate-none' : undefined}
+              />
+              {/* Only the accounts on this page are checked again. */}
+              {t(totalPages > 1 ? 'quota_management.refresh_page_quotas' : 'common.refresh')}
+            </Button>
+          </>
+        }
+      />
 
-      {(usedProviders.length > 1 || showSearch) && (
-        <div className={styles.toolbar}>
-          {usedProviders.length > 1 && (
-            <div className={styles.tabs}>
+      {usedProviders.length > 1 || showSearch ? (
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          {usedProviders.length > 1 ? (
+            <div className="min-w-0 flex-1 max-md:basis-full">
               <ProviderTabs
                 types={['all', ...usedProviders]}
                 counts={tabCounts}
                 active={tab}
-                resolvedTheme={resolvedTheme}
                 onChange={handleTabChange}
               />
             </div>
-          )}
-          {showSearch && (
-            <div className={styles.search}>
-              <IconSearch size={16} className={styles.searchIcon} aria-hidden="true" />
-              <input
+          ) : null}
+          {showSearch ? (
+            <InputGroup className="md:w-60">
+              <InputGroupAddon>
+                <IconSearch size={16} aria-hidden="true" />
+              </InputGroupAddon>
+              <InputGroupInput
                 ref={searchInputRef}
-                className={styles.searchInput}
                 type="search"
+                className="[&::-webkit-search-cancel-button]:appearance-none"
                 value={search}
                 onChange={(event) => handleSearchChange(event.target.value)}
                 placeholder={t('quota_management.search_label')}
                 aria-label={t('quota_management.search_label')}
               />
-              {search && (
-                <button
-                  type="button"
-                  className={styles.clearSearch}
-                  aria-label={t('quota_management.search_clear')}
-                  title={t('quota_management.search_clear')}
-                  onClick={() => {
-                    handleSearchChange('');
-                    searchInputRef.current?.focus();
-                  }}
-                >
-                  <IconX size={14} aria-hidden="true" />
-                </button>
-              )}
-            </div>
-          )}
+              {search ? (
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    size="icon-xs"
+                    aria-label={t('quota_management.search_clear')}
+                    title={t('quota_management.search_clear')}
+                    onClick={() => {
+                      handleSearchChange('');
+                      searchInputRef.current?.focus();
+                    }}
+                  >
+                    <IconX aria-hidden="true" />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              ) : null}
+            </InputGroup>
+          ) : null}
         </div>
-      )}
+      ) : null}
 
-      {error && <LoadError message={error} onRetry={handleRefreshPage} disabled={refreshing} />}
+      {error ? (
+        <LoadError message={error} onRetry={handleRefreshPage} disabled={refreshing} />
+      ) : null}
 
       {initialLoading ? (
-        <div role="status" aria-label={t('common.loading')}>
-          {Array.from({ length: SKELETON_ROW_COUNT }, (_, index) => (
-            <div key={index} className={styles.waitingRow} />
+        <div role="status" aria-label={t('common.loading')} className="flex flex-col gap-panels">
+          {Array.from({ length: SKELETON_COUNT }, (_, index) => (
+            <Skeleton key={index} className="h-36 rounded-md" />
           ))}
         </div>
       ) : filteredEntries.length === 0 ? (
-        !error && (
+        error ? null : (
           <EmptyState
             title={t(
               searching ? 'quota_management.search_empty_title' : 'quota_management.empty_title'
@@ -555,47 +496,45 @@ export function QuotaPage() {
             }
           />
         )
-      ) : view === 'ledger' ? (
-        <div className={styles.list} ref={listRef}>
-          {pageItems.map((entry, index) => {
-            const startsGroup =
-              grouped && (index === 0 || pageItems[index - 1].type !== entry.type);
-            return (
-              <div
-                key={cardKey(entry)}
-                className={styles.item}
-                data-travel-key={cardKey(entry)}
-                data-starts-group={startsGroup ? '' : undefined}
-              >
-                {startsGroup && (
-                  <QuotaGroupHeading
-                    provider={entry.type}
-                    entries={filteredEntries}
-                    quotaFor={getReading}
-                    resolvedTheme={resolvedTheme}
-                  />
-                )}
-                {renderCard(entry)}
-              </div>
-            );
-          })}
-        </div>
-      ) : (
+      ) : view === 'cards' ? (
         // One container for every card layout, so switching layouts never remounts the cards.
         <StackedColumns
           stacked={layout !== 'even'}
-          className={layout === 'even' ? styles.grid : undefined}
-          {...(layout === 'compact' ? QUOTA_COMPACT_COLUMNS : QUOTA_STACKED_COLUMNS)}
-          items={pageItems.map((entry) => ({
-            key: cardKey(entry),
-            node: renderCard(entry),
-            settled: getQuota(entry)?.status !== 'loading',
-          }))}
+          {...(layout === 'compact' ? QUOTA_COMPACT_COLUMNS : QUOTA_CARD_COLUMNS)}
+          items={pageItems.map((entry) => {
+            const key = cardKey(entry);
+            return {
+              key,
+              node: (
+                <QuotaCard
+                  {...accountProps(entry)}
+                  glance={layout === 'compact' ? !expandedCards.has(key) : undefined}
+                  onToggleGlance={() => toggleExpandedCard(key)}
+                />
+              ),
+              settled: getQuota(entry)?.status !== 'loading',
+            };
+          })}
         />
+      ) : grouped ? (
+        usedProviders
+          .filter((provider) => pageItems.some(({ type }) => type === provider))
+          .map((provider) => (
+            <QuotaProviderList
+              key={provider}
+              provider={provider}
+              entries={pageItems.filter(({ type }) => type === provider)}
+              allEntries={filteredEntries}
+              quotaFor={getReading}
+              renderRow={renderRow}
+            />
+          ))
+      ) : (
+        <QuotaList entries={pageItems} renderRow={renderRow} />
       )}
 
-      {totalPages > 1 && (
-        <nav className={styles.pagination}>
+      {totalPages > 1 ? (
+        <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
           <Button
             variant="secondary"
             size="sm"
@@ -604,7 +543,7 @@ export function QuotaPage() {
           >
             {t('auth_files.pagination_prev')}
           </Button>
-          <span className={styles.pageInfo}>
+          <span className="text-fg-3 tabular-nums">
             {t('auth_files.pagination_info', {
               current: currentPage,
               total: totalPages,
@@ -620,9 +559,9 @@ export function QuotaPage() {
             {t('auth_files.pagination_next')}
           </Button>
         </nav>
-      )}
+      ) : null}
 
-      {filteredEntries.length > 0 && (
+      {filteredEntries.length > 0 ? (
         <QuotaForecast
           key={sessionGeneration}
           entries={filteredEntries}
@@ -630,9 +569,8 @@ export function QuotaPage() {
           quotaFor={getReading}
           displayNameFor={displayNameFor}
           grouped={grouped}
-          resolvedTheme={resolvedTheme}
         />
-      )}
+      ) : null}
     </div>
   );
 }

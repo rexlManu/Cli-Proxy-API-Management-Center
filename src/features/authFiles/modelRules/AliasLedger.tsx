@@ -1,14 +1,22 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cn } from 'cn';
+import { ArrowRightIcon } from 'lucide-react';
+import { Button as AyaneButton } from '@/components/ayane/button';
+import { FieldError, FieldGroup } from '@/components/ayane/field';
+import { Input } from '@/components/ayane/input';
 import { AutocompleteInput } from '@/components/ui/AutocompleteInput';
 import { Button } from '@/components/ui/Button';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
-import { IconChevronLeft, IconPlus, IconX } from '@/components/ui/icons';
+import { IconPlus, IconX } from '@/components/ui/icons';
 import type { AuthFileModelItem } from '../constants';
 import type { AliasDraftEntry, AliasRowIssue } from './draft';
 import { RuleGroup } from './RuleGroup';
 import type { ProviderCatalogState } from './useModelRulesData';
-import styles from './ModelRules.module.scss';
+
+/** Source model, arrow, alias, keep original, remove. On phones the parts stack. */
+const COLUMNS =
+  'grid items-center gap-x-2 md:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1fr)_6rem_auto]';
 
 type RowPatch = Partial<Pick<AliasDraftEntry, 'name' | 'alias' | 'fork'>>;
 
@@ -48,30 +56,35 @@ export function AliasLedgerRow({
 
   return (
     <div
-      className={`${styles.row} ${issue ? styles.rowInvalid : ''}`}
+      className={cn(COLUMNS, 'grid-cols-[minmax(0,1fr)_auto] gap-y-2')}
       role="group"
       aria-label={t('oauth_model_alias.mapping_row', { number })}
       aria-describedby={issue ? issueId : undefined}
     >
-      <AutocompleteInput
-        id={`${id}-source`}
-        label={t('oauth_model_alias.alias_name_placeholder')}
-        wrapperClassName={styles.cell}
-        className={styles.cellInput}
-        placeholder={t('oauth_model_alias.alias_name_placeholder')}
-        value={entry.name}
-        onChange={(value) => onChange({ name: value })}
-        disabled={disabled}
-        options={options}
+      <div className="min-w-0 font-mono max-md:col-span-2">
+        {/* The column heading says it; the label stays for screen readers. */}
+        <label htmlFor={`${id}-source`} className="sr-only">
+          {t('oauth_model_alias.alias_name_placeholder')}
+        </label>
+        <AutocompleteInput
+          id={`${id}-source`}
+          placeholder={t('oauth_model_alias.alias_name_placeholder')}
+          value={entry.name}
+          onChange={(value) => onChange({ name: value })}
+          disabled={disabled}
+          options={options}
+        />
+      </div>
+      <ArrowRightIcon
+        className="size-3.5 justify-self-center text-fg-3 max-md:hidden"
+        aria-hidden
       />
-      <span className={styles.arrow} aria-hidden="true">
-        <IconChevronLeft size={14} />
-      </span>
-      <div className={`${styles.cell} ${styles.cellAlias}`}>
-        <label htmlFor={`${id}-alias`}>{t('oauth_model_alias.alias_placeholder')}</label>
-        <input
+      <div className="min-w-0 font-mono max-md:col-span-2">
+        <label htmlFor={`${id}-alias`} className="sr-only">
+          {t('oauth_model_alias.alias_placeholder')}
+        </label>
+        <Input
           id={`${id}-alias`}
-          className={`input ${styles.cellInput}`}
           placeholder={t('oauth_model_alias.alias_placeholder')}
           value={entry.alias}
           onChange={(event) => onChange({ alias: event.target.value })}
@@ -82,32 +95,30 @@ export function AliasLedgerRow({
           spellCheck={false}
         />
       </div>
-      <div className={styles.rowFork}>
+      <div className="flex md:justify-center">
         <ToggleSwitch
           ariaLabel={t('oauth_model_alias.alias_fork_label')}
-          label={
-            <span className={styles.forkLabel}>{t('oauth_model_alias.alias_fork_label')}</span>
-          }
+          label={<span className="md:hidden">{t('oauth_model_alias.alias_fork_label')}</span>}
           labelPosition="left"
           checked={Boolean(entry.fork)}
           onChange={(value) => onChange({ fork: value })}
           disabled={disabled}
         />
       </div>
-      <button
-        type="button"
-        className={styles.rowRemove}
+      <AyaneButton
+        variant="ghost"
+        size="icon"
         onClick={onRemove}
         disabled={disabled}
         title={t('oauth_model_alias.remove_mapping', { number })}
         aria-label={t('oauth_model_alias.remove_mapping', { number })}
       >
-        <IconX size={14} aria-hidden="true" />
-      </button>
+        <IconX aria-hidden="true" />
+      </AyaneButton>
       {issue ? (
-        <p className={styles.rowIssue} id={issueId}>
+        <FieldError id={issueId} className="col-span-full">
           {t(ISSUE_KEYS[issue])}
-        </p>
+        </FieldError>
       ) : null}
     </div>
   );
@@ -116,7 +127,6 @@ export function AliasLedgerRow({
 export type AliasLedgerGroup = {
   provider: string;
   label: string;
-  icon: string | null;
   entries: AliasDraftEntry[];
   /** 搜索命中的行；未搜索时等于 entries。 */
   visibleEntries: AliasDraftEntry[];
@@ -171,7 +181,6 @@ export function AliasLedger({
             key={group.provider}
             provider={group.provider}
             label={group.label}
-            icon={group.icon}
             summary={
               group.mappingCount > 0
                 ? t('model_rules.meta_mappings', { count: group.mappingCount })
@@ -182,7 +191,6 @@ export function AliasLedger({
             actions={
               group.mappingCount > 0 ? (
                 <Button
-                  type="button"
                   variant="ghost"
                   size="sm"
                   onClick={() => onClearProvider(group.provider)}
@@ -193,16 +201,14 @@ export function AliasLedger({
               ) : null
             }
           >
-            <div className={styles.ledger}>
+            <FieldGroup className="gap-2 max-md:gap-6">
               {group.visibleEntries.length > 0 ? (
-                <div className={styles.ledgerHead} aria-hidden="true">
+                <div className={cn(COLUMNS, 'text-xs text-fg-3 max-md:hidden')} aria-hidden="true">
                   <span>{t('oauth_model_alias.diagram_source_models')}</span>
                   <span />
                   <span>{t('oauth_model_alias.diagram_aliases')}</span>
-                  <span className={styles.ledgerHeadFork}>
-                    {t('oauth_model_alias.alias_fork_label')}
-                  </span>
-                  <span />
+                  <span className="text-center">{t('oauth_model_alias.alias_fork_label')}</span>
+                  <span className="w-7.5" />
                 </div>
               ) : null}
               {group.visibleEntries.map((entry) => (
@@ -217,20 +223,21 @@ export function AliasLedger({
                   onRemove={() => onRemoveRow(group.provider, entry.id)}
                 />
               ))}
-            </div>
-            <footer className={styles.groupFoot}>
+            </FieldGroup>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
               <Button
-                type="button"
-                variant="ghost"
+                variant="secondary"
                 size="sm"
                 onClick={() => onAddRow(group.provider)}
                 disabled={disabled}
               >
-                <IconPlus size={14} aria-hidden="true" />
+                <IconPlus aria-hidden="true" />
                 {t('oauth_model_alias.add_alias')}
               </Button>
-              {focused && catalogHint ? <p className={styles.groupHint}>{catalogHint}</p> : null}
-            </footer>
+              {focused && catalogHint ? (
+                <p className="min-w-0 flex-1 basis-72 text-xs text-fg-3">{catalogHint}</p>
+              ) : null}
+            </div>
           </RuleGroup>
         );
       })}

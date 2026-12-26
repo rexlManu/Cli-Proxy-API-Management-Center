@@ -4,6 +4,7 @@ import { SettingsSection } from '../SettingsSection';
 import {
   BlockSetting,
   SettingDisclosure,
+  SettingDisclosures,
   SettingList,
   TextSetting,
   ToggleSetting,
@@ -95,97 +96,99 @@ export function SectionConnectivity({
         </BlockSetting>
       </SettingList>
 
-      <SettingDisclosure label={t('config_management.visual.sections.tls.title')}>
-        <SettingList>
-          <ToggleSetting
-            fieldId="tlsEnable"
-            label={t('config_management.visual.sections.tls.enable')}
-            checked={values.tlsEnable}
-            disabled={disabled}
-            onChange={(tlsEnable) => onChange({ tlsEnable })}
-          />
-          {values.tlsEnable ? (
-            <>
-              <TextSetting
-                fieldId="tlsCert"
-                size="lg"
-                label={t('config_management.visual.sections.tls.cert')}
-                placeholder="/path/to/cert.pem"
-                value={values.tlsCert}
-                onChange={(tlsCert) => onChange({ tlsCert })}
-                disabled={disabled}
-              />
-              <TextSetting
-                fieldId="tlsKey"
-                size="lg"
-                label={t('config_management.visual.sections.tls.key')}
-                placeholder="/path/to/key.pem"
-                value={values.tlsKey}
-                onChange={(tlsKey) => onChange({ tlsKey })}
-                disabled={disabled}
-              />
-            </>
-          ) : null}
-        </SettingList>
-      </SettingDisclosure>
+      <SettingDisclosures>
+        <SettingDisclosure label={t('config_management.visual.sections.tls.title')}>
+          <SettingList>
+            <ToggleSetting
+              fieldId="tlsEnable"
+              label={t('config_management.visual.sections.tls.enable')}
+              checked={values.tlsEnable}
+              disabled={disabled}
+              onChange={(tlsEnable) => onChange({ tlsEnable })}
+            />
+            {values.tlsEnable ? (
+              <>
+                <TextSetting
+                  fieldId="tlsCert"
+                  size="lg"
+                  label={t('config_management.visual.sections.tls.cert')}
+                  placeholder="/path/to/cert.pem"
+                  value={values.tlsCert}
+                  onChange={(tlsCert) => onChange({ tlsCert })}
+                  disabled={disabled}
+                />
+                <TextSetting
+                  fieldId="tlsKey"
+                  size="lg"
+                  label={t('config_management.visual.sections.tls.key')}
+                  placeholder="/path/to/key.pem"
+                  value={values.tlsKey}
+                  onChange={(tlsKey) => onChange({ tlsKey })}
+                  disabled={disabled}
+                />
+              </>
+            ) : null}
+          </SettingList>
+        </SettingDisclosure>
 
-      <SettingDisclosure label={t('config_management.visual.sections.remote.title')}>
-        <SettingList>
-          <ToggleSetting
-            fieldId="rmAllowRemote"
-            label={t('config_management.visual.sections.remote.allow_remote')}
-            description={t('config_management.visual.sections.remote.allow_remote_desc')}
-            // 对其他主机开放管理接口：安全相关，常驻可见。
-            keepDescriptionVisible
-            checked={values.rmAllowRemote}
-            disabled={disabled}
-            onChange={(rmAllowRemote) => onChange({ rmAllowRemote })}
-          />
-          <ToggleSetting
-            fieldId="rmDisableControlPanel"
-            label={t('config_management.visual.sections.remote.disable_panel')}
-            checked={values.rmDisableControlPanel}
-            disabled={disabled}
-            onChange={(rmDisableControlPanel) => onChange({ rmDisableControlPanel })}
-          />
-          <ToggleSetting
-            fieldId="rmDisableAutoUpdatePanel"
-            label={t('config_management.visual.sections.remote.disable_auto_update_panel')}
-            description={t(
-              'config_management.visual.sections.remote.disable_auto_update_panel_desc'
-            )}
-            checked={values.rmDisableAutoUpdatePanel}
-            disabled={disabled}
-            onChange={(rmDisableAutoUpdatePanel) => onChange({ rmDisableAutoUpdatePanel })}
-          />
+        <SettingDisclosure label={t('config_management.visual.sections.remote.title')}>
+          <SettingList>
+            <ToggleSetting
+              fieldId="rmAllowRemote"
+              label={t('config_management.visual.sections.remote.allow_remote')}
+              description={t('config_management.visual.sections.remote.allow_remote_desc')}
+              // 对其他主机开放管理接口：安全相关，常驻可见。
+              keepDescriptionVisible
+              checked={values.rmAllowRemote}
+              disabled={disabled}
+              onChange={(rmAllowRemote) => onChange({ rmAllowRemote })}
+            />
+            <ToggleSetting
+              fieldId="rmDisableControlPanel"
+              label={t('config_management.visual.sections.remote.disable_panel')}
+              checked={values.rmDisableControlPanel}
+              disabled={disabled}
+              onChange={(rmDisableControlPanel) => onChange({ rmDisableControlPanel })}
+            />
+            <ToggleSetting
+              fieldId="rmDisableAutoUpdatePanel"
+              label={t('config_management.visual.sections.remote.disable_auto_update_panel')}
+              description={t(
+                'config_management.visual.sections.remote.disable_auto_update_panel_desc'
+              )}
+              checked={values.rmDisableAutoUpdatePanel}
+              disabled={disabled}
+              onChange={(rmDisableAutoUpdatePanel) => onChange({ rmDisableAutoUpdatePanel })}
+            />
 
-          <TextSetting
-            fieldId="rmSecretKey"
-            label={t('config_management.visual.sections.remote.secret_key')}
-            type="password"
-            placeholder={t('config_management.visual.sections.remote.secret_key_placeholder')}
-            value={values.rmSecretKey}
-            onChange={(rmSecretKey) => onChange({ rmSecretKey })}
-            disabled={disabled}
-          />
-          <TextSetting
-            fieldId="rmPanelRepo"
-            size="lg"
-            label={t('config_management.visual.sections.remote.panel_repo')}
-            placeholder="https://github.com/rexlManu/Cli-Proxy-API-Management-Center"
-            value={values.rmPanelRepo}
-            onChange={(rmPanelRepo) => onChange({ rmPanelRepo })}
-            disabled={disabled}
-          />
-        </SettingList>
-      </SettingDisclosure>
+            <TextSetting
+              fieldId="rmSecretKey"
+              label={t('config_management.visual.sections.remote.secret_key')}
+              type="password"
+              placeholder={t('config_management.visual.sections.remote.secret_key_placeholder')}
+              value={values.rmSecretKey}
+              onChange={(rmSecretKey) => onChange({ rmSecretKey })}
+              disabled={disabled}
+            />
+            <TextSetting
+              fieldId="rmPanelRepo"
+              size="lg"
+              label={t('config_management.visual.sections.remote.panel_repo')}
+              placeholder="https://github.com/rexlManu/Cli-Proxy-API-Management-Center"
+              value={values.rmPanelRepo}
+              onChange={(rmPanelRepo) => onChange({ rmPanelRepo })}
+              disabled={disabled}
+            />
+          </SettingList>
+        </SettingDisclosure>
 
-      <SectionDiscovery
-        values={values}
-        validationErrors={validationErrors}
-        disabled={disabled}
-        onChange={onChange}
-      />
+        <SectionDiscovery
+          values={values}
+          validationErrors={validationErrors}
+          disabled={disabled}
+          onChange={onChange}
+        />
+      </SettingDisclosures>
     </SettingsSection>
   );
 }

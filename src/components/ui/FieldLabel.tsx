@@ -45,7 +45,7 @@ export function FieldLabel({
 }: FieldLabelProps) {
   const Label = as ?? (htmlFor ? 'label' : 'span');
   return (
-    <div className={cn('form-label-row min-w-0 text-xs font-medium text-fg-2', className)}>
+    <div className={cn('min-w-0 text-xs font-medium text-fg-2', className)}>
       <Label id={id} htmlFor={Label === 'label' ? htmlFor : undefined} className={labelClassName}>
         {label}
       </Label>

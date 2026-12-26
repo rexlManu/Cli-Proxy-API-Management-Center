@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Checkbox } from '@/components/ayane/checkbox';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldTitle,
+} from '@/components/ayane/field';
+import { RadioGroup, RadioGroupItem } from '@/components/ayane/radio-group';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
@@ -20,7 +30,6 @@ import {
   getStoreEntryTitle,
   pluginVersionMatches,
 } from '../pluginStoreEntries';
-import styles from './PluginInstallOptionsModal.module.scss';
 
 type InstallVersionMode = 'latest' | 'release' | 'manual';
 
@@ -225,19 +234,15 @@ export function PluginInstallOptionsModal({
     hint: string | null,
     disabled: boolean
   ) => (
-    <label className={disabled ? `${styles.mode} ${styles.modeDisabled}` : styles.mode}>
-      <input
-        type="radio"
-        name="plugin-store-install-version-mode"
-        checked={versionMode === mode}
-        onChange={() => handleVersionModeChange(mode)}
-        disabled={disabled}
-      />
-      <span className={styles.modeText}>
-        <strong>{label}</strong>
-        {hint ? <small>{hint}</small> : null}
-      </span>
-    </label>
+    <FieldLabel>
+      <Field orientation="horizontal" data-disabled={disabled || undefined}>
+        <RadioGroupItem value={mode} disabled={disabled} />
+        <FieldContent className="min-w-0">
+          <FieldTitle>{label}</FieldTitle>
+          {hint ? <FieldDescription className="wrap-anywhere">{hint}</FieldDescription> : null}
+        </FieldContent>
+      </Field>
+    </FieldLabel>
   );
 
   return (
@@ -262,15 +267,18 @@ export function PluginInstallOptionsModal({
         </>
       }
     >
-      <div className={styles.body}>
-        <p className={styles.message}>{message}</p>
-        <div className={styles.field}>
-          <span className={styles.fieldLabel} id="plugin-store-install-version-mode">
+      <div className="flex flex-col gap-4">
+        <p className="wrap-anywhere">{message}</p>
+        <FieldGroup>
+          <span
+            className="-mb-2 text-xs font-medium text-fg-3"
+            id="plugin-store-install-version-mode"
+          >
             {t('plugin_store.install_version_label')}
           </span>
-          <div
-            className={styles.modes}
-            role="radiogroup"
+          <RadioGroup
+            value={versionMode}
+            onValueChange={(next) => handleVersionModeChange(next as InstallVersionMode)}
             aria-labelledby="plugin-store-install-version-mode"
           >
             {renderMode(
@@ -296,23 +304,25 @@ export function PluginInstallOptionsModal({
                 )}
               </>
             ) : null}
-          </div>
+          </RadioGroup>
 
           {supportsVersionSelection && versionMode === 'release' ? (
-            <div className={styles.panel}>
+            <div className="flex min-w-0 flex-col gap-2">
               {releaseError ? (
-                <p className={styles.warning}>
+                <p className="text-xs wrap-anywhere text-warn">
                   {t('plugin_store.install_versions_load_failed')}: {releaseError}
                 </p>
               ) : null}
               {!releaseLoading && !releaseError && releaseVersions.length === 0 ? (
-                <p className={styles.hint}>{t('plugin_store.install_versions_empty')}</p>
+                <p className="text-xs text-fg-3">{t('plugin_store.install_versions_empty')}</p>
               ) : null}
               {!releaseLoading &&
               !releaseError &&
               releaseVersions.length > 0 &&
               visibleReleaseVersions.length === 0 ? (
-                <p className={styles.hint}>{t('plugin_store.install_versions_only_prerelease')}</p>
+                <p className="text-xs text-fg-3">
+                  {t('plugin_store.install_versions_only_prerelease')}
+                </p>
               ) : null}
               <Select
                 value={version}
@@ -323,11 +333,10 @@ export function PluginInstallOptionsModal({
                 ariaLabel={t('plugin_store.install_version_release_select')}
               />
               {hasPrereleaseVersions ? (
-                <label className={styles.checkbox}>
-                  <input
-                    type="checkbox"
+                <label className="flex w-fit cursor-pointer items-center gap-2 text-xs pointer-coarse:min-h-10">
+                  <Checkbox
                     checked={showPrerelease}
-                    onChange={(event) => setShowPrerelease(event.target.checked)}
+                    onCheckedChange={setShowPrerelease}
                     disabled={installing}
                   />
                   <span>{t('plugin_store.install_version_show_prerelease')}</span>
@@ -337,7 +346,7 @@ export function PluginInstallOptionsModal({
           ) : null}
 
           {supportsVersionSelection && versionMode === 'manual' ? (
-            <div className={styles.panel}>
+            <div className="flex min-w-0 flex-col gap-2">
               <Input
                 id="plugin-store-install-version"
                 value={version}
@@ -349,13 +358,15 @@ export function PluginInstallOptionsModal({
                 aria-invalid={manualVersionInvalid}
               />
               {manualVersionInvalid ? (
-                <p className={styles.warning}>{t('plugin_store.install_version_manual_error')}</p>
+                <p className="text-xs wrap-anywhere text-warn">
+                  {t('plugin_store.install_version_manual_error')}
+                </p>
               ) : null}
             </div>
           ) : null}
 
           {currentVersionSelected ? (
-            <p className={styles.warning}>
+            <p className="text-xs wrap-anywhere text-warn">
               {t('plugin_store.install_version_current_selected', {
                 version: formatPluginVersion(entry.installedVersion),
               })}
@@ -364,7 +375,7 @@ export function PluginInstallOptionsModal({
 
           {supportsVersionSelection && releasePageURL ? (
             <a
-              className={styles.releaseLink}
+              className="w-fit text-xs text-brand-hi underline-offset-4 hover:underline pointer-coarse:py-2.5"
               href={releasePageURL}
               target="_blank"
               rel="noreferrer"
@@ -372,7 +383,7 @@ export function PluginInstallOptionsModal({
               {t('plugin_store.install_version_releases_link')}
             </a>
           ) : null}
-        </div>
+        </FieldGroup>
       </div>
     </Modal>
   );

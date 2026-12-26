@@ -1,38 +1,32 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cn } from 'cn';
+import { FieldError } from '@/components/ayane/field';
+import { Textarea } from '@/components/ayane/textarea';
+import { Button } from '@/components/ui/Button';
 import { IconChevronDown, IconChevronUp, IconPlus, IconTrash2 } from '@/components/ui/icons';
-import { prefersReducedMotion } from '@/hooks/motion';
+import { IconButton } from './IconButton';
 import { serializeLiteralDraft } from './sensitiveReplacementDraft';
-import styles from './SensitiveReplacementEditor.module.scss';
 
 type Pattern = { pattern: string; replacement: string };
-/** `fresh`: created by the add button in this session; only these rows play the enter motion. */
-type LiteralRow = { id: string; key: string; value: string; fresh?: boolean };
-type PatternRow = Pattern & { id: string; fresh?: boolean };
+type LiteralRow = { id: string; key: string; value: string };
+type PatternRow = Pattern & { id: string };
 
-export interface HostStyleProps {
+export interface HostProps {
   disabled?: boolean;
   /** id(s) of host-rendered hint text; attached to every match textarea's aria-describedby */
   describedBy?: string;
-  /** class for the textareas. Default 'input' (global class, restyled by the config page's fieldsRoot) */
-  inputClassName?: string;
-  /** class for the add button. Default 'btn btn-secondary btn-sm' */
-  addButtonClassName?: string;
-  /** render a 14px IconPlus before the add label. Default false */
-  addButtonIcon?: boolean;
 }
 
-export interface LiteralReplacementEditorProps extends HostStyleProps {
+export interface LiteralReplacementEditorProps extends HostProps {
   value: Record<string, string>;
   onChange(value: Record<string, string>): void;
 }
 
-export interface PatternReplacementEditorProps extends HostStyleProps {
+export interface PatternReplacementEditorProps extends HostProps {
   value: Pattern[];
   onChange(value: Pattern[]): void;
 }
-
-const cx = (...classes: Array<string | false | undefined>) => classes.filter(Boolean).join(' ');
 
 const wordSignature = (words: Record<string, string>) =>
   JSON.stringify(Object.entries(words).sort(([a], [b]) => a.localeCompare(b)));
@@ -46,7 +40,7 @@ const toPatternRows = (patterns: Pattern[]): PatternRow[] =>
 /* ---------- Shared list view: both editors render rows through this ---------- */
 
 type Kind = 'literal' | 'pattern';
-type ViewRow = { id: string; match: string; replacement: string; fresh?: boolean };
+type ViewRow = { id: string; match: string; replacement: string };
 type Field = 'match' | 'replacement';
 type Direction = -1 | 1;
 
@@ -82,11 +76,17 @@ const COPY: Record<
   },
 };
 
-const FLIP_DURATION = 200;
-const FLIP_EASING = 'cubic-bezier(0.23, 1, 0.32, 1)';
+/* Two lines per rule on narrow hosts, one line from 28rem: `match → replacement [actions]`. */
+const RULE_GRID =
+  'grid min-w-0 flex-1 grid-cols-[1rem_minmax(0,1fr)_auto] items-start gap-2 @md:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1fr)_auto]';
+/** The head reserves the same width as the buttons, so both line up. */
+const ACTIONS_WIDTH = {
+  literal: 'w-7.5 pointer-coarse:w-10',
+  pattern: 'w-22.5 pointer-coarse:w-30',
+} satisfies Record<Kind, string>;
+const RULE_FIELD = 'min-h-7.5 max-h-40 resize-y font-mono pointer-coarse:min-h-10';
 
 type RowIds = {
-  row: (id: string) => string;
   match: (id: string) => string;
   error: (id: string) => string;
   move: (id: string, direction: Direction) => string;
@@ -102,13 +102,12 @@ interface RuleRowProps {
   ordered: boolean;
   disabled: boolean;
   describedBy?: string;
-  inputClassName: string;
   onEdit(id: string, field: Field, value: string): void;
   onRemove(index: number): void;
   onMove(index: number, direction: Direction): void;
 }
 
-/** One rule on one line: `[#] match → replacement [actions]`, plus an optional error line. */
+/** One rule, with its position in ordered lists and an error below the match. */
 function RuleRow({
   kind,
   row,
@@ -119,7 +118,6 @@ function RuleRow({
   ordered,
   disabled,
   describedBy,
-  inputClassName,
   onEdit,
   onRemove,
   onMove,
@@ -128,89 +126,88 @@ function RuleRow({
   const copy = COPY[kind];
   const position = index + 1;
   const text = (key: string) => t(`sensitive_replacements.${key}`, { row: position });
-  const field = cx(inputClassName, styles.codeInput);
-  const removeLabel = text(copy.remove);
 
   return (
-    <div
-      id={ids.row(row.id)}
-      className={cx(styles.row, invalid && styles.rowInvalid)}
-      data-new={row.fresh ? '' : undefined}
-    >
+    <li className="flex gap-2">
       {ordered ? (
-        <span className={cx(styles.cellIndex, styles.index)} aria-hidden="true">
+        <span
+          aria-hidden="true"
+          className="w-5 shrink-0 text-right text-xs leading-7.5 text-fg-3 tabular-nums"
+        >
           {position}
         </span>
       ) : null}
-      <textarea
-        id={ids.match(row.id)}
-        className={cx(field, styles.cellMatch)}
-        rows={1}
-        spellCheck={false}
-        disabled={disabled}
-        aria-label={text(copy.matchRow)}
-        aria-invalid={invalid || undefined}
-        aria-describedby={cx(describedBy, invalid && ids.error(row.id)) || undefined}
-        placeholder={copy.placeholder}
-        value={row.match}
-        onChange={(event) => onEdit(row.id, 'match', event.target.value)}
-      />
-      <span className={cx(styles.cellArrow, styles.arrow)} aria-hidden="true">
-        <span className={styles.arrowWide}>→</span>
-        <span className={styles.arrowNarrow}>↳</span>
-      </span>
-      <textarea
-        className={cx(field, styles.cellValue)}
-        rows={1}
-        spellCheck={false}
-        disabled={disabled}
-        aria-label={text(copy.valueRow)}
-        placeholder={text('replacement_placeholder')}
-        value={row.replacement}
-        onChange={(event) => onEdit(row.id, 'replacement', event.target.value)}
-      />
-      <div className={cx(styles.cellActions, styles.actions)}>
-        {ordered
-          ? ([-1, 1] as const).map((direction) => {
-              const label = text(direction === -1 ? 'move_up' : 'move_down');
-              const atEnd = direction === -1 ? index === 0 : index === count - 1;
-              return (
-                <button
+      <div className={RULE_GRID}>
+        <div className="col-span-2 flex min-w-0 flex-col gap-1 @md:col-span-1">
+          <Textarea
+            id={ids.match(row.id)}
+            className={RULE_FIELD}
+            rows={1}
+            spellCheck={false}
+            disabled={disabled}
+            aria-label={text(copy.matchRow)}
+            aria-invalid={invalid || undefined}
+            aria-describedby={
+              [describedBy, invalid && ids.error(row.id)].filter(Boolean).join(' ') || undefined
+            }
+            placeholder={copy.placeholder}
+            value={row.match}
+            onChange={(event) => onEdit(row.id, 'match', event.target.value)}
+          />
+          {invalid ? (
+            <FieldError id={ids.error(row.id)} role="status">
+              {text('duplicate_key')}
+            </FieldError>
+          ) : null}
+        </div>
+        <span
+          aria-hidden="true"
+          className="col-start-1 row-start-2 text-center leading-7.5 text-fg-3 @md:col-start-2 @md:row-start-1"
+        >
+          →
+        </span>
+        <Textarea
+          className={cn(
+            RULE_FIELD,
+            'col-span-2 col-start-2 row-start-2 @md:col-span-1 @md:col-start-3 @md:row-start-1'
+          )}
+          rows={1}
+          spellCheck={false}
+          disabled={disabled}
+          aria-label={text(copy.valueRow)}
+          placeholder={text('replacement_placeholder')}
+          value={row.replacement}
+          onChange={(event) => onEdit(row.id, 'replacement', event.target.value)}
+        />
+        <div
+          className={cn(
+            'col-start-3 row-start-1 flex justify-end @md:col-start-4',
+            ACTIONS_WIDTH[kind]
+          )}
+        >
+          {ordered
+            ? ([-1, 1] as const).map((direction) => (
+                <IconButton
                   key={direction}
-                  type="button"
                   id={ids.move(row.id, direction)}
-                  className={styles.iconBtn}
-                  disabled={disabled || atEnd}
-                  aria-label={label}
-                  title={label}
+                  label={text(direction === -1 ? 'move_up' : 'move_down')}
+                  disabled={disabled || (direction === -1 ? index === 0 : index === count - 1)}
                   onClick={() => onMove(index, direction)}
                 >
-                  {direction === -1 ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}
-                </button>
-              );
-            })
-          : null}
-        <button
-          type="button"
-          className={cx(styles.iconBtn, styles.deleteBtn)}
-          disabled={disabled}
-          aria-label={removeLabel}
-          title={removeLabel}
-          onClick={() => onRemove(index)}
-        >
-          <IconTrash2 size={16} />
-        </button>
+                  {direction === -1 ? <IconChevronUp /> : <IconChevronDown />}
+                </IconButton>
+              ))
+            : null}
+          <IconButton label={text(copy.remove)} disabled={disabled} onClick={() => onRemove(index)}>
+            <IconTrash2 />
+          </IconButton>
+        </div>
       </div>
-      {invalid ? (
-        <p id={ids.error(row.id)} className={cx(styles.cellError, styles.error)} role="status">
-          {text('duplicate_key')}
-        </p>
-      ) : null}
-    </div>
+    </li>
   );
 }
 
-interface RuleListProps extends HostStyleProps {
+interface RuleListProps extends HostProps {
   kind: Kind;
   rows: ViewRow[];
   /** Ids of rows whose match collides with another row's. */
@@ -233,44 +230,22 @@ function RuleList({
   onMove,
   disabled = false,
   describedBy,
-  inputClassName = 'input',
-  addButtonClassName = 'btn btn-secondary btn-sm',
-  addButtonIcon = false,
 }: RuleListProps) {
   const { t } = useTranslation();
   const uid = useId();
   const root = useRef<HTMLDivElement>(null);
   /** Candidate ids; the first one that exists and is enabled gets focus. */
   const pendingFocus = useRef<string[] | null>(null);
-  /** Rows swapped by the last move and their top edge before it, for the FLIP. */
-  const flip = useRef<{ id: string; top: number }[] | null>(null);
   const copy = COPY[kind];
   const ordered = Boolean(onMove);
   const addId = `${uid}-add`;
   const ids: RowIds = {
-    row: (id) => `${uid}-${id}-row`,
     match: (id) => `${uid}-${id}-match`,
     error: (id) => `${uid}-${id}-error`,
     move: (id, direction) => `${uid}-${id}-${direction === -1 ? 'up' : 'down'}`,
   };
 
-  // Runs after every commit; both refs are only armed by the handlers below.
-  useLayoutEffect(() => {
-    const moved = flip.current;
-    flip.current = null;
-    if (!moved || prefersReducedMotion()) return;
-    for (const { id, top } of moved) {
-      const element = document.getElementById(`${uid}-${id}-row`);
-      if (!element || typeof element.animate !== 'function') continue;
-      const delta = top - element.getBoundingClientRect().top;
-      if (!delta) continue;
-      element.animate([{ transform: `translateY(${delta}px)` }, { transform: 'none' }], {
-        duration: FLIP_DURATION,
-        easing: FLIP_EASING,
-      });
-    }
-  });
-
+  // Runs after every commit; only the handlers below arm the ref.
   // React re-inserting a keyed node drops focus, so it is restored explicitly.
   useEffect(() => {
     const candidates = pendingFocus.current;
@@ -287,10 +262,6 @@ function RuleList({
 
   const handleMove = (index: number, direction: Direction) => {
     const row = rows[index];
-    flip.current = [row, rows[index + direction]].map((item) => ({
-      id: item.id,
-      top: document.getElementById(ids.row(item.id))?.getBoundingClientRect().top ?? 0,
-    }));
     // Same button so repeated presses keep moving the rule; at an end it is disabled,
     // so the row's other move button.
     pendingFocus.current = [ids.move(row.id, direction), ids.move(row.id, -direction as Direction)];
@@ -308,47 +279,51 @@ function RuleList({
   };
 
   return (
-    <div ref={root} className={cx(styles.editor, ordered ? styles.ordered : styles.unordered)}>
+    <div ref={root} className="@container flex min-w-0 flex-col gap-2">
       {rows.length === 0 ? (
-        <p className={styles.empty}>{t(`sensitive_replacements.${copy.empty}`)}</p>
+        <p className="text-fg-3">{t(`sensitive_replacements.${copy.empty}`)}</p>
       ) : (
-        <div className={styles.list}>
-          <div className={styles.header} aria-hidden="true">
-            <span className={styles.cellMatch}>{t(`sensitive_replacements.${copy.header}`)}</span>
-            <span className={styles.cellValue}>{t('sensitive_replacements.replacement')}</span>
+        <>
+          <div aria-hidden="true" className="flex gap-2 text-xs text-fg-3 @max-md:hidden">
+            {ordered ? <span className="w-5 shrink-0" /> : null}
+            <div className={RULE_GRID}>
+              <span className="col-span-2">{t(`sensitive_replacements.${copy.header}`)}</span>
+              <span>{t('sensitive_replacements.replacement')}</span>
+              <span className={ACTIONS_WIDTH[kind]} />
+            </div>
           </div>
-          {rows.map((row, index) => (
-            <RuleRow
-              key={row.id}
-              kind={kind}
-              row={row}
-              index={index}
-              count={rows.length}
-              ids={ids}
-              invalid={invalidIds?.has(row.id) ?? false}
-              ordered={ordered}
-              disabled={disabled}
-              describedBy={describedBy}
-              inputClassName={inputClassName}
-              onEdit={onEdit}
-              onRemove={handleRemove}
-              onMove={handleMove}
-            />
-          ))}
-        </div>
+          <ul className="flex flex-col gap-3 @md:gap-2">
+            {rows.map((row, index) => (
+              <RuleRow
+                key={row.id}
+                kind={kind}
+                row={row}
+                index={index}
+                count={rows.length}
+                ids={ids}
+                invalid={invalidIds?.has(row.id) ?? false}
+                ordered={ordered}
+                disabled={disabled}
+                describedBy={describedBy}
+                onEdit={onEdit}
+                onRemove={handleRemove}
+                onMove={handleMove}
+              />
+            ))}
+          </ul>
+        </>
       )}
-      <div className={styles.addRow}>
-        <button
-          type="button"
-          id={addId}
-          className={addButtonClassName}
-          disabled={disabled}
-          onClick={handleAdd}
-        >
-          {addButtonIcon ? <IconPlus size={14} /> : null}
-          <span>{t(`sensitive_replacements.${copy.add}`)}</span>
-        </button>
-      </div>
+      <Button
+        id={addId}
+        variant="secondary"
+        size="sm"
+        className="self-start"
+        disabled={disabled}
+        onClick={handleAdd}
+      >
+        <IconPlus />
+        {t(`sensitive_replacements.${copy.add}`)}
+      </Button>
     </div>
   );
 }
@@ -386,11 +361,10 @@ export function LiteralReplacementEditor({
     <RuleList
       {...host}
       kind="literal"
-      rows={draft.rows.map(({ id, key, value: replacement, fresh }) => ({
+      rows={draft.rows.map(({ id, key, value: replacement }) => ({
         id,
         match: key,
         replacement,
-        fresh,
       }))}
       invalidIds={invalidIds}
       onEdit={(id, field, text) =>
@@ -402,7 +376,7 @@ export function LiteralReplacementEditor({
       }
       onAdd={() => {
         const id = `new-l${sequence.current++}`;
-        update([...draft.rows, { id, key: '', value: '', fresh: true }]);
+        update([...draft.rows, { id, key: '', value: '' }]);
         return id;
       }}
       onRemove={(id) => update(draft.rows.filter((row) => row.id !== id))}
@@ -433,11 +407,10 @@ export function PatternReplacementEditor({
     <RuleList
       {...host}
       kind="pattern"
-      rows={draft.rows.map(({ id, pattern, replacement, fresh }) => ({
+      rows={draft.rows.map(({ id, pattern, replacement }) => ({
         id,
         match: pattern,
         replacement,
-        fresh,
       }))}
       onEdit={(id, field, text) =>
         update(
@@ -448,17 +421,13 @@ export function PatternReplacementEditor({
       }
       onAdd={() => {
         const id = `new-p${sequence.current++}`;
-        update([...draft.rows, { id, pattern: '', replacement: '', fresh: true }]);
+        update([...draft.rows, { id, pattern: '', replacement: '' }]);
         return id;
       }}
       onRemove={(id) => update(draft.rows.filter((row) => row.id !== id))}
       onMove={(index, direction) => {
         const rows = [...draft.rows];
-        // A moved node is re-inserted by React; drop `fresh` so @starting-style does not replay.
-        [rows[index], rows[index + direction]] = [
-          { ...rows[index + direction], fresh: false },
-          { ...rows[index], fresh: false },
-        ];
+        [rows[index], rows[index + direction]] = [rows[index + direction], rows[index]];
         update(rows);
       }}
     />

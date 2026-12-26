@@ -1,5 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { IconChevronLeft, IconRefreshCw } from '@/components/ui/icons';
+import { cn } from 'cn';
+import { ChevronRightIcon } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ayane/card';
+import { List, ListRow, ListRowTitle, ListRowValue } from '@/components/ayane/list-row';
+import { IconRefreshCw } from '@/components/ui/icons';
 import type { OAuthModelAliasEntry } from '@/types';
 import {
   getTypeLabel,
@@ -7,7 +11,6 @@ import {
   type OAuthConfigLoadError,
 } from '@/features/authFiles/constants';
 import { getAliasStats, getExcludedStats } from '@/features/authFiles/modelRules/draft';
-import styles from './ModelRulesEntry.module.scss';
 
 type DoorProps = {
   title: string;
@@ -31,20 +34,31 @@ function Door({ title, state, meta, unsupportedText, onOpen, onRetry }: DoorProp
         : [state === 'unsupported' ? unsupportedText : t('common.loading')];
 
   return (
-    <button
-      type="button"
-      className={styles.door}
-      data-state={state ?? 'ready'}
-      onClick={() => (failed ? void onRetry() : onOpen())}
-      disabled={state !== null && !failed}
-      aria-busy={state === 'loading' ? true : undefined}
+    <ListRow
+      render={
+        <button
+          type="button"
+          className="w-full text-left disabled:cursor-default"
+          data-state={state ?? 'ready'}
+          onClick={() => (failed ? void onRetry() : onOpen())}
+          disabled={state !== null && !failed}
+          aria-busy={state === 'loading' ? true : undefined}
+        />
+      }
     >
-      <span className={styles.title}>{title}</span>
-      <span className={styles.meta}>{text.join(' · ')}</span>
-      <span className={styles.chevron} aria-hidden="true">
-        {failed ? <IconRefreshCw size={16} /> : <IconChevronLeft size={16} />}
-      </span>
-    </button>
+      <ListRowTitle>{title}</ListRowTitle>
+      <ListRowValue className={failed ? 'text-negative' : 'font-normal text-fg-3'}>
+        {text.join(' · ')}
+      </ListRowValue>
+      {failed ? (
+        <IconRefreshCw size={16} aria-hidden="true" className="text-fg-3" />
+      ) : (
+        <ChevronRightIcon
+          aria-hidden="true"
+          className={cn('size-4 shrink-0 text-fg-3', state !== null && 'invisible')}
+        />
+      )}
+    </ListRow>
   );
 }
 
@@ -85,36 +99,38 @@ export function ModelRulesEntry(props: ModelRulesEntryProps) {
   ];
 
   return (
-    <section className={styles.entry} aria-labelledby="model-rules-entry-label">
-      <h2 className={styles.label} id="model-rules-entry-label">
-        {t('model_rules.section_label')}
-      </h2>
-      <div className={styles.doors}>
-        <Door
-          title={t('model_rules.kind_excluded')}
-          state={props.excludedError}
-          meta={metaFor(
-            excludedStats.providers,
-            excludedStats.rules,
-            t('model_rules.meta_rules', { count: excludedStats.rules })
-          )}
-          unsupportedText={t('oauth_excluded.upgrade_required_title')}
-          onOpen={() => props.onOpenExcluded(scopeKey || undefined)}
-          onRetry={props.onRetryExcluded}
-        />
-        <Door
-          title={t('model_rules.kind_alias')}
-          state={props.modelAliasError}
-          meta={metaFor(
-            aliasStats.providers,
-            aliasStats.mappings,
-            t('model_rules.meta_mappings', { count: aliasStats.mappings })
-          )}
-          unsupportedText={t('oauth_model_alias.upgrade_required_title')}
-          onOpen={() => props.onOpenAlias(scopeKey || undefined)}
-          onRetry={props.onRetryAlias}
-        />
-      </div>
-    </section>
+    <Card className="gap-0 overflow-hidden pb-0" aria-labelledby="model-rules-entry-label">
+      <CardHeader className="pb-3">
+        <CardTitle id="model-rules-entry-label">{t('model_rules.section_label')}</CardTitle>
+      </CardHeader>
+      <CardContent className="border-t border-line px-0">
+        <List>
+          <Door
+            title={t('model_rules.kind_excluded')}
+            state={props.excludedError}
+            meta={metaFor(
+              excludedStats.providers,
+              excludedStats.rules,
+              t('model_rules.meta_rules', { count: excludedStats.rules })
+            )}
+            unsupportedText={t('oauth_excluded.upgrade_required_title')}
+            onOpen={() => props.onOpenExcluded(scopeKey || undefined)}
+            onRetry={props.onRetryExcluded}
+          />
+          <Door
+            title={t('model_rules.kind_alias')}
+            state={props.modelAliasError}
+            meta={metaFor(
+              aliasStats.providers,
+              aliasStats.mappings,
+              t('model_rules.meta_mappings', { count: aliasStats.mappings })
+            )}
+            unsupportedText={t('oauth_model_alias.upgrade_required_title')}
+            onOpen={() => props.onOpenAlias(scopeKey || undefined)}
+            onRetry={props.onRetryAlias}
+          />
+        </List>
+      </CardContent>
+    </Card>
   );
 }

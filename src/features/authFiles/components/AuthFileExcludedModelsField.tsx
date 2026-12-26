@@ -6,6 +6,7 @@ import {
   parseExcludedRulesText,
   type ExcludedModelsCatalogState,
 } from '@/components/excludedModels';
+import { FieldLabel } from '@/components/ui/FieldLabel';
 import { authFilesApi } from '@/services/api';
 import type { AuthFileModelItem } from '@/features/authFiles/constants';
 
@@ -86,8 +87,8 @@ export function AuthFileExcludedModelsField({
       : 'ready';
 
   return (
-    <div className="form-group">
-      <label id={labelId}>{t('auth_files.excluded_models_label')}</label>
+    <div className="flex flex-col gap-1.5">
+      <FieldLabel id={labelId} label={t('auth_files.excluded_models_label')} />
       <ExcludedModelsPicker
         key={fileName}
         value={rules}

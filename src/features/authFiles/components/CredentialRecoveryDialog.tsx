@@ -1,26 +1,31 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
-import { InfoTip } from '@/components/ui/Tooltip';
-import { IconExternalLink, IconLoader2 } from '@/components/ui/icons';
 import { getAuthFileIcon } from '@/features/authFiles/constants';
 import { deriveAuthFileIdentity } from '@/features/authFiles/identity';
 import { createOAuthAttempts } from '@/features/oauth/oauthAttempts';
 import { validateDevinCallback } from '@/features/oauth/devinOAuth';
-import { splitAuthUrl } from '@/features/oauth/flowView';
-import { CopyButton } from '@/features/oauth/components/CopyButton';
-import { DialogTitle } from '@/features/oauth/components/OAuthFlowDialog';
-import dialogStyles from '@/features/oauth/components/OAuthFlowDialog.module.scss';
+import {
+  AuthLinkStep,
+  CallbackStep,
+  DeviceCodeStep,
+  DialogTitle,
+  FlowError,
+  FlowStatus,
+  FlowSteps,
+  FlowSuccess,
+  type FlowFeedback,
+} from '@/features/oauth/components/FlowParts';
 import { captureCredentialRecovery } from '@/services/api/credentialRecovery';
 import { apiClient } from '@/services/api/client';
 import { useAuthStore, useThemeStore } from '@/stores';
 import type { AuthFileItem } from '@/types/authFile';
 import { getErrorMessage } from '@/utils/helpers';
+import { readUpstreamError } from '@/utils/upstreamError';
 
 type Login = { state: string; url: string; code?: string };
 type Phase = 'starting' | 'wait' | 'success' | 'error';
-type Feedback = { tone: 'success' | 'error'; text: string };
 
 /**
  * Targeted re-sign-in for one credential. Opening the dialog is the intent, so the session
@@ -46,7 +51,7 @@ export function CredentialRecoveryDialog({
   const [error, setError] = useState('');
   const [callback, setCallback] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback>();
+  const [feedback, setFeedback] = useState<FlowFeedback>();
   const [attempts] = useState(() =>
     createOAuthAttempts({
       setTimeout: (cb, ms) => window.setTimeout(cb, ms),
@@ -176,7 +181,6 @@ export function CredentialRecoveryDialog({
       open
       onClose={onClose}
       width={500}
-      className={dialogStyles.dialog}
       title={
         <DialogTitle
           title={t('recovery.sign_in')}
@@ -186,214 +190,62 @@ export function CredentialRecoveryDialog({
       }
       footer={
         inFlow ? (
-          <div className={dialogStyles.statusBar} data-tone="waiting">
-            <p className={dialogStyles.statusText} role="status" aria-live="polite">
-              {phase === 'wait' ? (
-                <span className={dialogStyles.statusDot} aria-hidden="true" />
-              ) : (
-                <IconLoader2 size={13} className={dialogStyles.spinning} aria-hidden="true" />
-              )}
-              <span className={dialogStyles.statusLabel}>
-                {t(phase === 'wait' ? 'auth_login.tile_waiting' : 'siwc.starting')}
-              </span>
-            </p>
-            <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+          <FlowStatus
+            tone={phase === 'wait' ? 'waiting' : 'busy'}
+            label={t(phase === 'wait' ? 'auth_login.tile_waiting' : 'siwc.starting')}
+          >
+            <Button variant="ghost" size="sm" onClick={onClose}>
               {t('common.cancel')}
             </Button>
-          </div>
+          </FlowStatus>
         ) : undefined
       }
     >
-      <div className={dialogStyles.view} key={inFlow ? 'flow' : phase}>
-        {inFlow && (
-          <SignInSteps
-            login={login}
-            callback={callback}
-            submitting={submitting}
-            feedback={feedback}
-            onCallbackChange={(value) => {
-              setCallback(value);
-              if (feedback?.tone === 'error') setFeedback(undefined);
-            }}
-            onSubmit={() => void submit()}
+      {inFlow && (
+        <FlowSteps>
+          <AuthLinkStep
+            url={login?.url}
+            note={t('recovery.sign_in_hint')}
+            title={t('auth_login.step_open_auth_page')}
+            openLabel={t('siwc.open')}
+            copyLabel={t('siwc.copy')}
+            pendingLabel={t('siwc.starting')}
           />
-        )}
-
-        {phase === 'error' && (
-          <div className={dialogStyles.stack}>
-            <div className={dialogStyles.alert} role="alert">
-              {error}
-            </div>
-            <div>
-              <Button type="button" onClick={retry}>
-                {t('auth_login.restart_login')}
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {phase === 'success' && (
-          <div className={dialogStyles.result} role="status">
-            <svg className={dialogStyles.successMark} viewBox="0 0 52 52" aria-hidden="true">
-              <path className={dialogStyles.successCheck} d="M16 27l7 7 14-15" />
-            </svg>
-            <div className={dialogStyles.resultTitle}>{t('recovery.signed_in')}</div>
-            <div className={dialogStyles.resultActions}>
-              <Button type="button" onClick={onClose}>
-                {t('siwc.done')}
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
-    </Modal>
-  );
-}
-
-function SignInSteps({
-  login,
-  callback,
-  submitting,
-  feedback,
-  onCallbackChange,
-  onSubmit,
-}: {
-  login: Login | undefined;
-  callback: string;
-  submitting: boolean;
-  feedback: Feedback | undefined;
-  onCallbackChange: (value: string) => void;
-  onSubmit: () => void;
-}) {
-  const { t } = useTranslation();
-  const inputId = useId();
-  const feedbackId = useId();
-  const url = login?.url;
-  const parts = url ? splitAuthUrl(url) : null;
-  const openTitle = t('auth_login.step_open_auth_page');
-  return (
-    <ol className={dialogStyles.steps}>
-      <Step
-        title={openTitle}
-        tip={<InfoTip content={t('recovery.sign_in_hint')} label={openTitle} />}
-      >
-        <div className={dialogStyles.urlField} aria-busy={!url}>
-          {parts ? (
-            <span className={dialogStyles.urlText} title={url}>
-              <span className={dialogStyles.urlHost}>{parts.host}</span>
-              <span className={dialogStyles.urlRest}>{parts.rest}</span>
-            </span>
+          {login?.code ? (
+            <DeviceCodeStep code={login.code} />
           ) : (
-            <span className={dialogStyles.urlSkeleton} aria-label={t('siwc.starting')} />
-          )}
-          {url && <CopyButton value={url} label={t('siwc.copy')} />}
-        </div>
-        <div>
-          {url ? (
-            <a
-              className={`btn btn-primary ${dialogStyles.linkButton}`}
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t('siwc.open')}
-              <IconExternalLink size={14} aria-hidden="true" />
-            </a>
-          ) : (
-            <Button type="button" disabled>
-              {t('siwc.open')}
-              <IconExternalLink size={14} aria-hidden="true" />
-            </Button>
-          )}
-        </div>
-      </Step>
-      {login?.code ? (
-        <Step title={t('auth_login.step_enter_device_code')}>
-          <div className={dialogStyles.codeRow}>
-            <output className={dialogStyles.code} aria-label={t('auth_login.device_code_label')}>
-              {login.code}
-            </output>
-            <CopyButton value={login.code} label={t('auth_login.device_code_copy')} showLabel />
-          </div>
-        </Step>
-      ) : (
-        <Step title={t('auth_login.oauth_callback_label')} titleFor={inputId}>
-          <form
-            className={dialogStyles.callbackRow}
-            onSubmit={(event) => {
-              event.preventDefault();
-              onSubmit();
-            }}
-          >
-            <input
-              id={inputId}
-              className={`input ${dialogStyles.callbackInput}`}
-              value={callback}
-              onChange={(event) => onCallbackChange(event.target.value)}
+            <CallbackStep
+              title={t('auth_login.oauth_callback_label')}
               placeholder={t('auth_login.oauth_callback_placeholder')}
+              submitLabel={t('siwc.submit')}
+              value={callback}
               disabled={!login}
-              autoComplete="off"
-              spellCheck={false}
-              aria-invalid={feedback?.tone === 'error'}
-              aria-describedby={feedback ? feedbackId : undefined}
+              submitDisabled={!callback.trim()}
+              submitting={submitting}
+              feedback={feedback}
+              onChange={(value) => {
+                setCallback(value);
+                if (feedback?.tone === 'error') setFeedback(undefined);
+              }}
+              onSubmit={() => void submit()}
             />
-            <Button
-              type="submit"
-              variant="secondary"
-              disabled={!login || submitting || !callback.trim()}
-            >
-              {submitting && (
-                <IconLoader2 size={14} className={dialogStyles.spinning} aria-hidden="true" />
-              )}
-              {t('siwc.submit')}
-            </Button>
-          </form>
-          {feedback && (
-            <p
-              id={feedbackId}
-              className={
-                feedback.tone === 'error'
-                  ? dialogStyles.feedbackError
-                  : dialogStyles.feedbackSuccess
-              }
-              role={feedback.tone === 'error' ? 'alert' : 'status'}
-            >
-              {feedback.text}
-            </p>
           )}
-        </Step>
+        </FlowSteps>
       )}
-    </ol>
-  );
-}
 
-function Step({
-  title,
-  titleFor,
-  tip,
-  children,
-}: {
-  title: string;
-  titleFor?: string;
-  tip?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <li className={dialogStyles.step}>
-      <span className={dialogStyles.stepIndex} aria-hidden="true" />
-      <div className={dialogStyles.stepBody}>
-        <div className={dialogStyles.stepHead}>
-          {titleFor ? (
-            <label className={dialogStyles.stepTitle} htmlFor={titleFor}>
-              {title}
-            </label>
-          ) : (
-            <span className={dialogStyles.stepTitle}>{title}</span>
-          )}
-          {tip}
+      {phase === 'error' && (
+        <div className="flex flex-col items-start gap-4">
+          <FlowError>{readUpstreamError(error)}</FlowError>
+          <Button onClick={retry}>{t('auth_login.restart_login')}</Button>
         </div>
-        {children}
-      </div>
-    </li>
+      )}
+
+      {phase === 'success' && (
+        <FlowSuccess
+          title={t('recovery.signed_in')}
+          actions={<Button onClick={onClose}>{t('siwc.done')}</Button>}
+        />
+      )}
+    </Modal>
   );
 }

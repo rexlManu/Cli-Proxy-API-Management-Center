@@ -7,8 +7,7 @@ import { authFilesApi, normalizeAuthFilesResponse } from '@/services/api/authFil
 import { resolveAuthFileQuotaType } from '@/features/authFiles/logic';
 import { classifyQuotaFiles, resolveQuotaProviderType } from '@/features/quota/logic';
 import { QUOTA_ADAPTERS } from '@/features/quota/providers';
-import { PluginQuotaBody } from '@/features/quota/providers/plugin/PluginQuotaBody';
-import { QUOTA_CLASS_KEYS, bindQuotaClasses } from '@/features/quota/types';
+import { QuotaDetails } from '@/features/quota/components/QuotaDetails';
 import type { PluginListEntry, PluginListResponse, PluginQuotaState } from '@/types';
 import { pluginsApi } from '@/services/api/plugins';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
@@ -49,12 +48,8 @@ const pluginList = (plugins: PluginListEntry[]): PluginListResponse => ({
   plugins,
 });
 
-const classes = bindQuotaClasses(
-  Object.fromEntries(QUOTA_CLASS_KEYS.map((key) => [key, key])),
-  'test'
-);
 const renderQuota = (quota: PluginQuotaState) =>
-  renderToStaticMarkup(createElement(PluginQuotaBody, { quota, classes }));
+  renderToStaticMarkup(createElement(QuotaDetails, { type: 'plugin', quota }));
 
 describe('generic plugin quota', () => {
   let list: Mock<typeof pluginsApi.list>;

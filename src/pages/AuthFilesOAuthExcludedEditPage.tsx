@@ -1,6 +1,7 @@
 import { useCallback, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
+import { FieldLabel } from '@/components/ui/FieldLabel';
 import { EmptyState } from '@/components/ayane/empty-state';
 import {
   ExcludedModelChipRow,
@@ -9,13 +10,9 @@ import {
   isWildcardRule,
   normalizeExcludedRules,
 } from '@/components/excludedModels';
-import { useAuthStore, useNotificationStore, useThemeStore } from '@/stores';
+import { useAuthStore, useNotificationStore } from '@/stores';
 import { authFilesApi } from '@/services/api';
-import {
-  getAuthFileIcon,
-  getTypeLabel,
-  normalizeProviderKey,
-} from '@/features/authFiles/constants';
+import { getTypeLabel, normalizeProviderKey } from '@/features/authFiles/constants';
 import {
   ModelRulesWorkspace,
   ProviderRail,
@@ -39,14 +36,12 @@ import {
   buildRailItems,
   useModelRulesRoute,
 } from '@/features/authFiles/modelRules/useModelRulesRoute';
-import styles from '@/features/authFiles/modelRules/ModelRules.module.scss';
 
 export function AuthFilesOAuthExcludedEditPage() {
   const { t } = useTranslation();
   const pickerLabelId = useId();
   const showNotification = useNotificationStore((state) => state.showNotification);
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
-  const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
 
   const data = useModelRulesData('excluded');
   const baseline = data.excluded;
@@ -105,10 +100,9 @@ export function AuthFilesOAuthExcludedEditPage() {
           dirtyProviders,
           selected,
         },
-        t,
-        resolvedTheme
+        t
       ),
-    [baseline, counts, data.files, data.modelAlias, dirtyProviders, resolvedTheme, selected, t]
+    [baseline, counts, data.files, data.modelAlias, dirtyProviders, selected, t]
   );
 
   const overviewProviders = useMemo(
@@ -175,7 +169,6 @@ export function AuthFilesOAuthExcludedEditPage() {
   const clearAction = (provider: string) =>
     counts[provider] ? (
       <Button
-        type="button"
         variant="ghost"
         size="sm"
         onClick={() => setDraft((current) => setExcludedRules(current, provider, []))}
@@ -214,16 +207,13 @@ export function AuthFilesOAuthExcludedEditPage() {
         <RuleGroup
           provider={selected}
           label={getTypeLabel(t, selected)}
-          icon={getAuthFileIcon(selected, resolvedTheme)}
           summary={summaryFor(selected)}
           dirty={dirtyProviders.includes(selected)}
           dirtyLabel={t('model_rules.unsaved_mark')}
           actions={clearAction(selected)}
         >
-          <div className={styles.groupBody}>
-            <p className={styles.fieldLabel} id={pickerLabelId}>
-              {t('oauth_excluded.models_label')}
-            </p>
+          <div className="flex flex-col gap-1.5">
+            <FieldLabel id={pickerLabelId} label={t('oauth_excluded.models_label')} />
             <ExcludedModelsPicker
               key={selected}
               value={draft[selected] ?? []}
@@ -244,46 +234,38 @@ export function AuthFilesOAuthExcludedEditPage() {
               key={provider}
               provider={provider}
               label={getTypeLabel(t, provider)}
-              icon={getAuthFileIcon(provider, resolvedTheme)}
               summary={summaryFor(provider)}
               dirty={dirtyProviders.includes(provider)}
               dirtyLabel={t('model_rules.unsaved_mark')}
               actions={
                 <>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => selectProvider(provider)}
-                  >
+                  <Button variant="ghost" size="sm" onClick={() => selectProvider(provider)}>
                     {t('common.edit')}
                   </Button>
                   {clearAction(provider)}
                 </>
               }
             >
-              <div className={styles.groupBody}>
-                <ExcludedModelChipRow>
-                  {rules.map((rule) => (
-                    <ExcludedModelRuleChip
-                      key={rule.toLowerCase()}
-                      label={rule}
-                      variant={isWildcardRule(rule) ? 'wildcard' : 'exact'}
-                      onRemove={() =>
-                        setDraft((current) =>
-                          setExcludedRules(
-                            current,
-                            provider,
-                            rules.filter((item) => item !== rule)
-                          )
+              <ExcludedModelChipRow>
+                {rules.map((rule) => (
+                  <ExcludedModelRuleChip
+                    key={rule.toLowerCase()}
+                    label={rule}
+                    variant={isWildcardRule(rule) ? 'wildcard' : 'exact'}
+                    onRemove={() =>
+                      setDraft((current) =>
+                        setExcludedRules(
+                          current,
+                          provider,
+                          rules.filter((item) => item !== rule)
                         )
-                      }
-                      removeAriaLabel={t('excluded_models.chip_remove', { rule })}
-                      disabled={disabled}
-                    />
-                  ))}
-                </ExcludedModelChipRow>
-              </div>
+                      )
+                    }
+                    removeAriaLabel={t('excluded_models.chip_remove', { rule })}
+                    disabled={disabled}
+                  />
+                ))}
+              </ExcludedModelChipRow>
             </RuleGroup>
           );
         })

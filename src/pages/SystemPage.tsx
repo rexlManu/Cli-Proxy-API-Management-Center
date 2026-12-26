@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Input } from '@/components/ui/Input';
+import { cn } from 'cn';
+import { Alert, AlertTitle } from '@/components/ayane/alert';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ayane/card';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ayane/collapsible';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ayane/input-group';
+import { Skeleton } from '@/components/ayane/skeleton';
+import { Stat, StatGroup, StatLabel, StatValue } from '@/components/ayane/stat';
 import { Button } from '@/components/ui/Button';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { Modal } from '@/components/ui/Modal';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
-import { Skeleton } from '@/components/ui/Skeleton';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { IconCheck, IconChevronDown, IconCopy, IconSearch } from '@/components/ui/icons';
 import {
@@ -42,7 +52,6 @@ import iconMinimax from '@/assets/icons/minimax.svg';
 import iconXiaomi from '@/assets/icons/xiaomi.svg';
 import iconStepfun from '@/assets/icons/stepfun.svg';
 import iconStepfunDark from '@/assets/icons/stepfun-dark.svg';
-import styles from './SystemPage.module.scss';
 
 const MODEL_CATEGORY_ICONS: Record<string, string | { light: string; dark: string }> = {
   devin: { light: iconDevinLight, dark: iconDevinDark },
@@ -77,14 +86,19 @@ const LINKS = [
 const releaseOf = (version: string | null) =>
   version?.replace(/(?:-\d+-g[\da-f]{7,})?(?:-dirty)?$/i, '');
 
+/** A value that copies itself. `quiet` hides the icon until hover or focus with a mouse. */
 function CopyValue({
   value,
   label,
   description,
+  quiet = false,
+  className,
 }: {
   value: string;
   label?: string;
   description?: string;
+  quiet?: boolean;
+  className?: string;
 }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
@@ -104,19 +118,34 @@ function CopyValue({
   return (
     <button
       type="button"
-      className={styles.copy}
+      className={cn(
+        'group ay-wash inline-flex max-w-full min-w-0 items-center gap-2 rounded-xs text-left text-fg-1 pointer-coarse:min-h-10',
+        className
+      )}
       title={description}
       aria-label={t('system_info.copy_value', { value })}
       aria-description={label}
       onClick={() => void copy()}
     >
-      <span>{value}</span>
-      {label && <small>{label}</small>}
-      <span className={styles.copyGlyph} data-copied={copied} aria-hidden="true">
-        <IconCopy size={13} />
-        <IconCheck size={13} />
+      <span className="min-w-0 font-mono text-sm wrap-anywhere">{value}</span>
+      {label && <small className="min-w-0 text-xs wrap-anywhere text-fg-3">{label}</small>}
+      <span
+        className={cn(
+          'relative size-3.5 shrink-0 text-fg-3',
+          quiet &&
+            !copied &&
+            'pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-visible:opacity-100'
+        )}
+        aria-hidden="true"
+      >
+        <span className={cn('absolute inset-0', copied && 'opacity-0')}>
+          <IconCopy size={14} />
+        </span>
+        <span className={cn('absolute inset-0 text-positive', !copied && 'opacity-0')}>
+          <IconCheck size={14} />
+        </span>
       </span>
-      <span className="visually-hidden" role="status">
+      <span className="sr-only" role="status">
         {copied ? t('auth_login.copied') : ''}
       </span>
     </button>
@@ -167,7 +196,7 @@ export function SystemPage() {
   const [query, setQuery] = useState('');
   // On a phone the whole list is several screens long, so each family opens on its own.
   const [collapsible] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches
+    () => typeof window !== 'undefined' && window.matchMedia('(width < 768px)').matches
   );
   const [openFamilies, setOpenFamilies] = useState<readonly string[]>([]);
   const filteredModels = useMemo(() => {
@@ -404,106 +433,157 @@ export function SystemPage() {
   }, [connectionStatus, apiBase, managementKey]);
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <h1>{t('system_info.title')}</h1>
-          <p className={styles.meta} data-status={connectionStatus} role="status">
+    <div className="flex flex-col gap-panels">
+      <PageHeader
+        title={t('system_info.title')}
+        meta={
+          <p
+            className={
+              connectionStatus === 'disconnected' || connectionStatus === 'error'
+                ? 'text-negative'
+                : undefined
+            }
+            role="status"
+          >
             {connectionLabel}
           </p>
-        </div>
-        <Button onClick={() => void handleVersionCheck()} loading={checkingVersion}>
-          {t('system_info.version_check_button')}
-        </Button>
-      </header>
+        }
+        actions={
+          <Button onClick={() => void handleVersionCheck()} loading={checkingVersion}>
+            {t('system_info.version_check_button')}
+          </Button>
+        }
+      />
 
-      <section className={styles.panel} aria-label={t('system_info.title')}>
-        <p className={styles.result} role="status" data-tone={versionResult?.tone}>
-          {versionResult?.message}
-        </p>
-        <dl className={styles.facts}>
-          <div>
-            <dt>{t('footer.api_version')}</dt>
-            <dd>{apiVersion}</dd>
-          </div>
-          {buildTime && (
-            <div>
-              <dt>{t('footer.build_date')}</dt>
-              <dd>{buildTime}</dd>
-            </div>
-          )}
-          <div>
-            <dt>{t('footer.version')}</dt>
-            <dd>
-              {/* Seven quick clicks open the request log setting. */}
-              <button
-                type="button"
-                aria-label={`${t('footer.version')} ${appVersion}`}
-                onClick={handleInfoVersionTap}
-              >
-                {appVersion}
-              </button>
-            </dd>
-          </div>
-          {apiBase && (
-            <div>
-              <dt>{t('common.base_url')}</dt>
-              <dd>
-                <CopyValue key={apiBase} value={apiBase} />
-              </dd>
-            </div>
-          )}
-          {config?.serverId && (
-            <div>
-              <dt>{t('config_management.visual.serverExtras.serverId.label')}</dt>
-              <dd>
-                <CopyValue key={config.serverId} value={config.serverId} />
-              </dd>
-            </div>
-          )}
-        </dl>
-      </section>
+      {versionResult && (
+        <Alert
+          role="status"
+          variant={
+            versionResult.tone === 'update'
+              ? 'brand'
+              : versionResult.tone === 'error'
+                ? 'negative'
+                : 'default'
+          }
+        >
+          <AlertTitle className="min-w-0 wrap-anywhere">{versionResult.message}</AlertTitle>
+        </Alert>
+      )}
 
-      <div className={styles.links}>
-        <nav aria-label={t('system_info.quick_links_title')}>
-          {LINKS.map(({ href, label }) => (
-            <a href={href} key={href} target="_blank" rel="noopener noreferrer">
-              {t(label)}
-            </a>
-          ))}
-        </nav>
-        <Button variant="ghost" size="sm" onClick={handleClearLoginStorage}>
-          {t('system_info.clear_login_button')}
-        </Button>
+      <div className="grid items-start gap-panels lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card lit className="min-w-0 pb-0" aria-label={t('system_info.title')}>
+          <CardContent>
+            <StatGroup>
+              <Stat size="sm">
+                <StatLabel>{t('footer.api_version')}</StatLabel>
+                <StatValue className="wrap-anywhere">{apiVersion}</StatValue>
+              </Stat>
+              <Stat size="sm">
+                <StatLabel>{t('footer.version')}</StatLabel>
+                <StatValue>
+                  {/* Seven quick clicks open the request log setting. */}
+                  <button
+                    type="button"
+                    className="min-w-0 rounded-xs text-left wrap-anywhere pointer-coarse:min-h-10"
+                    aria-label={`${t('footer.version')} ${appVersion}`}
+                    onClick={handleInfoVersionTap}
+                  >
+                    {appVersion}
+                  </button>
+                </StatValue>
+              </Stat>
+              {buildTime && (
+                <Stat size="sm">
+                  <StatLabel>{t('footer.build_date')}</StatLabel>
+                  <StatValue>{buildTime}</StatValue>
+                </Stat>
+              )}
+            </StatGroup>
+          </CardContent>
+          {(apiBase || config?.serverId) && (
+            <CardContent className="border-t border-line px-0">
+              <dl className="divide-y divide-line">
+                {apiBase && (
+                  <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 px-4 py-1.5">
+                    <dt className="text-xs text-fg-3">{t('common.base_url')}</dt>
+                    <dd className="min-w-0">
+                      <CopyValue key={apiBase} value={apiBase} />
+                    </dd>
+                  </div>
+                )}
+                {config?.serverId && (
+                  <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 px-4 py-1.5">
+                    <dt className="text-xs text-fg-3">
+                      {t('config_management.visual.serverExtras.serverId.label')}
+                    </dt>
+                    <dd className="min-w-0">
+                      <CopyValue key={config.serverId} value={config.serverId} />
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </CardContent>
+          )}
+        </Card>
+
+        <Card className="min-w-0 gap-0">
+          <CardHeader className="pb-3">
+            <CardTitle>{t('system_info.quick_links_title')}</CardTitle>
+          </CardHeader>
+          <CardContent className="border-t border-line px-0">
+            <nav
+              className="flex flex-col divide-y divide-line"
+              aria-label={t('system_info.quick_links_title')}
+            >
+              {LINKS.map(({ href, label }) => (
+                <a
+                  href={href}
+                  key={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ay-wash flex min-h-11 items-center px-4 font-medium text-brand-hi"
+                >
+                  {t(label)}
+                </a>
+              ))}
+            </nav>
+          </CardContent>
+          <CardFooter>
+            <Button variant="ghost" size="sm" onClick={handleClearLoginStorage}>
+              {t('system_info.clear_login_button')}
+            </Button>
+          </CardFooter>
+        </Card>
       </div>
 
-      <section className={styles.panel} aria-labelledby="system-models">
-        <header className={styles.catalogHeader}>
-          <h2 id="system-models">
+      <Card className="gap-0 pb-0" aria-labelledby="system-models">
+        <CardHeader className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-3">
+          <CardTitle id="system-models" className="flex items-baseline gap-2 max-md:w-full">
             {t('system_info.models_title')}
             {models.length > 0 && (
-              <span className={styles.count} role="status">
+              <span className="text-sm font-normal text-fg-3 tabular-nums" role="status">
                 <span aria-hidden="true">{filteredModels.length}</span>
-                <span className="visually-hidden">
+                <span className="sr-only">
                   {t('system_info.models_count', { count: filteredModels.length })}
                 </span>
               </span>
             )}
-          </h2>
-          <div className={styles.search}>
-            <IconSearch size={16} aria-hidden="true" />
-            <Input
+          </CardTitle>
+          <InputGroup className="md:ml-auto md:max-w-80">
+            <InputGroupAddon>
+              <IconSearch size={16} aria-hidden="true" />
+            </InputGroupAddon>
+            <InputGroupInput
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t('system_info.models_search')}
               aria-label={t('system_info.models_search')}
             />
-          </div>
+          </InputGroup>
           <Tooltip content={t('system_info.models_catalog_refresh_hint')}>
             <Button
               variant="secondary"
-              size="sm"
               onClick={() => void handleCatalogRefresh()}
               loading={syncingModelCatalog}
               disabled={modelsLoading || connectionStatus !== 'connected'}
@@ -511,83 +591,107 @@ export function SystemPage() {
               {t('system_info.models_catalog_refresh_button')}
             </Button>
           </Tooltip>
-          <Link to="/config?field=modelCatalog">
+          <Link
+            to="/config?field=modelCatalog"
+            className="inline-flex items-center text-sm text-brand-hi pointer-coarse:min-h-10"
+          >
             {t('system_info.models_catalog_sources_link')}
           </Link>
-        </header>
+        </CardHeader>
 
-        {modelsLoading && models.length === 0 ? (
-          <div className={styles.loading} role="status">
-            <span className="visually-hidden">{t('system_info.models_loading')}</span>
-            <Skeleton height={14} width="70%" />
-            <Skeleton height={14} width="85%" />
-            <Skeleton height={14} width="60%" />
-          </div>
-        ) : modelStatus ? (
-          <p className={styles.notice} role="status" data-tone={modelStatus.type}>
-            {modelStatus.message}
-            {modelStatus.type === 'error' && (
-              <Button variant="secondary" size="sm" onClick={() => void fetchModels(true)}>
-                {t('common.try_again')}
-              </Button>
-            )}
-          </p>
-        ) : (
-          groupedModels.length === 0 && (
-            <p className={styles.notice} role="status">
-              {t(models.length > 0 ? 'system_info.models_no_matches' : 'system_info.models_empty')}
-            </p>
-          )
-        )}
-        {groupedModels.map((group) => {
-          const icon = getIconForCategory(group.id);
-          const open = !collapsible || query.trim() !== '' || openFamilies.includes(group.id);
-          const heading = (
-            <>
-              {icon && <img src={icon} alt="" width={18} height={18} />}
-              {group.label}
-              <span className={styles.count}>{group.items.length}</span>
-            </>
-          );
-          return (
-            <div key={group.id} className={styles.family}>
-              <h3>
-                {collapsible ? (
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    onClick={() =>
-                      setOpenFamilies((current) =>
-                        current.includes(group.id)
-                          ? current.filter((id) => id !== group.id)
-                          : [...current, group.id]
-                      )
-                    }
-                  >
-                    {heading}
-                    <IconChevronDown size={16} />
-                  </button>
-                ) : (
-                  heading
-                )}
-              </h3>
-              {open && (
-                <ul>
-                  {group.items.map((model) => (
-                    <li key={model.name}>
-                      <CopyValue
-                        value={model.name}
-                        label={model.alias || model.displayName}
-                        description={model.description}
-                      />
-                    </li>
-                  ))}
-                </ul>
+        <CardContent className="divide-y divide-line border-t border-line px-0">
+          {modelsLoading && models.length === 0 ? (
+            <div className="flex flex-col gap-3 p-4" role="status">
+              <span className="sr-only">{t('system_info.models_loading')}</span>
+              <Skeleton className="h-3.5 w-2/3" />
+              <Skeleton className="h-3.5 w-5/6" />
+              <Skeleton className="h-3.5 w-1/2" />
+            </div>
+          ) : modelStatus ? (
+            <div
+              className={cn(
+                'flex flex-wrap items-center gap-x-4 gap-y-2 p-4 wrap-anywhere',
+                modelStatus.type === 'error' ? 'text-negative' : 'text-warn'
+              )}
+              role="status"
+            >
+              {modelStatus.message}
+              {modelStatus.type === 'error' && (
+                <Button variant="secondary" size="sm" onClick={() => void fetchModels(true)}>
+                  {t('common.try_again')}
+                </Button>
               )}
             </div>
-          );
-        })}
-      </section>
+          ) : (
+            groupedModels.length === 0 && (
+              <p className="p-4 text-fg-3" role="status">
+                {t(
+                  models.length > 0 ? 'system_info.models_no_matches' : 'system_info.models_empty'
+                )}
+              </p>
+            )
+          )}
+          {groupedModels.map((group) => {
+            const icon = getIconForCategory(group.id);
+            const heading = (
+              <>
+                {icon && <img src={icon} alt="" className="size-4.5 object-contain" />}
+                {group.label}
+                <span className="font-normal text-fg-3 tabular-nums">{group.items.length}</span>
+              </>
+            );
+            const list = (
+              <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-x-4">
+                {group.items.map((model) => (
+                  <li key={model.name} className="min-w-0">
+                    <CopyValue
+                      value={model.name}
+                      label={model.alias || model.displayName}
+                      description={model.description}
+                      quiet
+                      className="min-h-7.5 w-full"
+                    />
+                  </li>
+                ))}
+              </ul>
+            );
+            const rowClass =
+              'grid gap-x-4 gap-y-1 px-4 md:grid-cols-[132px_minmax(0,1fr)] md:py-2.5';
+            const headingClass = 'flex items-center gap-2 text-sm font-semibold text-fg-1';
+
+            return collapsible ? (
+              <Collapsible
+                key={group.id}
+                className={rowClass}
+                open={query.trim() !== '' || openFamilies.includes(group.id)}
+                onOpenChange={(open) =>
+                  setOpenFamilies((current) =>
+                    open ? [...current, group.id] : current.filter((id) => id !== group.id)
+                  )
+                }
+              >
+                <h3>
+                  <CollapsibleTrigger className={cn(headingClass, 'group min-h-11 w-full')}>
+                    {heading}
+                    <IconChevronDown
+                      size={16}
+                      className="ml-auto text-fg-3 group-data-panel-open:rotate-180"
+                    />
+                  </CollapsibleTrigger>
+                </h3>
+                <CollapsibleContent>
+                  <div className="pb-2">{list}</div>
+                </CollapsibleContent>
+              </Collapsible>
+            ) : (
+              <div key={group.id} className={rowClass}>
+                <h3 className={cn(headingClass, 'min-h-7.5 self-start')}>{heading}</h3>
+                {list}
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
 
       <Modal
         open={requestLogModalOpen}
@@ -608,8 +712,10 @@ export function SystemPage() {
           </>
         }
       >
-        <div className="request-log-modal">
-          <div className="status-badge warning">{t('basic_settings.request_log_warning')}</div>
+        <div className="flex flex-col gap-4">
+          <Alert variant="warn">
+            <AlertTitle>{t('basic_settings.request_log_warning')}</AlertTitle>
+          </Alert>
           <ToggleSwitch
             label={t('basic_settings.request_log_enable')}
             labelPosition="left"

@@ -3,6 +3,7 @@
 // 注意：只挂载激活 tab，所以设置行的 DOM id 不会重复。
 
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ayane/button';
 import type { VisualConfigValues } from '@/types/visualConfig';
 import { LinkSetting, TextSetting, ToggleSetting } from './FieldPrimitives';
 
@@ -68,9 +69,9 @@ export function ApiKeysField() {
   const { t } = useTranslation();
   return (
     <LinkSetting fieldId="apiKeys" label={t('config_management.visual.api_keys.label')}>
-      <a className="btn btn-secondary btn-sm" href="#/api-keys">
+      <Button size="sm" nativeButton={false} render={<a href="#/api-keys" />}>
         {t('config_management.visual.api_keys.open_page')}
-      </a>
+      </Button>
     </LinkSetting>
   );
 }

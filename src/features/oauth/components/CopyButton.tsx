@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ayane/button';
 import { IconCheck, IconCopy } from '@/components/ui/icons';
 import { useNotificationStore } from '@/stores';
 import { copyToClipboard } from '@/utils/clipboard';
-import styles from './CopyButton.module.scss';
 
 const COPIED_RESET_MS = 1400;
 
@@ -44,22 +44,18 @@ export function CopyButton({
   };
 
   return (
-    <button
-      type="button"
-      className={showLabel ? styles.labeled : styles.icon}
-      onClick={handleCopy}
+    <Button
+      variant={showLabel ? 'default' : 'ghost'}
+      size={showLabel ? 'sm' : 'icon-sm'}
+      onClick={() => void handleCopy()}
       aria-label={showLabel ? undefined : label}
       title={showLabel ? undefined : label}
-      data-copied={copied}
     >
-      <span className={styles.glyphs} aria-hidden="true">
-        <IconCopy size={14} className={styles.copyGlyph} />
-        <IconCheck size={14} className={styles.checkGlyph} />
-      </span>
+      {copied ? <IconCheck aria-hidden="true" /> : <IconCopy aria-hidden="true" />}
       {showLabel && <span>{label}</span>}
-      <span className={styles.srOnly} role="status">
+      <span className="sr-only" role="status">
         {copied ? t('auth_login.copied') : ''}
       </span>
-    </button>
+    </Button>
   );
 }

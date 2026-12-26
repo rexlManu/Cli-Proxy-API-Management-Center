@@ -1,7 +1,19 @@
 import type { DragEvent, MouseEvent as ReactMouseEvent, RefObject } from 'react';
+import { cn } from 'cn';
+import { Button } from '@/components/ayane/button';
 import { IconChevronDown } from '@/components/ui/icons';
 import type { AliasNode, ProviderNode, SourceNode } from './ModelMappingDiagramTypes';
-import styles from './ModelMappingDiagram.module.scss';
+
+/** Above the links, which are drawn behind the columns. */
+const COLUMN = 'relative flex min-w-50 shrink-0 flex-col items-start gap-2';
+const NODE =
+  'flex min-h-9 w-full max-w-70 items-center gap-3 rounded-sm bg-solid-2 px-3 text-xs text-fg-1 shadow-edge transition-colors duration-(--t-base) ease-ui hover:bg-surface-3 pointer-coarse:min-h-10';
+const LINKABLE = 'cursor-grab active:cursor-grabbing';
+const PICKED = 'shadow-focus-inset';
+
+function ColumnHeader({ children }: { children: string }) {
+  return <div className="mb-1 text-xs text-fg-3">{children}</div>;
+}
 
 interface ProviderColumnProps {
   providerNodes: ProviderNode[];
@@ -28,21 +40,21 @@ export function ProviderColumn({
 }: ProviderColumnProps) {
   return (
     <div
-      className={`${styles.column} ${styles.providers}`}
+      className={cn(COLUMN, 'min-w-40')}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
         onContextMenu(e, 'background');
       }}
     >
-      <div className={styles.columnHeader}>{label}</div>
+      <ColumnHeader>{label}</ColumnHeader>
       {providerNodes.map(({ provider, sources }) => {
         const collapsed = collapsedProviders.has(provider);
         const groupHeight = collapsed ? undefined : providerGroupHeights[provider];
         return (
           <div
             key={provider}
-            className={styles.providerGroup}
+            className="flex w-full items-center"
             style={groupHeight ? { height: groupHeight } : undefined}
           >
             <div
@@ -50,7 +62,7 @@ export function ProviderColumn({
                 if (el) providerRefs.current?.set(provider, el);
                 else providerRefs.current?.delete(provider);
               }}
-              className={`${styles.item} ${styles.providerItem}`}
+              className={cn(NODE, 'gap-1 pl-1')}
               data-node={`provider:${provider}`}
               onContextMenu={(e) => {
                 e.preventDefault();
@@ -58,20 +70,18 @@ export function ProviderColumn({
                 onContextMenu(e, 'provider', provider);
               }}
             >
-              <button
-                type="button"
-                className={styles.collapseBtn}
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-expanded={!collapsed}
                 onClick={() => onToggleCollapse(provider)}
                 aria-label={collapsed ? expandLabel : collapseLabel}
                 title={collapsed ? expandLabel : collapseLabel}
               >
-                <IconChevronDown
-                  size={14}
-                  className={collapsed ? styles.chevronRight : undefined}
-                />
-              </button>
-              <span className={styles.providerLabel}>{provider}</span>
-              <span className={styles.itemCount}>{sources.length}</span>
+                <IconChevronDown className={collapsed ? '-rotate-90' : undefined} />
+              </Button>
+              <span className="min-w-0 flex-1 truncate font-medium">{provider}</span>
+              <span className="text-fg-3 tabular-nums">{sources.length}</span>
             </div>
           </div>
         );
@@ -117,14 +127,14 @@ export function SourceColumn({
 }: SourceColumnProps) {
   return (
     <div
-      className={`${styles.column} ${styles.sources}`}
+      className={COLUMN}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
         onContextMenu(e, 'background');
       }}
     >
-      <div className={styles.columnHeader}>{label}</div>
+      <ColumnHeader>{label}</ColumnHeader>
       {providerNodes.flatMap(({ provider, sources }) => {
         if (collapsedProviders.has(provider)) return [];
         return sources.map((source) => (
@@ -134,11 +144,12 @@ export function SourceColumn({
               if (el) sourceRefs.current?.set(source.id, el);
               else sourceRefs.current?.delete(source.id);
             }}
-            className={`${styles.item} ${styles.sourceItem} ${
-              draggedSource?.id === source.id ? styles.dragging : ''
-            } ${dropTargetSource === source.id ? styles.dropTarget : ''} ${
-              selectedSourceId === source.id ? styles.selected : ''
-            }`}
+            className={cn(
+              NODE,
+              draggable && LINKABLE,
+              draggedSource?.id === source.id && 'opacity-50',
+              (dropTargetSource === source.id || selectedSourceId === source.id) && PICKED
+            )}
             data-node={`source:${source.id}`}
             onClick={() => onSelectSource?.(source)}
             draggable={draggable}
@@ -153,7 +164,7 @@ export function SourceColumn({
               onContextMenu(e, 'source', source.id);
             }}
           >
-            <span className={styles.itemName} title={source.name}>
+            <span className="min-w-0 flex-1 truncate font-mono" title={source.name}>
               {source.name}
             </span>
           </div>
@@ -198,14 +209,14 @@ export function AliasColumn({
 }: AliasColumnProps) {
   return (
     <div
-      className={`${styles.column} ${styles.aliases}`}
+      className={COLUMN}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
         onContextMenu(e, 'background');
       }}
     >
-      <div className={styles.columnHeader}>{label}</div>
+      <ColumnHeader>{label}</ColumnHeader>
       {aliasNodes.map((node) => (
         <div
           key={node.id}
@@ -213,11 +224,12 @@ export function AliasColumn({
             if (el) aliasRefs.current?.set(node.id, el);
             else aliasRefs.current?.delete(node.id);
           }}
-          className={`${styles.item} ${styles.aliasItem} ${
-            dropTargetAlias === node.alias ? styles.dropTarget : ''
-          } ${draggedAlias === node.alias ? styles.dragging : ''} ${
-            selectedAlias === node.alias ? styles.selected : ''
-          }`}
+          className={cn(
+            NODE,
+            draggable && LINKABLE,
+            draggedAlias === node.alias && 'opacity-50',
+            (dropTargetAlias === node.alias || selectedAlias === node.alias) && PICKED
+          )}
           data-node={`alias:${node.alias}`}
           onClick={() => onSelectAlias?.(node.alias)}
           draggable={draggable}
@@ -232,10 +244,10 @@ export function AliasColumn({
             onContextMenu(e, 'alias', node.alias);
           }}
         >
-          <span className={styles.itemName} title={node.alias}>
+          <span className="min-w-0 flex-1 truncate font-mono" title={node.alias}>
             {node.alias}
           </span>
-          <span className={styles.itemCount}>{node.sources.length}</span>
+          <span className="text-fg-3 tabular-nums">{node.sources.length}</span>
         </div>
       ))}
     </div>

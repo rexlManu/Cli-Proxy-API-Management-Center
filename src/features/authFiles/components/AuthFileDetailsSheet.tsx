@@ -1,10 +1,13 @@
 import { useCallback, useId, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
+import { Alert, AlertTitle } from '@/components/ayane/alert';
+import { FieldError, FieldGroup } from '@/components/ayane/field';
+import { Spinner } from '@/components/ayane/spinner';
+import { Textarea } from '@/components/ayane/textarea';
 import { Collapsible } from '@/components/ui/Collapsible';
 import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
-import { Spinner } from '@/components/ayane/spinner';
 import { Input } from '@/components/ui/Input';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { useNotificationStore } from '@/stores';
@@ -23,7 +26,6 @@ import { AuthFileExcludedModelsField } from './AuthFileExcludedModelsField';
 import { AuthFilePolicyFields } from './AuthFilePolicyFields';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import { credentialPolicyError, readCredentialPolicy } from '../credentialPolicy';
-import styles from './AuthFileDetailsSheet.module.scss';
 
 /** Fields the API layer derives; the raw view shows only what the server sent. */
 const DERIVED_INFO_KEYS = [
@@ -38,6 +40,14 @@ const DERIVED_INFO_KEYS = [
   // Not 'email': the server uses the same key, so removing it would hide real data.
   'projectId',
 ];
+
+/** Settings that are on or off, with the providers that have them. */
+const SWITCHES = [
+  { field: 'disableCooling', key: 'disable_cooling', supported: () => true },
+  { field: 'websockets', key: 'websockets', supported: supportsAuthFileWebsockets },
+  { field: 'useSiwc', key: 'use_siwc', supported: supportsAuthFileSiwc },
+  { field: 'usingApi', key: 'using_api', supported: supportsAuthFileUsingApi },
+] as const;
 
 export type AuthFileDetailsSheetProps = {
   /** Heading; falls back to the file name. */
@@ -66,6 +76,7 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
   if (props.editor && props.editor !== last) setLast(props.editor);
   const editor = props.editor ?? last;
   const showConfirmation = useNotificationStore((state) => state.showConfirmation);
+  const locked = disableControls || editor?.saving === true || !editor?.json;
 
   const confirmClose = useCallback((): boolean | Promise<boolean> => {
     if (!dirty || editor?.saving === true) return true;
@@ -165,199 +176,155 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
       }
     >
       {editor && (
-        <div className={styles.editor}>
+        <div className="flex flex-col gap-6">
           {props.overview}
           {editor.loading ? (
-            <div className={styles.loading}>
-              <Spinner size="sm" />
-              <span>{t('auth_files.prefix_proxy_loading')}</span>
-            </div>
+            <p role="status" className="flex items-center gap-2 text-fg-3">
+              <Spinner size="sm" aria-hidden />
+              {t('auth_files.prefix_proxy_loading')}
+            </p>
           ) : (
             <>
               {editor.error && (
-                <div className={styles.error} role="alert">
-                  {editor.error}
-                </div>
+                <Alert variant="negative">
+                  <AlertTitle className="min-w-0 wrap-anywhere">{editor.error}</AlertTitle>
+                </Alert>
               )}
               {editor.json && (
-                <section className={styles.fields} aria-labelledby={`${hintIdBase}-settings`}>
-                  <h3 className={styles.heading} id={`${hintIdBase}-settings`}>
+                <section
+                  className="flex flex-col gap-4 border-t border-line pt-5"
+                  aria-labelledby={`${hintIdBase}-settings`}
+                >
+                  <h3 className="text-base" id={`${hintIdBase}-settings`}>
                     {t('auth_files.section_settings')}
                   </h3>
-                  <Input
-                    label={t('auth_files.note_label')}
-                    value={editor.note}
-                    placeholder={t('auth_files.note_placeholder')}
-                    disabled={disableControls || editor.saving || !editor.json}
-                    onChange={(e) => onChange('note', e.target.value)}
-                  />
-                  <Input
-                    label={t('auth_files.prefix_label')}
-                    value={editor.prefix}
-                    disabled={disableControls || editor.saving || !editor.json}
-                    onChange={(e) => onChange('prefix', e.target.value)}
-                  />
-                  <Input
-                    label={t('auth_files.proxy_url_label')}
-                    value={editor.proxyUrl}
-                    placeholder={t('auth_files.proxy_url_placeholder')}
-                    disabled={disableControls || editor.saving || !editor.json}
-                    onChange={(e) => onChange('proxyUrl', e.target.value)}
-                  />
-                  <Input
-                    label={t('auth_files.priority_label')}
-                    value={editor.priority}
-                    placeholder={t('auth_files.priority_placeholder')}
-                    hint={t('auth_files.priority_hint')}
-                    disabled={disableControls || editor.saving || !editor.json}
-                    onChange={(e) => onChange('priority', e.target.value)}
-                  />
-                  <Input
-                    label={t('auth_files.weight_label')}
-                    type="number"
-                    step="1"
-                    max={MAX_CREDENTIAL_WEIGHT}
-                    value={editor.weight}
-                    placeholder="1"
-                    // 取值语义进标签后的 InfoTip；「需开启加权轮询才生效」不读就会白填，
-                    // 且含跳转链接（提示里无法键盘到达），作为常驻 note 留在输入框下方。
-                    hint={t('auth_files.weight_hint')}
-                    note={
-                      <Trans
-                        i18nKey="auth_files.weight_strategy_note"
-                        components={{
-                          settingsLink: (
-                            <Link
-                              className={styles.settingsLink}
-                              to="/config?field=routingStrategy"
-                              onClick={handleSettingsLinkClick}
+                  <FieldGroup>
+                    <Input
+                      label={t('auth_files.note_label')}
+                      value={editor.note}
+                      placeholder={t('auth_files.note_placeholder')}
+                      disabled={locked}
+                      onChange={(e) => onChange('note', e.target.value)}
+                    />
+                    <Input
+                      label={t('auth_files.prefix_label')}
+                      value={editor.prefix}
+                      disabled={locked}
+                      onChange={(e) => onChange('prefix', e.target.value)}
+                    />
+                    <Input
+                      label={t('auth_files.proxy_url_label')}
+                      value={editor.proxyUrl}
+                      placeholder={t('auth_files.proxy_url_placeholder')}
+                      disabled={locked}
+                      onChange={(e) => onChange('proxyUrl', e.target.value)}
+                    />
+                    <Input
+                      label={t('auth_files.priority_label')}
+                      value={editor.priority}
+                      placeholder={t('auth_files.priority_placeholder')}
+                      hint={t('auth_files.priority_hint')}
+                      disabled={locked}
+                      onChange={(e) => onChange('priority', e.target.value)}
+                    />
+                    <Input
+                      label={t('auth_files.weight_label')}
+                      type="number"
+                      step="1"
+                      max={MAX_CREDENTIAL_WEIGHT}
+                      value={editor.weight}
+                      placeholder="1"
+                      // 取值语义进标签后的 InfoTip；「需开启加权轮询才生效」不读就会白填，
+                      // 且含跳转链接（提示里无法键盘到达），作为常驻 note 留在输入框下方。
+                      hint={t('auth_files.weight_hint')}
+                      note={
+                        <Trans
+                          i18nKey="auth_files.weight_strategy_note"
+                          components={{
+                            settingsLink: (
+                              <Link
+                                to="/config?field=routingStrategy"
+                                onClick={handleSettingsLinkClick}
+                              />
+                            ),
+                          }}
+                        />
+                      }
+                      error={editor.weightError ?? undefined}
+                      disabled={locked}
+                      onChange={(e) => onChange('weight', e.target.value)}
+                    />
+                    <div className="divide-y divide-line border-y border-line">
+                      {SWITCHES.filter(({ supported }) => supported(editor.providerKey)).map(
+                        ({ field, key }) => (
+                          <div
+                            key={field}
+                            className="flex min-h-10 items-center justify-between gap-4 py-2"
+                          >
+                            <FieldLabel
+                              as="label"
+                              label={t(`auth_files.${key}_label`)}
+                              hint={t(`auth_files.${key}_hint`)}
+                              hintId={`${hintIdBase}-${field}`}
                             />
-                          ),
-                        }}
-                      />
-                    }
-                    error={editor.weightError ?? undefined}
-                    disabled={disableControls || editor.saving || !editor.json}
-                    onChange={(e) => onChange('weight', e.target.value)}
-                  />
-                  <div className="form-group">
-                    <FieldLabel
-                      as="label"
-                      label={t('auth_files.disable_cooling_label')}
-                      hint={t('auth_files.disable_cooling_hint')}
-                      hintId={`${hintIdBase}-disableCooling`}
-                    />
-                    <ToggleSwitch
-                      checked={editor.disableCooling}
-                      onChange={(value) => onChange('disableCooling', value)}
-                      disabled={disableControls || editor.saving || !editor.json}
-                      ariaLabel={t('auth_files.disable_cooling_label')}
-                      ariaDescribedBy={`${hintIdBase}-disableCooling`}
-                    />
-                  </div>
-                  {supportsAuthFileWebsockets(editor.providerKey) && (
-                    <div className="form-group">
-                      <FieldLabel
-                        as="label"
-                        label={t('auth_files.websockets_label')}
-                        hint={t('auth_files.websockets_hint')}
-                        hintId={`${hintIdBase}-websockets`}
-                      />
-                      <ToggleSwitch
-                        checked={editor.websockets}
-                        onChange={(value) => onChange('websockets', value)}
-                        disabled={disableControls || editor.saving || !editor.json}
-                        ariaLabel={t('auth_files.websockets_label')}
-                        ariaDescribedBy={`${hintIdBase}-websockets`}
-                      />
+                            <ToggleSwitch
+                              checked={editor[field]}
+                              onChange={(value) => onChange(field, value)}
+                              disabled={locked}
+                              ariaLabel={t(`auth_files.${key}_label`)}
+                              ariaDescribedBy={`${hintIdBase}-${field}`}
+                            />
+                          </div>
+                        )
+                      )}
                     </div>
-                  )}
-                  {supportsAuthFileSiwc(editor.providerKey) && (
-                    <div className="form-group">
-                      <FieldLabel
-                        as="label"
-                        label={t('auth_files.use_siwc_label')}
-                        hint={t('auth_files.use_siwc_hint')}
-                        hintId={`${hintIdBase}-useSiwc`}
-                      />
-                      <ToggleSwitch
-                        checked={editor.useSiwc}
-                        onChange={(value) => onChange('useSiwc', value)}
-                        disabled={disableControls || editor.saving || !editor.json}
-                        ariaLabel={t('auth_files.use_siwc_label')}
-                        ariaDescribedBy={`${hintIdBase}-useSiwc`}
-                      />
-                    </div>
-                  )}
-                  {supportsAuthFileUsingApi(editor.providerKey) && (
-                    <div className="form-group">
-                      <FieldLabel
-                        as="label"
-                        label={t('auth_files.using_api_label')}
-                        hint={t('auth_files.using_api_hint')}
-                        hintId={`${hintIdBase}-usingApi`}
-                      />
-                      <ToggleSwitch
-                        checked={editor.usingApi}
-                        onChange={(value) => onChange('usingApi', value)}
-                        disabled={disableControls || editor.saving || !editor.json}
-                        ariaLabel={t('auth_files.using_api_label')}
-                        ariaDescribedBy={`${hintIdBase}-usingApi`}
-                      />
-                    </div>
-                  )}
-                  <AuthFileExcludedModelsField
-                    fileName={editor.fileName}
-                    value={editor.excludedModelsText}
-                    disabled={disableControls || editor.saving || !editor.json}
-                    onChange={(value) => onChange('excludedModelsText', value)}
-                  />
-                  <div className="form-group">
-                    <label>{t('auth_files.headers_label')}</label>
-                    <textarea
-                      className={`input ${editor.headersError ? styles.textareaInvalid : ''}`}
-                      value={editor.headersText}
-                      placeholder={t('auth_files.headers_placeholder')}
-                      rows={4}
-                      aria-invalid={Boolean(editor.headersError)}
-                      disabled={disableControls || editor.saving || !editor.json}
-                      onChange={(e) => onChange('headersText', e.target.value)}
+                    <AuthFileExcludedModelsField
+                      fileName={editor.fileName}
+                      value={editor.excludedModelsText}
+                      disabled={locked}
+                      onChange={(value) => onChange('excludedModelsText', value)}
                     />
-                    {editor.headersError && <div className="error-box">{editor.headersError}</div>}
-                  </div>
-                  <AuthFilePolicyFields
-                    draft={editor.policy ?? readCredentialPolicy(editor.json)}
-                    disabled={disableControls || editor.saving}
-                    onChange={onChange}
-                  />
+                    <div className="flex flex-col gap-1.5">
+                      <FieldLabel
+                        htmlFor={`${hintIdBase}-headers`}
+                        label={t('auth_files.headers_label')}
+                      />
+                      <div className="font-mono">
+                        <Textarea
+                          id={`${hintIdBase}-headers`}
+                          value={editor.headersText}
+                          placeholder={t('auth_files.headers_placeholder')}
+                          rows={4}
+                          aria-invalid={Boolean(editor.headersError)}
+                          aria-describedby={
+                            editor.headersError ? `${hintIdBase}-headers-error` : undefined
+                          }
+                          disabled={locked}
+                          onChange={(e) => onChange('headersText', e.target.value)}
+                        />
+                      </div>
+                      <FieldError id={`${hintIdBase}-headers-error`}>
+                        {editor.headersError}
+                      </FieldError>
+                    </div>
+                    <AuthFilePolicyFields
+                      draft={editor.policy ?? readCredentialPolicy(editor.json)}
+                      disabled={disableControls || editor.saving}
+                      onChange={onChange}
+                    />
+                  </FieldGroup>
                 </section>
               )}
-              <Collapsible label={t('auth_files.raw_file')} className={styles.raw}>
-                <div className={styles.rawBody}>
-                  <label className={styles.label}>
-                    {t('auth_files.prefix_proxy_info_label')}
-                    <textarea
-                      className={styles.textarea}
-                      rows={8}
-                      readOnly
-                      value={displayInfoText}
-                    />
-                  </label>
+              <Collapsible label={t('auth_files.raw_file')} className="-mx-3">
+                <div className="flex flex-col gap-4">
+                  <RawText label={t('auth_files.prefix_proxy_info_label')} text={displayInfoText} />
                   {editor.json ? (
-                    <label className={styles.label}>
-                      {t('auth_files.prefix_proxy_source_label')}
-                      <textarea
-                        className={styles.textarea}
-                        rows={10}
-                        readOnly
-                        value={previewText}
-                      />
-                    </label>
+                    <RawText label={t('auth_files.prefix_proxy_source_label')} text={previewText} />
                   ) : (
-                    <div className={styles.label}>
-                      {t('auth_files.prefix_proxy_invalid_content_label')}
-                      <pre className={styles.invalidPreview}>{invalidContentPreview}</pre>
-                    </div>
+                    <RawText
+                      label={t('auth_files.prefix_proxy_invalid_content_label')}
+                      text={invalidContentPreview}
+                    />
                   )}
                   <div>
                     <Button
@@ -376,5 +343,18 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
         </div>
       )}
     </Sheet>
+  );
+}
+
+/** Text to read and copy: focusable, so the keyboard can scroll and select it. */
+function RawText({ label, text }: { label: string; text: string }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <FieldLabel htmlFor={id} label={label} />
+      <div className="font-mono">
+        <Textarea id={id} className="max-h-72" readOnly value={text} />
+      </div>
+    </div>
   );
 }

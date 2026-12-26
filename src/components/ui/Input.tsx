@@ -1,5 +1,4 @@
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
-import { cn } from 'cn';
 import { FieldDescription, FieldError } from '@/components/ayane/field';
 import { Input as AyaneInput } from '@/components/ayane/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ayane/input-group';
@@ -49,7 +48,7 @@ export function Input({
   };
 
   return (
-    <div className="form-group flex min-w-0 flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       {label ? <FieldLabel label={label} htmlFor={inputId} hint={hint} hintId={hintId} /> : null}
       {rightElement ? (
         <InputGroup>
@@ -57,7 +56,7 @@ export function Input({
           <InputGroupAddon align="inline-end">{rightElement}</InputGroupAddon>
         </InputGroup>
       ) : (
-        <AyaneInput className={cn('input', className)} {...control} />
+        <AyaneInput className={className} {...control} />
       )}
       {hint && !label ? <FieldDescription id={hintId}>{hint}</FieldDescription> : null}
       {note ? <FieldDescription id={noteId}>{note}</FieldDescription> : null}

@@ -1,35 +1,22 @@
-/**
- * Bar that shows how much of a limit is left. The fill is scaled, not resized, so a refresh
- * moves it from the previous value to the new one without layout work. An unknown value
- * draws the empty track only.
- */
+import { cn } from 'cn';
+import { isNearlyUsedUp } from '../view';
 
-import type { QuotaClassMap } from '../types';
-
-/** Below these a limit counts as low, then as nearly used up. Only those get a status colour. */
-const LOW_PERCENT = 30;
-const CRITICAL_PERCENT = 10;
-
-export interface QuotaMeterProps {
+interface QuotaMeterProps {
+  /** What is left. An unknown value draws the empty track only. */
   percent: number | null;
-  classes: QuotaClassMap;
   label: string;
+  className?: string;
 }
 
-export function QuotaMeter({ percent, classes, label }: QuotaMeterProps) {
-  if (percent === null) return <div className={classes.quotaBar} />;
+/** How much of a limit is left: a flat fill on an inset track. */
+export function QuotaMeter({ percent, label, className }: QuotaMeterProps) {
+  const track = cn('h-1.5 min-w-0 overflow-hidden rounded-xs ay-inset', className);
+  if (percent === null) return <div className={track} />;
 
   const left = Math.min(100, Math.max(0, percent));
-  const fillClass =
-    left >= LOW_PERCENT
-      ? classes.quotaBarFillHigh
-      : left >= CRITICAL_PERCENT
-        ? classes.quotaBarFillMedium
-        : classes.quotaBarFillLow;
-
   return (
     <div
-      className={classes.quotaBar}
+      className={track}
       role="meter"
       aria-label={label}
       aria-valuemin={0}
@@ -37,11 +24,9 @@ export function QuotaMeter({ percent, classes, label }: QuotaMeterProps) {
       aria-valuenow={Number(left.toFixed(1))}
     >
       <div
-        className={`${classes.quotaBarFill} ${fillClass}`}
-        style={{
-          transform: `scaleX(${Number((left / 100).toFixed(4))})`,
-          transformOrigin: 'left center',
-        }}
+        data-low={isNearlyUsedUp(left) || undefined}
+        className="h-full rounded-xs bg-fg-3 transition-[width] duration-(--t-slow) ease-ui data-low:bg-negative"
+        style={{ width: `${Number(left.toFixed(2))}%` }}
       />
     </div>
   );

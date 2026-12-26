@@ -1,10 +1,16 @@
 import { Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ayane/button';
+import { Card } from '@/components/ayane/card';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/components/ayane/input-group';
+import { Skeleton } from '@/components/ayane/skeleton';
 import { IconChevronDown, IconChevronUp, IconSearch } from '@/components/ui/icons';
 import type { UseSourceSearchResult } from '../hooks/useSourceSearch';
-import styles from './SourcePanel.module.scss';
 
 const LazyConfigSourceEditor = lazy(() => import('./ConfigSourceEditor'));
 
@@ -27,61 +33,58 @@ export function SourceSearchBar({ search, disabled }: SourceSearchBarProps) {
     handleNextMatch,
   } = search;
 
+  const cannotStep = !searchQuery || lastSearchedQuery !== searchQuery || searchResults.total === 0;
+
   return (
-    <div className={styles.searchBar}>
-      <div className={styles.searchInputWrapper}>
-        <Input
+    <div className="flex min-w-0 items-center gap-1">
+      <InputGroup role="presentation">
+        <InputGroupInput
           value={searchQuery}
           onChange={(e) => handleSearchChange(e.target.value)}
           onKeyDown={handleSearchKeyDown}
           placeholder={t('config_management.search_placeholder')}
           aria-label={t('config_management.search_placeholder')}
           disabled={disabled}
-          className={styles.searchInput}
-          rightElement={
-            <div className={styles.searchRight}>
-              {searchQuery && lastSearchedQuery === searchQuery && (
-                <span className={styles.searchCount}>
-                  {searchResults.total > 0
-                    ? `${searchResults.current} / ${searchResults.total}`
-                    : t('config_management.search_no_results')}
-                </span>
-              )}
-              <button
-                type="button"
-                className={styles.searchButton}
-                onClick={() => executeSearch('next')}
-                disabled={!searchQuery || disabled}
-                title={t('config_management.search_button')}
-                aria-label={t('config_management.search_button')}
-              >
-                <IconSearch size={16} />
-              </button>
-            </div>
-          }
         />
-      </div>
-
-      <div className={styles.searchActions}>
-        <Button
-          variant="ghost"
-          onClick={handlePrevMatch}
-          disabled={!searchQuery || lastSearchedQuery !== searchQuery || searchResults.total === 0}
-          title={t('config_management.search_prev')}
-          aria-label={t('config_management.search_prev')}
-        >
-          <IconChevronUp size={16} />
-        </Button>
-        <Button
-          variant="ghost"
-          onClick={handleNextMatch}
-          disabled={!searchQuery || lastSearchedQuery !== searchQuery || searchResults.total === 0}
-          title={t('config_management.search_next')}
-          aria-label={t('config_management.search_next')}
-        >
-          <IconChevronDown size={16} />
-        </Button>
-      </div>
+        <InputGroupAddon align="inline-end">
+          {searchQuery && lastSearchedQuery === searchQuery ? (
+            <span className="text-xs tabular-nums" role="status">
+              {searchResults.total > 0
+                ? `${searchResults.current} / ${searchResults.total}`
+                : t('config_management.search_no_results')}
+            </span>
+          ) : null}
+          <InputGroupButton
+            size="icon-xs"
+            onClick={() => executeSearch('next')}
+            disabled={!searchQuery || disabled}
+            title={t('config_management.search_button')}
+            aria-label={t('config_management.search_button')}
+          >
+            <IconSearch size={14} />
+          </InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={handlePrevMatch}
+        disabled={cannotStep}
+        title={t('config_management.search_prev')}
+        aria-label={t('config_management.search_prev')}
+      >
+        <IconChevronUp size={16} />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={handleNextMatch}
+        disabled={cannotStep}
+        title={t('config_management.search_next')}
+        aria-label={t('config_management.search_next')}
+      >
+        <IconChevronDown size={16} />
+      </Button>
     </div>
   );
 }
@@ -99,8 +102,8 @@ export function SourcePanel({ search, value, onChange, theme, editable }: Source
   const { t } = useTranslation();
 
   return (
-    <div className={styles.editorWrapper}>
-      <Suspense fallback={null}>
+    <Card className="overflow-hidden py-0">
+      <Suspense fallback={<Skeleton className="m-4 min-h-[420px]" />}>
         <LazyConfigSourceEditor
           editorRef={search.editorRef}
           value={value}
@@ -110,6 +113,6 @@ export function SourcePanel({ search, value, onChange, theme, editable }: Source
           placeholder={t('config_management.editor_placeholder')}
         />
       </Suspense>
-    </div>
+    </Card>
   );
 }

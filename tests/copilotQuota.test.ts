@@ -2,8 +2,7 @@ import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import { COPILOT_CONFIG, parseCopilotQuota } from '@/features/quota/providers/copilot/data';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { CopilotQuotaBody } from '@/features/quota/providers/copilot/CopilotQuotaBody';
-import { QUOTA_CLASS_KEYS, bindQuotaClasses } from '@/features/quota/types';
+import { QuotaDetails } from '@/features/quota/components/QuotaDetails';
 import i18n from '@/i18n';
 import { authFilesApi } from '@/services/api/authFiles';
 import { apiClient } from '@/services/api/client';
@@ -72,13 +71,12 @@ test('zero is valid but missing, unlimited and invalid windows are not exhausted
 });
 
 test('renders reported percentages independently of has_quota and optional counts', () => {
-  const classes = bindQuotaClasses(Object.fromEntries(QUOTA_CLASS_KEYS.map((k) => [k, k])), 'test');
   const render = (premium: unknown) => {
     const data = parseCopilotQuota(payload(premium));
     return renderToStaticMarkup(
-      createElement(CopilotQuotaBody, {
+      createElement(QuotaDetails, {
+        type: 'copilot',
         quota: { status: 'success', data: data ?? undefined },
-        classes,
       })
     );
   };
@@ -90,7 +88,7 @@ test('renders reported percentages independently of has_quota and optional count
   ]) {
     const markup = render({ percent_remaining: ' 0 ', has_quota: false, ...counts });
     expect(markup).toContain('aria-valuenow="0"');
-    expect(markup).not.toContain('quotaAmount');
+    expect(markup).not.toContain('data-slot="quota-amount"');
   }
   const markup = render({ percent_remaining: '0.5', entitlement: '100', quota_remaining: '0' });
   expect(markup).toContain('aria-valuenow="0.5"');
@@ -102,7 +100,7 @@ test('renders reported percentages independently of has_quota and optional count
   ]) {
     const unavailable = render(premium);
     expect(unavailable).not.toContain('role="meter"');
-    expect(unavailable).not.toContain('quotaAmount');
+    expect(unavailable).not.toContain('data-slot="quota-amount"');
   }
 });
 

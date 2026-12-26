@@ -14,7 +14,7 @@ function findUndefinedReads(files: [string, string][]) {
   const required = new Map<string, string>();
 
   for (const [path, source] of files) {
-    const definitions = /\.s?css$/.test(path)
+    const definitions = /\.css$/.test(path)
       ? [/(?<![\w-])(--[\w-]+)\s*:/g]
       : [
           /['"](--[\w-]+)['"]\s*:/g,
@@ -50,7 +50,7 @@ describe('CSS custom properties', () => {
     expect(
       findUndefinedReads([
         [
-          'a.scss',
+          'a.css',
           'a { --local: red; color: var(--local); padding: var(--inline); top: var(--set); left: var(--typo); }',
         ],
         [
@@ -58,12 +58,12 @@ describe('CSS custom properties', () => {
           `const style = { '--inline': 1 }; el.style.setProperty('--set', '0'); el.style.getPropertyValue('--typo'); el.style.removeProperty('--typo');`,
         ],
       ])
-    ).toEqual([['--typo', 'a.scss']]);
+    ).toEqual([['--typo', 'a.css']]);
   });
 
   test('required var() reads in src have definitions', async () => {
     const files: [string, string][] = [];
-    for await (const path of new Bun.Glob('src/**/*.{scss,css,ts,tsx}').scan('.')) {
+    for await (const path of new Bun.Glob('src/**/*.{css,ts,tsx}').scan('.')) {
       files.push([path, await Bun.file(path).text()]);
     }
     expect(findUndefinedReads(files)).toEqual([]);

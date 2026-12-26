@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import type { AuthFileRefreshResult } from '@/services/api/authFiles';
-import styles from './AuthFileRefreshResults.module.scss';
+import { readUpstreamError } from '@/utils/upstreamError';
 
 export function AuthFileRefreshResultsContent({ results }: { results: AuthFileRefreshResult[] }) {
   const { t } = useTranslation();
@@ -14,18 +14,27 @@ export function AuthFileRefreshResultsContent({ results }: { results: AuthFileRe
           ? t('auth_files.refresh_all_empty')
           : t('auth_files.refresh_all_summary', { success, failed: results.length - success })}
       </p>
-      <ul className={styles.results}>
+      <ul className="mt-3 divide-y divide-line empty:hidden">
         {results.map((result, index) => (
-          <li key={`${result.id}:${index}`} className={styles.result}>
-            <strong className={styles.identity}>{result.id}</strong>
-            <span className={result.success ? styles.success : styles.failure}>
+          <li
+            key={`${result.id}:${index}`}
+            className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2.5"
+          >
+            <strong className="min-w-0 flex-1 font-medium wrap-anywhere text-fg-1">
+              {result.id}
+            </strong>
+            <span className={result.success ? 'text-fg-3' : 'font-medium text-negative'}>
               {t(
                 result.success
                   ? 'auth_files.refresh_result_success'
                   : 'auth_files.refresh_result_failed'
               )}
             </span>
-            {!result.success && result.error && <p className={styles.error}>{result.error}</p>}
+            {!result.success && result.error && (
+              <p className="w-full text-xs wrap-anywhere text-fg-3">
+                {readUpstreamError(result.error)}
+              </p>
+            )}
           </li>
         ))}
       </ul>

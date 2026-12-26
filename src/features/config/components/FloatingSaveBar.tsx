@@ -1,17 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { animate } from 'motion/mini';
+import { cn } from 'cn';
 import { Button } from '@/components/ui/Button';
-import { prefersReducedMotion } from '@/hooks/motion';
 import { useActionBarHeightVar } from '@/hooks/useActionBarHeightVar';
 import type { ConfigStatusTone } from '../uiState';
-import styles from './FloatingSaveBar.module.scss';
 
-const easeOutQuart = (progress: number) => 1 - (1 - progress) ** 4;
-const easeInCubic = (progress: number) => progress ** 3;
-const SHOWN = 'translateY(0)';
-const HIDDEN = 'translateY(calc(100% + 24px))';
+/** Matches --t-base, the length of the fade. */
+const FADE_MS = 180;
 
 export type FloatingSaveBarProps = {
   /** Visible while there is something to save (same condition as the leave guard). */
@@ -27,9 +23,9 @@ export type FloatingSaveBarProps = {
 };
 
 /**
- * The save bar of the config, routing and model rule pages. It rises on the first change and
- * leaves once everything is saved; its height is written to --config-action-bar-height so the
- * page can keep its last row clear.
+ * The save bar of the config, routing and model rule pages. It fades in on the first change and
+ * out once everything is saved; its height is written to --config-action-bar-height so the page
+ * can keep its last row clear.
  */
 export function FloatingSaveBar({
   visible,
@@ -46,10 +42,6 @@ export function FloatingSaveBar({
   // Keep the last text through the exit, so the bar never flashes an empty state.
   const [shown, setShown] = useState({ text: statusText, tone: statusTone });
   const dockRef = useRef<HTMLDivElement | null>(null);
-  const barRef = useRef<HTMLDivElement | null>(null);
-  const animationRef = useRef<ReturnType<typeof animate> | null>(null);
-  const visibleRef = useRef(visible);
-  const previousVisibleRef = useRef(false);
 
   if (visible && !mounted) setMounted(true);
   if (visible && (shown.text !== statusText || shown.tone !== statusTone)) {
@@ -57,63 +49,40 @@ export function FloatingSaveBar({
   }
 
   useEffect(() => {
-    visibleRef.current = visible;
+    if (visible) return;
+    const timer = window.setTimeout(() => setMounted(false), FADE_MS);
+    return () => window.clearTimeout(timer);
   }, [visible]);
 
   useActionBarHeightVar(dockRef, '--config-action-bar-height', mounted);
 
-  useLayoutEffect(() => {
-    const bar = barRef.current;
-    if (!mounted || !bar) return;
-    const wasVisible = previousVisibleRef.current;
-    previousVisibleRef.current = visible;
-    if (visible === wasVisible) return;
-
-    animationRef.current?.stop();
-    const reduced = prefersReducedMotion();
-    if (visible) {
-      animationRef.current = reduced
-        ? animate(bar, { opacity: [0, 1] }, { duration: 0.15, ease: 'linear' })
-        : animate(bar, { transform: [HIDDEN, SHOWN] }, { duration: 0.26, ease: easeOutQuart });
-      return;
-    }
-    const onComplete = () => {
-      if (!visibleRef.current) setMounted(false);
-    };
-    animationRef.current = reduced
-      ? animate(bar, { opacity: [1, 0] }, { duration: 0.12, ease: 'linear', onComplete })
-      : animate(
-          bar,
-          { transform: [SHOWN, HIDDEN] },
-          { duration: 0.16, ease: easeInCubic, onComplete }
-        );
-  }, [mounted, visible]);
-
-  useEffect(
-    () => () => {
-      animationRef.current?.stop();
-    },
-    []
-  );
-
   if (!mounted || typeof document === 'undefined') return null;
 
+  // Centred on the content column (--content-center-x comes from the layout).
   return createPortal(
-    <div className={styles.dock} ref={dockRef}>
+    <div
+      ref={dockRef}
+      className="pointer-events-none fixed bottom-0 left-(--content-center-x,50%) z-40 w-full max-w-[752px] -translate-x-1/2 px-4 pb-safe md:max-w-[min(752px,calc(100vw-260px))]"
+    >
       <div
-        ref={barRef}
-        className={styles.bar}
         role="region"
         aria-label={t('config_management.status_dirty')}
-        data-leaving={!visible || undefined}
+        inert={!visible}
+        className={cn(
+          'flex items-center justify-between gap-x-4 gap-y-3 ay-float p-3 transition-opacity duration-(--t-base) max-md:flex-col max-md:items-stretch starting:opacity-0',
+          visible ? 'pointer-events-auto' : 'opacity-0'
+        )}
       >
         <span
-          className={shown.tone === 'error' ? styles.statusError : styles.status}
+          className={cn(
+            'min-w-0 text-sm wrap-anywhere',
+            shown.tone === 'error' ? 'text-negative' : 'text-fg-1'
+          )}
           aria-live="polite"
         >
           {shown.text}
         </span>
-        <div className={styles.actions}>
+        <div className="flex shrink-0 gap-2 *:max-md:flex-1">
           <Button variant="ghost" onClick={onDiscard} disabled={!visible || discardDisabled}>
             {t('config_management.actions.discard')}
           </Button>

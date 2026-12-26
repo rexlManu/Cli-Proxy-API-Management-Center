@@ -450,7 +450,8 @@ describe('login proxy field', () => {
     const input = /<input[^>]*>/.exec(markup)![0];
     expect(input).toContain('aria-invalid="true"');
     const errorId = /aria-describedby="([^"]+)"/.exec(input)![1];
-    expect(markup).toMatch(new RegExp(`id="${errorId}"[^>]*role="alert"`));
+    const error = new RegExp(`<[^>]* id="${errorId}"[^>]*>`).exec(markup)![0];
+    expect(error).toContain('role="alert"');
     expect(markup).toContain(en.auth_login.login_proxy_invalid);
   });
 });

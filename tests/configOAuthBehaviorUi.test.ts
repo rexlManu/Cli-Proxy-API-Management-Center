@@ -118,12 +118,12 @@ describe('OAuth behavior configuration UI', () => {
     const ice = rowOf('codexLiveMediaRelayICEServers');
     expect(ice).toContain(text('codexLiveMediaRelayICEServers.hint'));
     expect(ice).not.toContain('data-info-tip');
-    expect(ice).not.toContain('visually-hidden');
+    expect(ice).not.toContain('sr-only');
     for (const fieldId of ['codexLiveMediaRelayEnabled', 'codexLiveMediaRelayPublicIP']) {
       const row = rowOf(fieldId);
       expect(row).toContain('data-info-tip');
       expect(row).toContain(text(`${fieldId}.hint`));
-      expect(row).toContain('visually-hidden-focusable');
+      expect(row).toContain('sr-only');
     }
   });
 

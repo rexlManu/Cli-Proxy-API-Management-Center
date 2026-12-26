@@ -3,15 +3,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '@/i18n';
 import { ClaudeResetGrantDetails } from '@/features/quota/providers/claude/ClaudeResetGrantDetails';
-import { bindQuotaClasses, QUOTA_CLASS_KEYS } from '@/features/quota/types';
 import type { AnthropicResetGrant } from '@/services/api/claudeResetGrants';
 import { formatInstantShort } from '@/utils/quota';
 import { resolveTimeZoneLabel } from '@/utils/time/timezone';
 
-const classes = bindQuotaClasses(
-  Object.fromEntries(QUOTA_CLASS_KEYS.map((key) => [key, key])),
-  'test-host'
-);
 const expiry = Date.now() + 11 * 86400_000;
 const grant = (overrides: Partial<AnthropicResetGrant> = {}): AnthropicResetGrant => ({
   id: 'launch',
@@ -28,21 +23,18 @@ const grant = (overrides: Partial<AnthropicResetGrant> = {}): AnthropicResetGran
   ...overrides,
 });
 const render = (grants: AnthropicResetGrant[]) =>
-  renderToStaticMarkup(createElement(ClaudeResetGrantDetails, { grants, classes }));
+  renderToStaticMarkup(createElement(ClaudeResetGrantDetails, { grants }));
 
 beforeAll(async () => {
   await i18n.changeLanguage('en');
 });
 
 describe('Claude reset grant details', () => {
-  test('uses Codex detail classes, timezone, remaining count and live relative date', () => {
+  test('shows the timezone, remaining count and live relative date', () => {
     const markup = render([grant()]);
-    expect(markup).toContain('class="codexResetCredits"');
-    expect(markup).toContain('class="codexResetCreditRow"');
     expect(markup).toContain(resolveTimeZoneLabel());
     expect(markup).toContain('Launch · 2 / 3 resets remaining');
     expect(markup).toContain(formatInstantShort(expiry));
-    expect(markup).toContain('class="quotaResetRelative"');
     expect(markup).toContain('in 11 days');
   });
 

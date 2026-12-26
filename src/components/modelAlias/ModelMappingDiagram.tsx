@@ -28,7 +28,6 @@ import type {
   SourceNode,
 } from './ModelMappingDiagramTypes';
 import { hasModelAliasConflict } from './aliasValidation';
-import styles from './ModelMappingDiagram.module.scss';
 
 export interface ModelMappingDiagramProps {
   modelAlias: Record<string, OAuthModelAliasEntry[]>;
@@ -40,7 +39,6 @@ export interface ModelMappingDiagramProps {
   onDeleteAlias?: (alias: string) => void;
   onEditProvider?: (provider: string) => void;
   onDeleteProvider?: (provider: string) => void;
-  className?: string;
 }
 
 /** Identifies a node in the DOM, and the links that touch it. */
@@ -63,7 +61,6 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
       onDeleteAlias,
       onEditProvider,
       onDeleteProvider,
-      className,
     },
     ref
   ) {
@@ -87,6 +84,7 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
     const [tapAlias, setTapAlias] = useState<string | null>(null);
     const [extraAliases, setExtraAliases] = useState<string[]>([]);
     const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+    const [menuOpen, setMenuOpen] = useState(false);
     const [collapsedProviders, setCollapsedProviders] = useState<Set<string>>(new Set());
     const [providerGroupHeights, setProviderGroupHeights] = useState<Record<string, number>>({});
     const [renameState, setRenameState] = useState<{ oldAlias: string } | null>(null);
@@ -397,9 +395,10 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
         type,
         data,
       });
+      setMenuOpen(true);
     };
 
-    const closeContextMenu = () => setContextMenu(null);
+    const closeContextMenu = () => setMenuOpen(false);
 
     const resolveSourceById = useCallback(
       (id: string | null) => {
@@ -538,12 +537,15 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
     };
 
     return (
-      <div className={[styles.scrollContainer, className].filter(Boolean).join(' ')}>
+      <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain">
         {enableTapLinking && onUpdate && (
-          <div className={styles.tapHint}>{t('oauth_model_alias.diagram_tap_hint')}</div>
+          <p className="sticky left-0 mb-3 text-xs text-fg-3">
+            {t('oauth_model_alias.diagram_tap_hint')}
+          </p>
         )}
         <div
-          className={styles.container}
+          // Narrow screens scroll sideways, so the links stay readable.
+          className="relative isolate inline-flex min-h-60 min-w-full justify-between select-none max-md:min-w-[960px]"
           ref={containerRef}
           onPointerOver={(e) =>
             setPointedNode(
@@ -557,10 +559,11 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
             handleContextMenu(e, 'background');
           }}
         >
-          <svg className={styles.connections}>
+          <svg className="pointer-events-none absolute inset-0 size-full overflow-visible">
             {lines.map((line) => (
               <path
                 key={line.id}
+                className="fill-none stroke-line-3 transition-[stroke] duration-(--t-base) ease-ui data-active:stroke-brand data-active:stroke-2"
                 d={line.path}
                 data-active={(pointedNode && line.nodes.includes(pointedNode)) || undefined}
               />
@@ -620,26 +623,27 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
         </div>
 
         <DiagramContextMenu
+          open={menuOpen}
           contextMenu={contextMenu}
           t={t}
-          onRequestClose={() => setContextMenu(null)}
+          onRequestClose={closeContextMenu}
           onAddAlias={handleAddAlias}
           onRenameAlias={handleRenameClick}
           onOpenAliasSettings={(alias) => {
-            setContextMenu(null);
+            closeContextMenu();
             setSettingsAlias(alias);
           }}
           onDeleteAlias={handleDeleteClick}
           onEditProvider={(provider) => {
-            setContextMenu(null);
+            closeContextMenu();
             onEditProvider?.(provider);
           }}
           onDeleteProvider={(provider) => {
-            setContextMenu(null);
+            closeContextMenu();
             onDeleteProvider?.(provider);
           }}
           onOpenSourceSettings={(sourceId) => {
-            setContextMenu(null);
+            closeContextMenu();
             setSettingsSourceId(sourceId);
           }}
         />

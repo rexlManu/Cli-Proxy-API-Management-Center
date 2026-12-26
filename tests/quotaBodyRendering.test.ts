@@ -1,23 +1,12 @@
-/**
- * Provider bodies rendered end-to-end.
- *
- * Bodies receive their class map as a prop and import no stylesheet, so unlike
- * QuotaCard they can be rendered directly here — which is the only place the
- * "absolute plus countdown" pairing is checked as actual markup rather than as
- * a formatter's return value.
- */
+/** What the details of each provider say, as actual markup. */
 
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '@/i18n';
-import { CodexQuotaBody } from '@/features/quota/providers/codex/CodexQuotaBody';
-import { ClaudeQuotaBody } from '@/features/quota/providers/claude/ClaudeQuotaBody';
-import { KimiQuotaBody } from '@/features/quota/providers/kimi/KimiQuotaBody';
-import { AntigravityQuotaBody } from '@/features/quota/providers/antigravity/AntigravityQuotaBody';
-import { PluginQuotaBody } from '@/features/quota/providers/plugin/PluginQuotaBody';
+import { QuotaDetails } from '@/features/quota/components/QuotaDetails';
 import { QuotaLimitRow } from '@/features/quota/components/QuotaLimitRow';
-import { QUOTA_CLASS_KEYS, bindQuotaClasses } from '@/features/quota/types';
+import { mergeColumns } from '@/features/quota/view';
 import { formatInstantShort } from '@/utils/quota';
 import { DAY_MS, HOUR_MS } from '@/utils/time/durations';
 import type {
@@ -27,11 +16,6 @@ import type {
   KimiQuotaState,
   PluginQuotaState,
 } from '@/types';
-
-const classes = bindQuotaClasses(
-  Object.fromEntries(QUOTA_CLASS_KEYS.map((key) => [key, key])),
-  'test-host'
-);
 
 /**
  * useNow() freezes to module-load time under renderToStaticMarkup (it reads
@@ -46,27 +30,29 @@ beforeAll(async () => {
 
 describe('QuotaLimitRow', () => {
   const render = (percent: number | null) =>
-    renderToStaticMarkup(createElement(QuotaLimitRow, { classes, label: 'Weekly', percent }));
+    renderToStaticMarkup(
+      createElement(QuotaLimitRow, { limit: { id: 'weekly', label: 'Weekly', percent } })
+    );
 
   test.each([
-    [100, 'quotaBarFillHigh', '100%'],
-    [30, 'quotaBarFillHigh', '30%'],
-    [29, 'quotaBarFillMedium', '29%'],
-    [9.6, 'quotaBarFillLow', '10%'],
-    [0.4, 'quotaBarFillLow', '&lt;1%'],
-    [0, 'quotaBarFillLow', '0%'],
-  ])('draws what is left of %s percent and marks only low limits', (percent, fill, text) => {
+    [100, false, '100%'],
+    [30, false, '30%'],
+    [11, false, '11%'],
+    [9.6, true, '10%'],
+    [0.4, true, '&lt;1%'],
+    [0, true, '0%'],
+  ])('draws what is left of %s percent and marks only low limits', (percent, low, text) => {
     const markup = render(percent);
-    expect(markup).toContain(`quotaBarFill ${fill}`);
-    expect(markup).toContain(`<span class="quotaPercent">${text}</span>`);
-    expect(markup).toContain(`scaleX(${percent / 100})`);
+    expect(markup.includes('data-low="true"')).toBe(low);
+    expect(markup).toMatch(new RegExp(`data-slot="quota-value"[^>]*>${text}<`));
+    expect(markup).toContain(`width:${percent}%`);
     expect(markup).toContain('role="meter" aria-label="Weekly"');
   });
 
   test('draws an empty track for an unknown value and never claims 0%', () => {
     const markup = render(null);
-    expect(markup).toContain('<div class="quotaBar"></div>');
-    expect(markup).toContain('>--<');
+    expect(markup).toContain('ay-inset');
+    expect(markup).toContain('>–<');
     expect(markup).not.toContain('role="meter"');
   });
 });
@@ -103,9 +89,9 @@ describe('CodexQuotaBody', () => {
       try {
         for (const planType of ['self_serve_business_prolite', '  SELF_SERVE_BUSINESS_PROLITE  ']) {
           const markup = renderToStaticMarkup(
-            createElement(CodexQuotaBody, { quota: { ...quota, planType }, classes })
+            createElement(QuotaDetails, { type: 'codex', quota: { ...quota, planType } })
           );
-          expect(markup).toContain('<span class="codexPlanValue">Business Premium</span>');
+          expect(markup).toContain('data-tier="standard"');
           expect(markup).not.toContain('self_serve_business_prolite');
         }
       } finally {
@@ -115,16 +101,16 @@ describe('CodexQuotaBody', () => {
   );
 
   test.each([
-    ['promax', 'Pro 500', 'elitePlanValue'],
-    ['pro', 'Pro 200', 'premiumPlanValue'],
-    ['prolite', 'Pro 100', 'premiumPlanValue'],
-    ['team', 'Team', 'codexPlanValue'],
-    ['self_serve_business_usage_based', 'self_serve_business_usage_based', 'codexPlanValue'],
-  ])('preserves the label and badge for %s', (planType, label, className) => {
+    ['promax', 'Pro 500', 'flagship'],
+    ['pro', 'Pro 200', 'premium'],
+    ['prolite', 'Pro 100', 'premium'],
+    ['team', 'Team', 'standard'],
+    ['self_serve_business_usage_based', 'self_serve_business_usage_based', 'standard'],
+  ])('preserves the label and badge for %s', (planType, label, tier) => {
     const markup = renderToStaticMarkup(
-      createElement(CodexQuotaBody, { quota: { ...quota, planType }, classes })
+      createElement(QuotaDetails, { type: 'codex', quota: { ...quota, planType } })
     );
-    expect(markup).toContain(`<span class="${className}">${label}</span>`);
+    expect(markup).toMatch(new RegExp(`data-tier="${tier}"[^>]*>${label}<`));
   });
 
   test.each([
@@ -138,19 +124,19 @@ describe('CodexQuotaBody', () => {
       await i18n.changeLanguage(language);
       try {
         const balance = renderToStaticMarkup(
-          createElement(CodexQuotaBody, { quota: { ...quota, creditBalance: '0' }, classes })
+          createElement(QuotaDetails, { type: 'codex', quota: { ...quota, creditBalance: '0' } })
         );
         expect(balance).toContain(label);
-        expect(balance).toContain('<span class="codexPlanValue">0</span>');
+        expect(balance).toMatch(/<dd[^>]*>0<\/dd>/);
         const infinite = renderToStaticMarkup(
-          createElement(CodexQuotaBody, {
+          createElement(QuotaDetails, {
+            type: 'codex',
             quota: { ...quota, creditBalance: null, creditsUnlimited: true },
-            classes,
           })
         );
         expect(infinite).toContain(label);
         expect(infinite).toContain(unlimited);
-        const absent = renderToStaticMarkup(createElement(CodexQuotaBody, { quota, classes }));
+        const absent = renderToStaticMarkup(createElement(QuotaDetails, { type: 'codex', quota }));
         expect(absent).not.toContain(label);
       } finally {
         await i18n.changeLanguage('en');
@@ -159,15 +145,14 @@ describe('CodexQuotaBody', () => {
   );
 
   test('renders a window reset as absolute plus countdown', () => {
-    const markup = renderToStaticMarkup(createElement(CodexQuotaBody, { quota, classes }));
+    const markup = renderToStaticMarkup(createElement(QuotaDetails, { type: 'codex', quota }));
 
     expect(markup).toContain('08-02 18:00');
-    expect(markup).toContain('quotaResetRelative');
     expect(markup).toMatch(/3 hours/);
   });
 
   test('renders reset-credit expiry in local time with a countdown', () => {
-    const markup = renderToStaticMarkup(createElement(CodexQuotaBody, { quota, classes }));
+    const markup = renderToStaticMarkup(createElement(QuotaDetails, { type: 'codex', quota }));
 
     expect(markup).toContain(formatInstantShort(now + 11 * DAY_MS));
     expect(markup).toMatch(/11 days/);
@@ -187,19 +172,17 @@ describe('CodexQuotaBody', () => {
       ],
     };
     const markup = renderToStaticMarkup(
-      createElement(CodexQuotaBody, { quota: creditFirst, classes })
+      createElement(QuotaDetails, { type: 'codex', quota: creditFirst })
     );
 
-    expect(markup).toContain('codexResetCreditRowSoon');
-    expect(markup).not.toContain('quotaRowSoon');
+    expect(markup).toMatch(/<p data-soon="true"/);
+    expect(markup.match(/title="Recovers first/g)).toHaveLength(1);
   });
 
   test('does not emphasize a reset countdown more than one hour away', () => {
-    const markup = renderToStaticMarkup(createElement(CodexQuotaBody, { quota, classes }));
+    const markup = renderToStaticMarkup(createElement(QuotaDetails, { type: 'codex', quota }));
 
-    expect(markup).not.toContain('quotaRowSoon');
-    expect(markup).not.toContain('quotaResetRelativeSoon');
-    expect(markup).not.toContain('codexResetCreditRowSoon');
+    expect(markup).not.toContain('data-soon="true"');
   });
 
   test('emphasizes a reset countdown within the final hour', () => {
@@ -207,9 +190,11 @@ describe('CodexQuotaBody', () => {
       ...quota,
       windows: [{ ...quota.windows[0], resetAtMs: now + 30 * 60_000 }],
     };
-    const markup = renderToStaticMarkup(createElement(CodexQuotaBody, { quota: urgent, classes }));
+    const markup = renderToStaticMarkup(
+      createElement(QuotaDetails, { type: 'codex', quota: urgent })
+    );
 
-    expect(markup).toContain('quotaResetRelativeSoon');
+    expect(markup).toContain('data-soon="true"');
   });
 
   test('highlights nothing once every instant is in the past', () => {
@@ -219,9 +204,11 @@ describe('CodexQuotaBody', () => {
       rateLimitResetCredits: [],
       rateLimitResetCreditsAvailableCount: null,
     };
-    const markup = renderToStaticMarkup(createElement(CodexQuotaBody, { quota: stale, classes }));
+    const markup = renderToStaticMarkup(
+      createElement(QuotaDetails, { type: 'codex', quota: stale })
+    );
 
-    expect(markup).not.toContain('Soon');
+    expect(markup).not.toContain('data-soon="true"');
   });
 
   test('keeps the baked label alone when the store entry predates resetAtMs', () => {
@@ -231,10 +218,12 @@ describe('CodexQuotaBody', () => {
       rateLimitResetCredits: [],
       rateLimitResetCreditsAvailableCount: null,
     };
-    const markup = renderToStaticMarkup(createElement(CodexQuotaBody, { quota: stale, classes }));
+    const markup = renderToStaticMarkup(
+      createElement(QuotaDetails, { type: 'codex', quota: stale })
+    );
 
     expect(markup).toContain('08-02 18:00');
-    expect(markup).not.toContain('quotaResetRelative');
+    expect(markup).not.toContain('08-02 18:00 ·');
   });
 });
 
@@ -255,10 +244,9 @@ describe('KimiQuotaBody', () => {
         },
       ],
     };
-    const markup = renderToStaticMarkup(createElement(KimiQuotaBody, { quota, classes }));
+    const markup = renderToStaticMarkup(createElement(QuotaDetails, { type: 'kimi', quota }));
 
     expect(markup).toContain(formatInstantShort(resetAtMs));
-    expect(markup).toContain('quotaResetRelative');
     expect(markup).toMatch(/3 hours/);
     expect(markup).not.toContain('resets in 3h');
   });
@@ -287,7 +275,7 @@ describe('ClaudeQuotaBody', () => {
         },
       ],
     };
-    const markup = renderToStaticMarkup(createElement(ClaudeQuotaBody, { quota, classes }));
+    const markup = renderToStaticMarkup(createElement(QuotaDetails, { type: 'claude', quota }));
 
     expect(markup).toContain('08-02 17:00');
     expect(markup).toContain('08-06 04:00');
@@ -312,19 +300,18 @@ describe('quota group notes', () => {
         { id: 'g2', label: 'Bare group', buckets: [{ ...bucket, id: 'b2' }] },
       ],
     };
-    const markup = renderToStaticMarkup(createElement(AntigravityQuotaBody, { quota, classes }));
+    const markup = renderToStaticMarkup(
+      createElement(QuotaDetails, { type: 'antigravity', quota })
+    );
     const note = i18n.t('antigravity_quota.group_models_description', {
       models: 'model-a, model-b',
     });
     // Title, then the InfoTip as its sibling; no visible description line under the title.
-    expect(markup).toMatch(
-      /<span class="antigravityQuotaGroupTitle">Custom group<\/span><button type="button"[^>]*data-info-tip=""/
-    );
+    expect(markup).toMatch(/<span>Custom group<\/span><button type="button"[^>]*data-info-tip=""/);
     expect(markup).toContain(
       `aria-label="${i18n.t('common.more_info_about', { label: 'Custom group' })}"`
     );
     expect(markup).toContain(`hidden="">${note}</span>`);
-    expect(markup).not.toContain('antigravityQuotaGroupDescription');
     // A group without a description gets no icon.
     expect(markup.match(/data-info-tip=""/g)).toHaveLength(1);
   });
@@ -337,11 +324,31 @@ describe('quota group notes', () => {
         { id: 'g1', label: 'Credits', description: 'Shared by every model', buckets: [bucket] },
       ],
     };
-    const markup = renderToStaticMarkup(createElement(PluginQuotaBody, { quota, classes }));
-    expect(markup).toMatch(
-      /<span class="antigravityQuotaGroupTitle">Credits<\/span><button type="button"[^>]*data-info-tip=""/
-    );
+    const markup = renderToStaticMarkup(createElement(QuotaDetails, { type: 'plugin', quota }));
+    expect(markup).toMatch(/<span>Credits<\/span><button type="button"[^>]*data-info-tip=""/);
     expect(markup).toContain('hidden="">Shared by every model</span>');
-    expect(markup).not.toContain('antigravityQuotaGroupDescription');
+  });
+});
+
+describe('list columns', () => {
+  const column = (id: string) => ({ id, label: id });
+  const ids = (accounts: string[][]) =>
+    mergeColumns(accounts.map((account) => account.map(column))).map(({ id }) => id);
+
+  test('give every limit one place, whichever account has it', () => {
+    expect(
+      ids([
+        ['5h', 'weekly'],
+        ['5h', 'weekly', 'fable'],
+      ])
+    ).toEqual(['5h', 'weekly', 'fable']);
+    expect(ids([['weekly'], ['5h', 'weekly']])).toEqual(['5h', 'weekly']);
+    expect(
+      ids([
+        ['5h', 'weekly'],
+        ['5h', 'opus', 'weekly'],
+      ])
+    ).toEqual(['5h', 'opus', 'weekly']);
+    expect(ids([[], ['a'], ['b']])).toEqual(['a', 'b']);
   });
 });

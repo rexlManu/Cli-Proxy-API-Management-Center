@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Input } from '@/components/ayane/input';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import type { RoutingMember, RoutingStrategy } from '@/types/routing';
 import { ROUTING_WEIGHT_MAX, clampWeight } from '../logic';
-import styles from '../RoutingPage.module.scss';
 
 export interface WeightDialogProps {
   open: boolean;
@@ -57,16 +57,17 @@ export function WeightDialog({
         </>
       }
     >
-      <p className={styles.dialogHint}>
+      <p className="text-sm text-fg-3">
         {t('routing.weight_hint')}
         {strategy !== 'weighted-round-robin' ? ` ${t('routing.weight_inactive')}` : null}
       </p>
-      <div>
+      <div className="divide-y divide-line">
         {member.weights.map((slot, index) => (
-          <label key={slot.index} className={styles.weightRow}>
-            <span className={styles.weightLabel}>{slot.label}</span>
-            <input
-              className="input"
+          <label key={slot.index} className="flex min-h-12 items-center justify-between gap-3">
+            <span className="truncate font-mono text-sm text-fg-1">{slot.label}</span>
+            <Input
+              className="w-28 shrink-0 tabular-nums"
+              autoFocus={index === 0}
               type="number"
               inputMode="numeric"
               min={0}

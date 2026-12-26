@@ -1,12 +1,14 @@
 import { useTranslation } from 'react-i18next';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ayane/alert';
+import { Card } from '@/components/ayane/card';
+import { EmptyState } from '@/components/ayane/empty-state';
+import { List } from '@/components/ayane/list-row';
 import { Button } from '@/components/ui/Button';
 import { LoadError } from '@/components/ui/LoadError';
-import { EmptyState } from '@/components/ayane/empty-state';
 import type { PluginStoreEntry, PluginStoreResponse } from '@/types';
 import type { StoreLoadError } from '../hooks/usePluginStore';
 import { getStoreEntryKey } from '../pluginStoreEntries';
 import { StorePluginRow, StorePluginRowSkeleton, type StoreRowAction } from './StorePluginRow';
-import styles from './PluginList.module.scss';
 
 const SKELETON_ROWS = 4;
 
@@ -73,33 +75,35 @@ export function PluginStoreView({
     }
 
     return (
-      <div className={styles.list}>
-        {entries.map((entry) => {
-          const entryKey = getStoreEntryKey(entry);
-          const installing = installingKey === entryKey;
-          return (
-            <StorePluginRow
-              key={entryKey}
-              entry={entry}
-              logo={getLogo(entry)}
-              action={getAction(entry)}
-              installing={installing}
-              disabled={!connected || actionBusy || (Boolean(installingKey) && !installing)}
-              onInstall={() => onInstall(entry)}
-            />
-          );
-        })}
-      </div>
+      <Card className="gap-0 py-0">
+        <List>
+          {entries.map((entry) => {
+            const entryKey = getStoreEntryKey(entry);
+            const installing = installingKey === entryKey;
+            return (
+              <StorePluginRow
+                key={entryKey}
+                entry={entry}
+                logo={getLogo(entry)}
+                action={getAction(entry)}
+                installing={installing}
+                disabled={!connected || actionBusy || (Boolean(installingKey) && !installing)}
+                onInstall={() => onInstall(entry)}
+              />
+            );
+          })}
+        </List>
+      </Card>
     );
   };
 
   return (
     <>
       {/* Read once, before installing anything: what a plugin is allowed to do. */}
-      <p className={styles.note}>
-        <strong>{t('plugin_store.security_banner_title')}.</strong>{' '}
-        {t('plugin_store.security_banner_text')}
-      </p>
+      <Alert variant="warn" role="note">
+        <AlertTitle>{t('plugin_store.security_banner_title')}</AlertTitle>
+        <AlertDescription>{t('plugin_store.security_banner_text')}</AlertDescription>
+      </Alert>
 
       {error ? (
         <LoadError
@@ -110,31 +114,35 @@ export function PluginStoreView({
       ) : null}
 
       {data?.sourceErrors.length ? (
-        <ul className={styles.sourceErrors} role="status">
-          <li>
-            <strong>{t('plugin_store.source_errors_title')}</strong>
-          </li>
-          {data.sourceErrors.map((sourceError, index) => (
-            <li key={`${sourceError.sourceId}-${sourceError.sourceUrl}-${index}`}>
-              {[
-                sourceError.sourceName || sourceError.sourceUrl || sourceError.sourceId,
-                sourceError.message,
-              ]
-                .filter(Boolean)
-                .join(': ')}
-            </li>
-          ))}
-        </ul>
+        <Alert variant="warn" role="status">
+          <AlertTitle>{t('plugin_store.source_errors_title')}</AlertTitle>
+          <AlertDescription>
+            <ul className="wrap-anywhere">
+              {data.sourceErrors.map((sourceError, index) => (
+                <li key={`${sourceError.sourceId}-${sourceError.sourceUrl}-${index}`}>
+                  {[
+                    sourceError.sourceName || sourceError.sourceUrl || sourceError.sourceId,
+                    sourceError.message,
+                  ]
+                    .filter(Boolean)
+                    .join(': ')}
+                </li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
       ) : null}
 
       {data ? (
         renderList(data)
       ) : loading ? (
-        <div className={styles.list} aria-busy="true">
-          {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-            <StorePluginRowSkeleton key={index} />
-          ))}
-        </div>
+        <Card className="gap-0 py-0" aria-busy="true">
+          <List>
+            {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+              <StorePluginRowSkeleton key={index} />
+            ))}
+          </List>
+        </Card>
       ) : null}
     </>
   );

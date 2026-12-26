@@ -135,8 +135,8 @@ describe('credential policy structured forms', () => {
 
   test('keeps the unsupported-data notice visible: it explains why the editor is missing', () => {
     const html = render({ model_aliases: 'not-a-list' });
-    expect(html).toContain(Bun.escapeHTML(en.auth_files.policy_unsupported));
-    expect(html).toContain('<p class="hint">');
+    const notice = Bun.escapeHTML(en.auth_files.policy_unsupported);
+    expect(html).toMatch(new RegExp(`<p (?![^>]*hidden)[^>]*>${RegExp.escape(notice)}</p>`));
   });
 
   test('provides unique label targets and accessible action buttons', () => {

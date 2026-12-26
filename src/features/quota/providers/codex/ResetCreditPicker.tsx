@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import { formatDateTimeValue } from '@/utils/format';
 import type { selectableResetCredits } from '@/utils/quota/resetCredits';
-import styles from './ResetCreditPicker.module.scss';
+import { Choice, ChoiceList } from '../../components/ChoiceList';
 
 type ResetCreditOption = ReturnType<typeof selectableResetCredits>[number];
 
@@ -27,39 +27,31 @@ export function ResetCreditPicker({
   const labelId = `${id}-label`;
   const hintId = `${id}-hint`;
   return (
-    <div className={styles.picker}>
+    <div className="flex flex-col gap-2">
       <FieldLabel
         id={labelId}
         label={t('codex_quota.reset_credit_select')}
         hint={t('codex_quota.reset_credit_hint', { name: fileName })}
         hintId={hintId}
-        className={styles.head}
-        labelClassName={styles.label}
       />
-      <div
-        role="radiogroup"
-        aria-labelledby={labelId}
-        aria-describedby={hintId}
-        className={styles.list}
-      >
-        {options.map(({ id: creditId, index, expiresAt }) => (
-          <label key={index} className={styles.option}>
-            <input
-              type="radio"
-              name={id}
-              value={creditId}
-              defaultChecked={creditId === defaultId}
-              onChange={() => onSelect(creditId)}
-              className={styles.radio}
-            />
-            <span className={styles.number}>
-              {t('codex_quota.reset_credit_number', { index: index + 1 })}
-            </span>
-            <time className={styles.expiry} dateTime={expiresAt}>
-              {t('quota_management.expires', { time: formatDateTimeValue(expiresAt) })}
-            </time>
-          </label>
-        ))}
+      <div className="max-h-[15.5rem] overflow-y-auto">
+        <ChoiceList
+          aria-labelledby={labelId}
+          aria-describedby={hintId}
+          defaultValue={defaultId}
+          onValueChange={(creditId) => onSelect(String(creditId))}
+        >
+          {options.map(({ id: creditId, index, expiresAt }) => (
+            <Choice key={index} value={creditId}>
+              <span className="whitespace-nowrap text-fg-1">
+                {t('codex_quota.reset_credit_number', { index: index + 1 })}
+              </span>
+              <time className="ml-auto text-right text-fg-3 tabular-nums" dateTime={expiresAt}>
+                {t('quota_management.expires', { time: formatDateTimeValue(expiresAt) })}
+              </time>
+            </Choice>
+          ))}
+        </ChoiceList>
       </div>
     </div>
   );

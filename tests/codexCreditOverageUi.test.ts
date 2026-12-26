@@ -15,18 +15,12 @@ import {
   CodexCreditOverageRow,
   type CodexCreditOverageRowProps,
 } from '@/features/quota/providers/codex/CodexCreditOverageRow';
-import { CodexQuotaBody } from '@/features/quota/providers/codex/CodexQuotaBody';
+import { QuotaDetails } from '@/features/quota/components/QuotaDetails';
 import {
   CodexCreditOverageError,
   describeCodexCreditOverageError,
 } from '@/features/quota/providers/codex/creditOverage';
-import { QUOTA_CLASS_KEYS, bindQuotaClasses } from '@/features/quota/types';
 import type { CodexCreditOverageEntry, CodexQuotaState } from '@/types';
-
-const classes = bindQuotaClasses(
-  Object.fromEntries(QUOTA_CLASS_KEYS.map((key) => [key, key])),
-  'test-host'
-);
 
 // The i18n fallback is zh-CN; pin English so assertions read.
 beforeAll(async () => {
@@ -38,7 +32,6 @@ describe('CodexCreditOverageRow', () => {
     renderToStaticMarkup(
       createElement(CodexCreditOverageRow, {
         entry: undefined,
-        classes,
         disabled: false,
         name: 'codex-a.json',
         onManage: () => {},
@@ -57,7 +50,7 @@ describe('CodexCreditOverageRow', () => {
       'aria-label="Configure credits after limit for &quot;codex-a.json&quot;"'
     );
     expect(markup).toContain('>Configure<');
-    expect(markup).not.toContain('disabled');
+    expect(markup).not.toContain(' disabled=""');
   });
 
   test.each<[CodexCreditOverageEntry, string, string]>([
@@ -79,7 +72,7 @@ describe('CodexCreditOverageRow', () => {
   });
 });
 
-describe('CodexQuotaBody host slot', () => {
+describe('Codex details host slot', () => {
   test('places afterLimits below the plan row and the usage rows', () => {
     const quota: CodexQuotaState = {
       status: 'success',
@@ -97,13 +90,13 @@ describe('CodexQuotaBody host slot', () => {
       ],
     };
     const markup = renderToStaticMarkup(
-      createElement(CodexQuotaBody, {
+      createElement(QuotaDetails, {
+        type: 'codex',
         quota,
-        classes,
         afterLimits: createElement('div', { id: 'slot' }),
       })
     );
-    const plan = markup.indexOf('class="codexPlan"');
+    const plan = markup.indexOf('data-slot="quota-facts"');
     const slot = markup.indexOf('id="slot"');
 
     expect(plan).toBeGreaterThanOrEqual(0);
@@ -159,7 +152,7 @@ describe('CodexCreditOverageDialog', () => {
     expect(markup).toContain('Don’t allow credits');
     expect(markup).toContain('Allow credits');
     expect(markup.match(/type="radio"/g)?.length).toBe(2);
-    expect(markup).not.toContain('checked=""');
+    expect(markup).not.toContain(' checked=""');
     const footer = markup.slice(markup.indexOf('data-slot="dialog-footer"'));
     expect(footer.match(/<button\b/g)?.length).toBe(1);
     expect(footer).toMatch(/<button[^>]*disabled=""[^>]*>Save</);
@@ -184,7 +177,7 @@ describe('CodexCreditOverageDialog', () => {
       for (const value of [true, false]) {
         const radio = radios.find((tag) => tag.includes(`value="${value}"`));
         expect(radio).toBeDefined();
-        expect(radio!.includes('checked=""')).toBe(value === selection);
+        expect(radio!.includes(' checked=""')).toBe(value === selection);
       }
       expect(markup).toContain('data-state="unknown"');
       const footer = markup.slice(markup.indexOf('data-slot="dialog-footer"'));
@@ -220,7 +213,7 @@ describe('CodexCreditOverageDialog', () => {
   test('keeps a known zero balance visible for the spending decision', () => {
     const markup = render({ context: { ...context, creditBalance: '0' } });
     expect(markup).toContain(`<dt>${i18n.t('codex_quota.credit_balance_label')}</dt>`);
-    expect(markup).toContain('<dd>0</dd>');
+    expect(markup).toMatch(/<dd[^>]*>0<\/dd>/);
   });
 
   test.each<CodexCreditOverageEntry | undefined>([
@@ -287,7 +280,7 @@ describe('CodexCreditOverageDialog', () => {
       expect(block).toBeDefined();
       expect(allow!.includes('disabled')).toBe(!target);
       expect(block!.includes('disabled')).toBe(target);
-      expect(markup).not.toContain('checked=""');
+      expect(markup).not.toContain(' checked=""');
       const selected = render({
         entry: { status: 'unconfirmed', target, at: 1 },
         operation: { status: 'unconfirmed', target, at: 1 },

@@ -50,7 +50,7 @@ export function AutocompleteInput({
   const shown = filterAutocompleteOptions(normalizeAutocompleteOptions(options), value, isTyping);
 
   return (
-    <div className={cn('form-group flex min-w-0 flex-col gap-1.5', wrapperClassName)}>
+    <div className={cn('flex min-w-0 flex-col gap-1.5', wrapperClassName)}>
       {label ? <FieldLabel label={label} htmlFor={inputId} /> : null}
       <Autocomplete.Root
         items={shown}

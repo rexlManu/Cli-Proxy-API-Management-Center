@@ -134,7 +134,7 @@ describe('server configuration UI', () => {
       const row = rowOf(fieldId);
       expect(row).toContain(t(key));
       expect(row).not.toContain('data-info-tip');
-      expect(visibleDescription(row)).not.toContain('visually-hidden');
+      expect(visibleDescription(row)).not.toContain('sr-only');
     }
 
     // The collapsible summaries carry no hint; the discovery note moved into the switch's InfoTip.
@@ -147,7 +147,7 @@ describe('server configuration UI', () => {
     expect(discovery).toContain('data-info-tip');
     expect(discovery).toContain(t('serverExtras.discoveryEnabled.hint'));
     expect(discovery).toContain(t('serverExtras.discoveryHint'));
-    expect(visibleDescription(discovery)).toContain('visually-hidden-focusable');
+    expect(visibleDescription(discovery)).toContain('sr-only');
   });
 
   test('disables every input and list action in read-only mode', () => {

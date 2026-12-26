@@ -23,7 +23,7 @@ export function QuotaErrorMessage({
         <>
           {' '}
           <a
-            style={{ textDecoration: 'underline' }}
+            className="text-brand-hi underline underline-offset-4"
             href={href}
             target="_blank"
             rel="noopener noreferrer"

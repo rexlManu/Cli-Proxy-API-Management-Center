@@ -9,15 +9,8 @@ import {
   updateStackedHeights,
   writeCardLayout,
 } from '@/components/ui/cardLayout';
-import { ClaudeQuotaBody } from '@/features/quota/providers/claude/ClaudeQuotaBody';
-import { CodexQuotaBody } from '@/features/quota/providers/codex/CodexQuotaBody';
-import { QUOTA_CLASS_KEYS, bindQuotaClasses } from '@/features/quota/types';
+import { QuotaDetails } from '@/features/quota/components/QuotaDetails';
 import type { ClaudeQuotaState, CodexQuotaState } from '@/types';
-
-const classes = bindQuotaClasses(
-  Object.fromEntries(QUOTA_CLASS_KEYS.map((key) => [key, key])),
-  'test-host'
-);
 
 beforeAll(async () => {
   await i18n.changeLanguage('en');
@@ -165,11 +158,13 @@ describe('stored layout choice', () => {
 
 describe('plan chip marker', () => {
   const planItems = (markup: string) =>
-    [
-      ...markup.matchAll(
-        /<span class="codexPlanItem"( data-quota-plan="")?>(.*?)<\/span><\/span>/g
-      ),
-    ].map((m) => ({ plan: Boolean(m[1]), text: m[2].replace(/<[^>]+>/g, ' ').trim() }));
+    [...markup.matchAll(/<div( data-quota-plan="")?[^>]*><dt[^>]*>(.*?)<\/div>/g)].map((m) => ({
+      plan: Boolean(m[1]),
+      text: m[2]
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/ +/g, ' ')
+        .trim(),
+    }));
 
   test('Codex marks only the plan, not renewal, credits or manual resets', () => {
     const quota: CodexQuotaState = {
@@ -181,9 +176,9 @@ describe('plan chip marker', () => {
       rateLimitResetCreditsAvailableCount: 2,
     };
     const items = planItems(
-      renderToStaticMarkup(createElement(CodexQuotaBody, { quota, classes }))
+      renderToStaticMarkup(createElement(QuotaDetails, { type: 'codex', quota }))
     );
-    expect(items.filter((item) => item.plan).map((item) => item.text)).toEqual(['Plan  Plus']);
+    expect(items.filter((item) => item.plan).map((item) => item.text)).toEqual(['Plan Plus']);
     expect(items.filter((item) => !item.plan).length).toBeGreaterThan(0);
   });
 
@@ -193,10 +188,10 @@ describe('plan chip marker', () => {
       planType: 'pro',
       windows: [],
     } as unknown as ClaudeQuotaState;
-    const render = (limitsOnly: boolean) =>
-      renderToStaticMarkup(createElement(ClaudeQuotaBody, { quota, classes, limitsOnly }));
+    const render = (glance: boolean) =>
+      renderToStaticMarkup(createElement(QuotaDetails, { type: 'claude', quota, glance }));
     expect(render(false).match(/data-quota-plan=""/g)).toHaveLength(1);
-    expect(render(true)).not.toContain('codexPlan');
+    expect(render(true)).not.toContain('data-slot="quota-facts"');
   });
 });
 
@@ -208,17 +203,30 @@ describe('Compact status notices', () => {
       observedAt: '2026-01-01T00:00:00Z',
       windows: [],
     } as unknown as ClaudeQuotaState;
-    const markup = renderToStaticMarkup(createElement(ClaudeQuotaBody, { quota, classes }));
-    expect(markup).toContain('role="status" class="codexResetCreditsError"');
+    const markup = renderToStaticMarkup(createElement(QuotaDetails, { type: 'claude', quota }));
+    expect(markup).toContain('role="status" data-slot="quota-warning"');
     expect(markup).toContain('Refresh failed. Showing last successful check:');
   });
 
-  test('Compact hide rules do not suppress quota status/error notices', async () => {
-    const css = await Bun.file('src/features/quota/components/QuotaBody.module.scss').text();
-    const hiddenRules = [...css.matchAll(/([^{}]+)\{\s*display:\s*none;/g)];
-    expect(hiddenRules.length).toBeGreaterThan(0);
-    for (const rule of hiddenRules) {
-      expect(rule[1]).not.toContain('.codexResetCreditsError');
-    }
+  test('compact cards keep the warning and drop reset times', () => {
+    const quota: ClaudeQuotaState = {
+      status: 'error',
+      stale: true,
+      windows: [
+        {
+          id: 'five-hour',
+          label: '5-hour limit',
+          usedPercent: 10,
+          resetLabel: '08-02 18:00',
+          resetAtMs: null,
+        },
+      ],
+    };
+    const markup = renderToStaticMarkup(
+      createElement(QuotaDetails, { type: 'claude', quota, glance: true })
+    );
+    expect(markup).toContain('data-slot="quota-warning"');
+    expect(markup).toContain('5-hour limit');
+    expect(markup).not.toContain('08-02 18:00');
   });
 });

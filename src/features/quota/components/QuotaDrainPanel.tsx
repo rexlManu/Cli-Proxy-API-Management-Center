@@ -4,12 +4,10 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getTypeLabel } from '@/features/authFiles/constants';
 import { HOUR_MS } from '@/utils/time/durations';
-import { providerLineColor } from '../quotaForecast';
 import { drainSeries, weeklyReadings } from '../quotaHistoryModel';
 import { QuotaChart } from './QuotaChart';
+import { QuotaChartCard } from './QuotaChartCard';
 import type { QuotaPanelProps } from './QuotaForecastCard';
-import { QuotaPanelHead } from './QuotaPanelHead';
-import styles from './QuotaForecast.module.scss';
 
 const STEP_MS = 30 * 60_000;
 const TICKS = [0, 0.25, 0.5, 0.75, 1];
@@ -21,7 +19,6 @@ export function QuotaDrainPanel({
   samples,
   accounts,
   now,
-  resolvedTheme,
   hours,
 }: QuotaPanelProps & { hours: number }) {
   const { t, i18n } = useTranslation();
@@ -44,11 +41,8 @@ export function QuotaDrainPanel({
   const peak = Math.max(0, ...drain.map((point) => point.value ?? 0));
 
   return (
-    <section className={styles.panel}>
-      <QuotaPanelHead provider={provider} resolvedTheme={resolvedTheme} />
-      <p className={styles.facts}>
-        <span>{t('quota_management.history_peak', { value: round(peak) })}</span>
-      </p>
+    <QuotaChartCard provider={provider}>
+      <p className="tabular-nums">{t('quota_management.history_peak', { value: round(peak) })}</p>
       <QuotaChart
         label={`${getTypeLabel(t, provider)}: ${t('quota_management.history_tab_drain')}`}
         recorded={drain}
@@ -57,7 +51,6 @@ export function QuotaDrainPanel({
         nowMs={now}
         nowLabel={t('quota_management.history_now')}
         yMax={Math.max(5, Math.ceil(peak / 5) * 5)}
-        color={providerLineColor(provider, resolvedTheme)}
         ticks={TICKS.map((share) => fromMs + share * (now - fromMs))}
         formatX={(tMs) => axis.format(tMs)}
         formatY={(value) => `${round(value)}%`}
@@ -68,6 +61,6 @@ export function QuotaDrainPanel({
           })
         }
       />
-    </section>
+    </QuotaChartCard>
   );
 }

@@ -1,12 +1,12 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FieldDescription, FieldError, FieldGroup } from '@/components/ayane/field';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { ErrorRulesEditor } from '@/features/providers/sheets/forms/ErrorRulesEditor';
 import { ModelEntriesEditor } from '@/features/providers/sheets/forms/ModelEntriesEditor';
 import { FieldLabel } from '@/components/ui/FieldLabel';
-import styles from './AuthFilePolicyFields.module.scss';
 import {
   credentialPolicyError,
   type CredentialPolicyDraft,
@@ -52,8 +52,8 @@ export function AuthFilePolicyFields({
     </>
   );
   return (
-    <div className={styles.policyFields}>
-      <div className="form-group">
+    <FieldGroup>
+      <div className="flex flex-col gap-1.5">
         {modeSelect(
           'requestRetry',
           'auth_files.policy_retry_label',
@@ -78,14 +78,15 @@ export function AuthFilePolicyFields({
         const key = field === 'modelAliases' ? 'aliases' : 'rules';
         const policy = draft[field];
         return (
-          <div className="form-group" key={field}>
+          <div className="flex flex-col gap-1.5" key={field}>
             {modeSelect(field, `auth_files.policy_${key}_label`, `auth_files.policy_${key}_hint`)}
             {policy.mode === 'custom' &&
               (policy.rows === null ? (
-                <div className={styles.unsupported}>
-                  <p className="hint">{t('auth_files.policy_unsupported')}</p>
+                <div className="flex flex-col items-start gap-2">
+                  <FieldDescription>{t('auth_files.policy_unsupported')}</FieldDescription>
                   <Button
                     variant="secondary"
+                    size="sm"
                     disabled={disabled}
                     onClick={() => onChange(field, { mode: 'custom', rows: [] })}
                   >
@@ -131,11 +132,7 @@ export function AuthFilePolicyFields({
           </div>
         );
       })}
-      {error && (
-        <div className="error-box" role="alert">
-          {t(error)}
-        </div>
-      )}
-    </div>
+      {error ? <FieldError>{t(error)}</FieldError> : null}
+    </FieldGroup>
   );
 }

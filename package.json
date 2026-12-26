@@ -11,7 +11,7 @@
     "test": "bun test",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives",
     "verify": "bun run test && bun run lint && bun run build",
-    "format": "prettier --write \"src/**/*.{ts,tsx,css,scss}\"",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
@@ -47,7 +47,6 @@
     "eslint-plugin-react-refresh": "^0.4.26",
     "globals": "^16.5.0",
     "prettier": "^3.9.10",
-    "sass": "^1.106.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.72.0",

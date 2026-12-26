@@ -1,65 +1,35 @@
-import { ProviderArtwork } from '@/components/common/ProviderArtwork';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/Button';
+import { cn } from 'cn';
 import { EmptyState } from '@/components/ayane/empty-state';
-import { Skeleton } from '@/components/ui/Skeleton';
-import { IconChevronLeft, IconFilterAll, IconNetwork, IconPlus } from '@/components/ui/icons';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ayane/input-group';
+import { Skeleton } from '@/components/ayane/skeleton';
+import { SegmentedControl } from '@/components/ayane/toggle-group';
+import { ProviderLogo } from '@/components/common/ProviderLogo';
+import { Button } from '@/components/ui/Button';
+import { IconChevronLeft, IconPlus } from '@/components/ui/icons';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { FloatingSaveBar } from '@/features/config/components/FloatingSaveBar';
 import { useEdgeSwipeBack } from '@/hooks/useEdgeSwipeBack';
 import type { ModelRulesKind, ModelRulesStatus } from './useModelRulesData';
-import styles from './ModelRules.module.scss';
 
-export type SegmentOption<T extends string> = { value: T; label: string };
-
-type SegmentedProps<T extends string> = {
-  label: string;
-  value: T;
-  options: readonly SegmentOption<T>[];
-  onChange: (value: T) => void;
-  disabled?: boolean;
-};
-
-export function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-  disabled = false,
-}: SegmentedProps<T>) {
-  return (
-    <div className={styles.segmented} role="group" aria-label={label}>
-      {options.map((option) => {
-        const active = option.value === value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            className={`${styles.segment} ${active ? styles.segmentActive : ''}`}
-            aria-pressed={active}
-            disabled={disabled}
-            onClick={() => {
-              if (!active) onChange(option.value);
-            }}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
-  );
+/** Unsaved edits of a provider. */
+export function UnsavedDot({ label }: { label: string }) {
+  return <span role="img" aria-label={label} className="size-1.5 shrink-0 rounded-full bg-warn" />;
 }
 
 export type ProviderRailItem = {
   key: string;
   label: string;
-  icon: string | null;
   /** 该 provider 下的规则 / 映射条数；0 表示尚未配置。 */
   count: number;
   dirty: boolean;
   /** No account and no rule: offered as a suggestion instead of taking a line. */
   idle?: boolean;
 };
+
+/** The providers beside their rules, above them on narrow screens. */
+const WITH_RAIL = 'grid items-start gap-panels lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-6';
 
 type ProviderRailProps = {
   items: readonly ProviderRailItem[];
@@ -73,7 +43,7 @@ type ProviderRailProps = {
 export function ProviderRail({ items, selected, total, disabled, onSelect }: ProviderRailProps) {
   const { t } = useTranslation();
   const [custom, setCustom] = useState('');
-  const railRef = useRef<HTMLElement | null>(null);
+  const railRef = useRef<HTMLDivElement | null>(null);
   const suggestionsId = useId();
 
   // 窄屏下导轨横向滚动：把当前项带回视野。只动导轨自身的 scrollLeft，不牵动页面滚动。
@@ -97,64 +67,50 @@ export function ProviderRail({ items, selected, total, disabled, onSelect }: Pro
   };
 
   return (
-    <nav className={styles.rail} aria-label={t('model_rules.rail_label')} ref={railRef}>
-      <div className={styles.railList}>
-        <button
-          type="button"
-          className={`${styles.railItem} ${selected === '' ? styles.railItemActive : ''}`}
-          aria-current={selected === '' ? 'true' : undefined}
-          onClick={() => onSelect('')}
-        >
-          <span className={styles.railIcon} aria-hidden="true">
-            <IconFilterAll size={15} />
-          </span>
-          <span className={styles.railLabel}>{t('model_rules.scope_all')}</span>
-          {total > 0 && <span className={styles.railCount}>{total}</span>}
-        </button>
+    <nav
+      className="flex min-w-0 flex-col gap-2 lg:sticky lg:top-4"
+      aria-label={t('model_rules.rail_label')}
+    >
+      <div
+        ref={railRef}
+        className="flex scrollbar-none gap-1 overflow-x-auto lg:max-h-[calc(100dvh-12rem)] lg:flex-col lg:overflow-y-auto"
+      >
+        <RailButton active={selected === ''} count={total} onClick={() => onSelect('')}>
+          {t('model_rules.scope_all')}
+        </RailButton>
         {items
           .filter((item) => !item.idle)
-          .map((item) => {
-            const active = item.key === selected;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                className={`${styles.railItem} ${active ? styles.railItemActive : ''}`}
-                aria-current={active ? 'true' : undefined}
-                onClick={() => onSelect(item.key)}
-              >
-                <span className={styles.railIcon} aria-hidden="true">
-                  <ProviderArtwork provider={item.key} src={item.icon}>
-                    <IconNetwork size={15} />
-                  </ProviderArtwork>
-                </span>
-                <span className={styles.railLabel}>{item.label}</span>
-                {item.dirty ? (
-                  <span
-                    className={styles.railDirty}
-                    role="img"
-                    aria-label={t('model_rules.unsaved_mark')}
-                  />
-                ) : null}
-                {item.count > 0 && <span className={styles.railCount}>{item.count}</span>}
-              </button>
-            );
-          })}
+          .map((item) => (
+            <RailButton
+              key={item.key}
+              provider={item.key}
+              active={item.key === selected}
+              count={item.count}
+              dirtyLabel={item.dirty ? t('model_rules.unsaved_mark') : undefined}
+              onClick={() => onSelect(item.key)}
+            >
+              {item.label}
+            </RailButton>
+          ))}
       </div>
-      <form className={styles.railCustom} onSubmit={submitCustom}>
-        <IconPlus size={14} aria-hidden="true" />
-        <input
-          value={custom}
-          onChange={(event) => setCustom(event.target.value)}
-          placeholder={t('model_rules.custom_provider_placeholder')}
-          aria-label={t('model_rules.custom_provider_label')}
-          disabled={disabled}
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          enterKeyHint="go"
-          list={suggestionsId}
-        />
+      <form onSubmit={submitCustom}>
+        <InputGroup>
+          <InputGroupAddon>
+            <IconPlus aria-hidden="true" />
+          </InputGroupAddon>
+          <InputGroupInput
+            value={custom}
+            onChange={(event) => setCustom(event.target.value)}
+            placeholder={t('model_rules.custom_provider_placeholder')}
+            aria-label={t('model_rules.custom_provider_label')}
+            disabled={disabled}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            enterKeyHint="go"
+            list={suggestionsId}
+          />
+        </InputGroup>
         <datalist id={suggestionsId}>
           {items
             .filter((item) => item.idle)
@@ -166,6 +122,40 @@ export function ProviderRail({ items, selected, total, disabled, onSelect }: Pro
         </datalist>
       </form>
     </nav>
+  );
+}
+
+function RailButton({
+  provider,
+  active,
+  count,
+  dirtyLabel,
+  onClick,
+  children,
+}: {
+  /** Shows its logo; "All" has none. */
+  provider?: string;
+  active: boolean;
+  count: number;
+  dirtyLabel?: string;
+  onClick: () => void;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        'flex h-9 shrink-0 items-center gap-2.5 rounded-sm px-2.5 text-left font-medium text-fg-2 transition-colors duration-(--t-base) ease-ui hover:bg-glint hover:text-fg-1 focus-visible:-outline-offset-2 pointer-coarse:h-10',
+        active && 'bg-surface-2 text-fg-1 hover:bg-surface-2'
+      )}
+      aria-current={active ? 'true' : undefined}
+      onClick={onClick}
+    >
+      {provider ? <ProviderLogo provider={provider} className="size-4.5" /> : null}
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      {dirtyLabel ? <UnsavedDot label={dirtyLabel} /> : null}
+      {count > 0 && <span className="text-xs text-fg-3 tabular-nums">{count}</span>}
+    </button>
   );
 }
 
@@ -227,38 +217,44 @@ export function ModelRulesWorkspace({
   }, [canSave, dirty, onSave]);
 
   return (
-    <div className={styles.page} ref={swipeRef}>
-      <header className={styles.header}>
-        <button type="button" className={styles.back} onClick={onBack}>
-          <IconChevronLeft size={16} aria-hidden="true" />
+    <div
+      className="flex flex-1 flex-col gap-panels"
+      // Room for the save bar.
+      style={{ paddingBottom: 'var(--config-action-bar-height, 0px)' }}
+      ref={swipeRef}
+    >
+      <div className="flex flex-col gap-1">
+        <button
+          type="button"
+          className="inline-flex items-center gap-1 self-start text-xs text-fg-3 hover:text-fg-1 pointer-coarse:min-h-10"
+          onClick={onBack}
+        >
+          <IconChevronLeft size={14} aria-hidden="true" />
           {t('nav.auth_files')}
         </button>
-        <div className={styles.headRow}>
-          <h1 className={styles.title}>{t('model_rules.section_label')}</h1>
-          <Segmented<ModelRulesKind>
-            label={t('model_rules.section_label')}
-            value={kind}
-            onChange={onSwitchKind}
-            options={[
-              { value: 'excluded', label: t('model_rules.kind_excluded') },
-              { value: 'alias', label: t('model_rules.kind_alias') },
-            ]}
-          />
-          {status === 'ready' && headerExtra ? (
-            <div className={styles.headExtra}>{headerExtra}</div>
-          ) : null}
-        </div>
-      </header>
+        <PageHeader
+          title={t('model_rules.section_label')}
+          actions={
+            <>
+              {status === 'ready' ? headerExtra : null}
+              <SegmentedControl<ModelRulesKind>
+                aria-label={t('model_rules.section_label')}
+                value={kind}
+                onValueChange={onSwitchKind}
+                options={[
+                  { value: 'excluded', label: t('model_rules.kind_excluded') },
+                  { value: 'alias', label: t('model_rules.kind_alias') },
+                ]}
+              />
+            </>
+          }
+        />
+      </div>
 
       {status === 'loading' ? (
-        <div className={styles.workspace} aria-busy="true" aria-label={t('common.loading')}>
-          <div className={styles.railSkeleton} aria-hidden="true">
-            <Skeleton height={220} />
-          </div>
-          <div className={styles.stage} aria-hidden="true">
-            <Skeleton height={148} />
-            <Skeleton height={148} />
-          </div>
+        <div className={WITH_RAIL} aria-busy="true" aria-label={t('common.loading')}>
+          <Skeleton className="h-52 rounded-md max-lg:hidden" />
+          <Skeleton className="h-52 rounded-md" />
         </div>
       ) : status === 'unsupported' ? (
         <EmptyState title={unsupportedTitle} description={unsupportedDescription} />
@@ -267,15 +263,15 @@ export function ModelRulesWorkspace({
           title={t('notification.refresh_failed')}
           description={errorMessage || undefined}
           action={
-            <Button variant="secondary" size="sm" onClick={onRetry}>
+            <Button variant="secondary" onClick={onRetry}>
               {t('common.refresh')}
             </Button>
           }
         />
       ) : (
-        <div className={`${styles.workspace} ${rail ? '' : styles.workspaceWide}`}>
+        <div className={rail ? WITH_RAIL : undefined}>
           {rail}
-          <div className={styles.stage}>{children}</div>
+          <div className="flex min-w-0 flex-col gap-panels">{children}</div>
         </div>
       )}
 

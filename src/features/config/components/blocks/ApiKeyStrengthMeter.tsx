@@ -1,19 +1,19 @@
-import { memo, useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cn } from 'cn';
 import {
   API_KEY_STRENGTH_SEGMENTS,
   evaluateApiKeyStrength,
   type ApiKeyStrengthTier,
 } from '@/utils/apiKeyStrength';
 import { segmentFillDelayMs } from './shared';
-import styles from './Blocks.module.scss';
 
-// 三档语义色 + 段数承担第四档的区分：翡翠绿留给「活的流量」，此处用语义 success。
-const TIER_COLORS: Record<ApiKeyStrengthTier, string> = {
-  weak: 'var(--error-color)',
-  fair: 'var(--amber-color)',
-  good: 'var(--success-color)',
-  strong: 'var(--success-color)',
+/** 三档语义色；第四档由段数区分。 */
+const TIER_COLORS: Record<ApiKeyStrengthTier, { fill: string; text: string }> = {
+  weak: { fill: 'bg-negative', text: 'text-negative' },
+  fair: { fill: 'bg-warn', text: 'text-warn' },
+  good: { fill: 'bg-positive', text: 'text-positive' },
+  strong: { fill: 'bg-positive', text: 'text-positive' },
 };
 
 const SEGMENT_INDEXES = Array.from({ length: API_KEY_STRENGTH_SEGMENTS }, (_, index) => index);
@@ -38,16 +38,9 @@ export const ApiKeyStrengthMeter = memo(function ApiKeyStrengthMeter({ value }: 
     : t(`config_management.visual.api_keys.strength.${tier}`);
 
   return (
-    <div
-      className={styles.strengthMeter}
-      style={
-        {
-          '--strength-color': empty ? 'var(--text-quaternary)' : TIER_COLORS[tier],
-        } as CSSProperties
-      }
-    >
+    <div className="mt-2 flex flex-col gap-1.5">
       <div
-        className={styles.strengthTrack}
+        className="flex gap-1"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={API_KEY_STRENGTH_SEGMENTS}
@@ -56,20 +49,22 @@ export const ApiKeyStrengthMeter = memo(function ApiKeyStrengthMeter({ value }: 
         aria-label={t('config_management.visual.api_keys.strength.label')}
       >
         {SEGMENT_INDEXES.map((index) => (
-          <span key={index} className={styles.strengthSegment}>
+          <span key={index} className="h-1 flex-1 overflow-hidden rounded-xs ay-inset">
             <span
-              className={styles.strengthSegmentFill}
+              className={cn(
+                'block h-full opacity-0 transition-opacity duration-(--t-base) data-[filled=true]:opacity-100',
+                TIER_COLORS[tier].fill
+              )}
               data-filled={index < segments}
-              style={
-                {
-                  '--segment-delay': `${segmentFillDelayMs(index, segments, cascadeFrom)}ms`,
-                } as CSSProperties
-              }
+              style={{ transitionDelay: `${segmentFillDelayMs(index, segments, cascadeFrom)}ms` }}
             />
           </span>
         ))}
       </div>
-      <span className={styles.strengthLabel} aria-hidden="true">
+      <span
+        className={cn('text-xs', empty ? 'text-fg-3' : TIER_COLORS[tier].text)}
+        aria-hidden="true"
+      >
         {empty ? '—' : tierLabel}
       </span>
     </div>

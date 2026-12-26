@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cn } from 'cn';
+import { Badge } from '@/components/ayane/badge';
 import { Button } from '@/components/ui/Button';
 import { IconCheck, IconSearch } from '@/components/ui/icons';
 import {
@@ -7,7 +9,6 @@ import {
   type ExclusionStats,
   type ModelExclusionState,
 } from './excludedModelRules';
-import styles from './ExcludedModelsPicker.module.scss';
 
 export interface ExcludedModelCandidate {
   id: string;
@@ -24,8 +25,6 @@ interface ExcludedModelsPanelProps {
   onClear: () => void;
   disabled: boolean;
   listboxId: string;
-  /** 展开后是否把焦点送进搜索框（键盘展开时为 true，鼠标点开时也为 true）。 */
-  autoFocus: boolean;
   /** 收起面板并把焦点还给 trigger。 */
   onDismiss: () => void;
 }
@@ -43,7 +42,6 @@ export function ExcludedModelsPanel({
   onClear,
   disabled,
   listboxId,
-  autoFocus,
   onDismiss,
 }: ExcludedModelsPanelProps) {
   const { t } = useTranslation();
@@ -62,17 +60,16 @@ export function ExcludedModelsPanel({
   const activeId = activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined;
 
   useLayoutEffect(() => {
-    if (!autoFocus) return;
     // preventScroll：裸 focus() 会把外层 Sheet 的滚动猛拽过来，动画中途还会把面板顶出视野。
     inputRef.current?.focus({ preventScroll: true });
-  }, [autoFocus]);
+  }, []);
 
   useEffect(() => {
-    if (!autoFocus || activeIndex < 0) return;
+    if (activeIndex < 0) return;
     document
       .getElementById(`${listboxId}-opt-${activeIndex}`)
       ?.scrollIntoView({ block: 'nearest' });
-  }, [activeIndex, autoFocus, listboxId]);
+  }, [activeIndex, listboxId]);
 
   const toggleAt = (index: number) => {
     const candidate = visible[index];
@@ -124,13 +121,13 @@ export function ExcludedModelsPanel({
   };
 
   return (
-    <div className={styles.panel}>
-      <div className={styles.searchRow}>
-        <IconSearch size={14} className={styles.searchIcon} aria-hidden="true" />
+    <div className="overflow-hidden rounded-sm border border-line-2 bg-well">
+      <div className="flex items-center gap-2 border-b border-line px-2.5 text-fg-3">
+        <IconSearch size={14} className="shrink-0" aria-hidden="true" />
         <input
           ref={inputRef}
           type="text"
-          className={styles.search}
+          className="h-9 w-full min-w-0 bg-transparent text-sm text-fg-1 outline-none placeholder:text-fg-4 pointer-coarse:h-10"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -149,13 +146,13 @@ export function ExcludedModelsPanel({
 
       <div
         id={listboxId}
-        className={styles.list}
+        className="max-h-72 overflow-y-auto overscroll-contain p-1"
         role="listbox"
         aria-multiselectable="true"
         aria-label={t('excluded_models.list_aria')}
       >
         {visible.length === 0 ? (
-          <p className={styles.noResults}>
+          <p className="px-2 py-3 text-fg-3">
             {query.trim()
               ? t('excluded_models.no_results', { query: query.trim() })
               : t('excluded_models.catalog_empty')}
@@ -175,13 +172,12 @@ export function ExcludedModelsPanel({
         )}
       </div>
 
-      <div className={styles.footer}>
-        <span className={styles.footerCount}>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line py-1 pr-1 pl-2.5">
+        <span className="text-xs text-fg-3 tabular-nums">
           {t('excluded_models.footer_count', { excluded: stats.excluded, total: stats.total })}
         </span>
-        <span className={styles.footerActions}>
+        <span className="flex gap-1">
           <Button
-            type="button"
             variant="ghost"
             size="sm"
             onClick={onSelectAll}
@@ -190,7 +186,6 @@ export function ExcludedModelsPanel({
             {t('excluded_models.select_all')}
           </Button>
           <Button
-            type="button"
             variant="ghost"
             size="sm"
             onClick={onClear}
@@ -227,22 +222,10 @@ function ExcludedModelRow({
   const lockedByRule = state.state === 'excluded' && state.by === 'wildcard';
   const wildcardReason =
     state.state === 'excluded' && (state.by === 'wildcard' || state.by === 'both')
-      ? {
-          text:
-            state.by === 'wildcard'
-              ? t('excluded_models.wildcard_locked', { rule: state.rule })
-              : t('excluded_models.also_wildcard', { rule: state.rule }),
-        }
+      ? state.by === 'wildcard'
+        ? t('excluded_models.wildcard_locked', { rule: state.rule })
+        : t('excluded_models.also_wildcard', { rule: state.rule })
       : null;
-
-  const rowClass = [
-    styles.row,
-    excluded ? styles.rowExcluded : '',
-    lockedByRule ? styles.rowLocked : '',
-    highlighted ? styles.rowHighlighted : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
 
   return (
     <div
@@ -253,23 +236,32 @@ function ExcludedModelRow({
       tabIndex={-1}
       aria-selected={excluded}
       aria-disabled={lockedByRule || undefined}
-      className={rowClass}
+      className={cn(
+        'flex min-h-8 cursor-pointer items-start gap-2.5 rounded-xs px-2 py-1.5 pointer-coarse:min-h-10',
+        highlighted && 'bg-surface-2',
+        lockedByRule && 'cursor-not-allowed'
+      )}
       onMouseEnter={onHover}
       onClick={onToggle}
     >
-      <span className={styles.checkbox} aria-hidden="true">
+      <span
+        aria-hidden="true"
+        className={cn(
+          'mt-px grid size-4 shrink-0 place-items-center rounded-xs border border-line-2 ay-well text-on-brand',
+          excluded && 'border-brand bg-brand shadow-none',
+          lockedByRule && 'opacity-45'
+        )}
+      >
         {excluded ? <IconCheck size={12} /> : null}
       </span>
-      <span className={styles.rowText}>
-        <span className={styles.rowId}>{candidate.id}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="font-mono wrap-anywhere text-fg-1">{candidate.id}</span>
         {candidate.displayName && candidate.displayName !== candidate.id ? (
-          <span className={styles.rowDisplayName}>{candidate.displayName}</span>
+          <span className="text-xs text-fg-3">{candidate.displayName}</span>
         ) : null}
-        {wildcardReason ? <span className={styles.rowReason}>{wildcardReason.text}</span> : null}
+        {wildcardReason ? <span className="text-xs text-fg-3">{wildcardReason}</span> : null}
       </span>
-      {wildcardReason ? (
-        <span className={styles.badge}>{t('excluded_models.badge_wildcard')}</span>
-      ) : null}
+      {wildcardReason ? <Badge>{t('excluded_models.badge_wildcard')}</Badge> : null}
     </div>
   );
 }

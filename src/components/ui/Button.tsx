@@ -38,7 +38,7 @@ export function Button({
       variant={VARIANTS[variant]}
       size={size === 'sm' ? 'sm' : 'default'}
       disabled={disabled || loading}
-      className={cn('btn', fullWidth && 'w-full', className)}
+      className={cn(fullWidth && 'w-full', className)}
       {...rest}
     >
       {loading ? <Spinner size="sm" aria-hidden /> : null}

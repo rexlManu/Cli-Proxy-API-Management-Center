@@ -116,10 +116,10 @@ describe('provider form notes', () => {
       en.providersPage.behavior.rebuildMidSystemMessage,
       en.providersPage.behavior.rebuildMidSystemMessageHint
     );
-    // The behavior checkbox keeps pointing at the same hidden copy as its InfoTip.
+    // The behavior switch keeps pointing at the same hidden copy as its InfoTip.
     const tip = tipFor(html, en.providersPage.behavior.rebuildMidSystemMessage)!;
     expect(html).toMatch(
-      new RegExp(`<input type="checkbox"[^>]*aria-describedby="${describedBy(tip)}"`)
+      new RegExp(`<span[^>]*role="switch"[^>]*aria-describedby="${describedBy(tip)}"`)
     );
     expectNoTipInsideLabel(html);
   });
@@ -127,7 +127,8 @@ describe('provider form notes', () => {
   test('runtime policy section explanation rides on the cooling label', () => {
     const html = renderBase('gemini');
     const policy = en.providersPage.runtimePolicy;
-    expect(html).not.toContain('<p ');
+    // Never as a visible paragraph.
+    expect(html).not.toContain(`>${escapeHtml(policy.description)}</p>`);
     expectNote(html, policy.cooling, policy.description);
     expectNote(html, policy.retry, policy.retryHint);
   });
@@ -146,11 +147,9 @@ describe('provider form notes', () => {
     expectNote(html, form.modelImage, form.modelImageHint);
     const tip = tipFor(html, form.modelImage)!;
     expect(tip).not.toContain('disabled=""');
-    expect(html).toMatch(
-      new RegExp(
-        `<input type="checkbox"[^>]*disabled=""[^>]*aria-describedby="${describedBy(tip)}"`
-      )
-    );
+    const control = /<span[^>]*role="switch"[^>]*>/.exec(html)![0];
+    expect(control).toContain('data-disabled=""');
+    expect(describedBy(control)).toBe(describedBy(tip));
     // Without a note it is just the plain row.
     const plain = render(
       createElement(CheckboxField, { label: 'Plain', checked: true, onChange: () => {} })
@@ -178,7 +177,7 @@ test('the Kimi form explains blocked protocols and defaults to an available alte
     i18n.t('providersPage.kimi.ambiguousProtocols', { protocols: kimi.protocols.openai })
   );
   expect(partial).toMatch(
-    new RegExp(`aria-expanded="true"[^>]*><span>${kimi.protocols.claude}</span>`)
+    new RegExp(`aria-expanded="true"[^>]*><span[^>]*>${kimi.protocols.claude}</span>`)
   );
   const blocked = renderKimi(['openai', 'codex', 'claude']);
   expect(blocked).toContain('role="alert"');

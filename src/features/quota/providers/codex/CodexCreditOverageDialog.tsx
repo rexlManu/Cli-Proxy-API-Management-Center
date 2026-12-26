@@ -4,19 +4,14 @@
  * a successful retry does not prove that the earlier request has finished.
  */
 
-import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import type { CodexCreditOverageEntry, CodexCreditOverageOperation } from '@/types';
-import {
-  formatCodexCreditOverageConfirmedAt,
-  resolveCodexCreditOverageState,
-  codexCreditOverageWriteBlocked,
-  type CodexCreditOverageContext,
-} from './creditOverage';
+import { Choice, ChoiceList } from '../../components/ChoiceList';
+import { codexCreditOverageWriteBlocked, type CodexCreditOverageContext } from './creditOverage';
 import type { CodexCreditOverageFeedback } from './useCodexCreditOverage';
-import styles from './CodexCreditOverage.module.scss';
+import { CreditOverageState } from './CreditOverageState';
 
 export interface CodexCreditOverageDialogProps {
   open: boolean;
@@ -51,7 +46,6 @@ export function CodexCreditOverageDialog({
   onClose,
 }: CodexCreditOverageDialogProps) {
   const { t } = useTranslation();
-  const groupName = useId();
   const pending = pendingTarget !== null;
   const writesBlocked = writeDisabled || !contextCurrent;
   const saveDisabled =
@@ -62,7 +56,6 @@ export function CodexCreditOverageDialog({
   const unconfirmed =
     operation?.status === 'unconfirmed' ||
     (operation?.status === 'writing' && operation.unconfirmed);
-  const state = resolveCodexCreditOverageState(entry);
   const hasBalance = context.creditsUnlimited || context.creditBalance !== null;
   const balance = context.creditsUnlimited
     ? t('codex_quota.credit_unlimited')
@@ -88,75 +81,64 @@ export function CodexCreditOverageDialog({
         </Button>
       }
     >
-      <dl className={styles.facts}>
-        <div className={styles.fact}>
-          <dt>{t('codex_quota.credit_overage_account')}</dt>
-          <dd>{context.accountLabel}</dd>
-        </div>
-        {hasBalance && (
-          <div className={styles.fact}>
-            <dt>{t('codex_quota.credit_balance_label')}</dt>
-            <dd>{balance}</dd>
+      <div className="flex flex-col gap-4">
+        <dl className="grid grid-cols-[minmax(7em,auto)_minmax(0,1fr)] gap-x-4 gap-y-1.5 *:contents [&_dt]:text-fg-3">
+          <div>
+            <dt>{t('codex_quota.credit_overage_account')}</dt>
+            <dd className="wrap-anywhere text-fg-1">{context.accountLabel}</dd>
           </div>
-        )}
-        <div className={styles.fact}>
-          <dt>{t('codex_quota.credit_overage_current')}</dt>
-          <dd>
-            <span className={styles.status} data-state={state}>
-              {t(`codex_quota.credit_overage_state_${state}`)}
-            </span>
-            {entry?.status === 'known' && (
-              <span className={styles.confirmedAt}>
-                {t('codex_quota.credit_overage_confirmed_at', {
-                  time: formatCodexCreditOverageConfirmedAt(entry.at),
-                })}
-              </span>
+          {hasBalance && (
+            <div>
+              <dt>{t('codex_quota.credit_balance_label')}</dt>
+              <dd className="text-fg-1 tabular-nums">{balance}</dd>
+            </div>
+          )}
+          <div>
+            <dt>{t('codex_quota.credit_overage_current')}</dt>
+            <dd className="flex flex-wrap items-baseline gap-x-2">
+              <CreditOverageState entry={entry} />
+            </dd>
+          </div>
+        </dl>
+        <div className="flex flex-col gap-2">
+          <p>{t('codex_quota.credit_overage_intro')}</p>
+          <p className="text-fg-3">
+            {t('codex_quota.credit_overage_scope_note')}
+            {sharedCredentialCount > 1 && (
+              <> {t('codex_quota.credit_overage_shared_note', { total: sharedCredentialCount })}</>
             )}
-          </dd>
+          </p>
         </div>
-      </dl>
-      <p className={styles.intro}>{t('codex_quota.credit_overage_intro')}</p>
-      <p className={styles.scope}>
-        {t('codex_quota.credit_overage_scope_note')}
-        {sharedCredentialCount > 1 && (
-          <> {t('codex_quota.credit_overage_shared_note', { total: sharedCredentialCount })}</>
-        )}
-      </p>
-      <div
-        className={styles.choices}
-        role="radiogroup"
-        aria-label={t('codex_quota.credit_overage_label')}
-      >
-        {[true, false].map((value) => (
-          <label key={String(value)} className={styles.choice}>
-            <input
-              type="radio"
-              name={groupName}
+        <ChoiceList
+          aria-label={t('codex_quota.credit_overage_label')}
+          value={selection === null ? null : String(selection)}
+          onValueChange={(value) => onSelect(value === 'true')}
+        >
+          {[true, false].map((value) => (
+            <Choice
+              key={String(value)}
               value={String(value)}
-              checked={selection === value}
-              onChange={() => onSelect(value)}
               disabled={
                 pending || writesBlocked || codexCreditOverageWriteBlocked(operation, value)
               }
-            />
-            <span>
+            >
               {t(value ? 'codex_quota.credit_overage_allow' : 'codex_quota.credit_overage_block')}
-            </span>
-          </label>
-        ))}
+            </Choice>
+          ))}
+        </ChoiceList>
+        {feedbackMessage && (
+          <div
+            data-tone={feedbackTone}
+            className="flex flex-col gap-2 wrap-anywhere text-warn data-[tone=error]:text-negative"
+            role={feedbackTone === 'error' ? 'alert' : 'status'}
+          >
+            <p>{feedbackMessage}</p>
+            {activeFeedback && contextMessage && activeFeedback.message !== contextMessage && (
+              <p>{contextMessage}</p>
+            )}
+          </div>
+        )}
       </div>
-      {feedbackMessage && (
-        <div
-          className={styles.feedback}
-          data-tone={feedbackTone}
-          role={feedbackTone === 'error' ? 'alert' : 'status'}
-        >
-          <p>{feedbackMessage}</p>
-          {activeFeedback && contextMessage && activeFeedback.message !== contextMessage && (
-            <p>{contextMessage}</p>
-          )}
-        </div>
-      )}
     </Modal>
   );
 }

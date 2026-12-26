@@ -1,8 +1,9 @@
 import { useRef, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cn } from 'cn';
+import { Badge } from '@/components/ayane/badge';
 import { Select } from '@/components/ui/Select';
 import { CONFIG_TAB_IDS, configPanelDomId, configTabDomId, type ConfigTabId } from '../constants';
-import styles from './SectionNav.module.scss';
 
 export type SectionNavProps = {
   active: ConfigTabId;
@@ -41,7 +42,6 @@ export function SectionNav({
   if (compact) {
     return (
       <Select
-        className={styles.select}
         value={active}
         ariaLabel={t('config_management.sections_label')}
         disabled={disabled}
@@ -71,7 +71,7 @@ export function SectionNav({
 
   return (
     <div
-      className={styles.nav}
+      className="sticky top-6 flex flex-col gap-0.5"
       role="tablist"
       aria-orientation="vertical"
       aria-label={t('config_management.sections_label')}
@@ -91,18 +91,23 @@ export function SectionNav({
             aria-controls={isActive ? configPanelDomId(id) : undefined}
             aria-label={[label, ...state].join(', ')}
             tabIndex={isActive ? 0 : -1}
-            className={isActive ? `${styles.item} ${styles.itemActive}` : styles.item}
+            className={cn(
+              'relative flex min-h-8 items-center justify-between gap-2 rounded-sm px-3 py-1.5 text-left text-sm font-medium text-fg-3 transition-colors duration-(--t-base)',
+              'hover:bg-glint hover:text-fg-1 disabled:pointer-events-none disabled:opacity-45 pointer-coarse:min-h-10',
+              isActive &&
+                'bg-surface-2 text-fg-1 before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-xs before:bg-brand hover:bg-surface-2'
+            )}
             disabled={disabled}
             onClick={() => onChange(id)}
             onKeyDown={handleKeyDown}
           >
-            <span>{label}</span>
+            <span className="min-w-0 wrap-anywhere">{label}</span>
             {errors > 0 ? (
-              <span className={styles.errors} aria-hidden="true">
+              <Badge variant="negative" size="sm" aria-hidden="true">
                 {errors}
-              </span>
+              </Badge>
             ) : dirty ? (
-              <span className={styles.dirty} aria-hidden="true" />
+              <span className="size-1.5 shrink-0 rounded-full bg-warn" aria-hidden="true" />
             ) : null}
           </button>
         );

@@ -1,6 +1,6 @@
 import { memo, type CSSProperties } from 'react';
 import { CAT_PIXELS } from './catPixels';
-import styles from './PixelCat.module.scss';
+import styles from './PixelCat.module.css';
 
 export type CatGaze = 'url' | 'key' | null;
 

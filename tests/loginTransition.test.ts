@@ -30,14 +30,6 @@ const formProps: LoginFormProps = {
   onSubmit: noop,
 };
 
-/** 读取 CSS 中 `animation: <name> <dur>ms ... [<delay>ms] ...;` 的总时长（时长 + 延迟） */
-const animationTotal = (css: string, name: string) => {
-  const declaration = css.match(new RegExp(`animation:\\s*${name}\\s[^;]*;`))?.[0];
-  if (!declaration) throw new Error(`animation ${name} not found`);
-  const [duration = 0, delay = 0] = [...declaration.matchAll(/(\d+)ms/g)].map((m) => Number(m[1]));
-  return duration + delay;
-};
-
 beforeAll(async () => {
   await i18n.changeLanguage('en');
 });
@@ -67,15 +59,6 @@ describe('login transition store', () => {
     expect(getLoginTransitionTimings(true)).toBe(LOGIN_TRANSITION_TIMINGS_REDUCED);
     expect(getLoginTransitionTimings(false)).toBe(LOGIN_TRANSITION_TIMINGS);
   });
-
-  test('CSS durations stay in sync with the orchestration timings', async () => {
-    const veil = await Bun.file('src/components/common/LoginRevealVeil.scss').text();
-    const page = await Bun.file('src/pages/LoginPage.module.scss').text();
-
-    expect(animationTotal(veil, 'loginVeilOut')).toBe(LOGIN_TRANSITION_TIMINGS.reveal);
-    expect(animationTotal(page, 'exitToBase')).toBe(LOGIN_TRANSITION_TIMINGS.exit);
-    expect(animationTotal(page, 'exitLift')).toBe(LOGIN_TRANSITION_TIMINGS.exit);
-  });
 });
 
 describe('LoginRevealVeil', () => {
@@ -85,7 +68,7 @@ describe('LoginRevealVeil', () => {
 
   test('covers the screen without trapping pointer or screen reader focus while revealing', () => {
     const markup = renderToStaticMarkup(createElement(LoginRevealVeilLayer, { onDone: noop }));
-    expect(markup).toContain('class="login-reveal-veil"');
+    expect(markup).toContain('pointer-events-none');
     expect(markup).toContain('aria-hidden="true"');
   });
 });

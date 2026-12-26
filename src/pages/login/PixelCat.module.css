@@ -1,0 +1,97 @@
+/* 120px is 3px for each of the 40 columns, so every pixel is the same size. */
+.cat {
+  display: block;
+  flex: none;
+  width: 120px;
+  height: 96px;
+  /* The bitmap ends in one empty row; this puts the paws on the sheet. */
+  margin-bottom: -3px;
+  overflow: visible;
+  fill: var(--brand);
+}
+
+/* A phone with little height, for example above an open keyboard: leave the room to the form. */
+@media (max-width: 767px) and (max-height: 620px) {
+  .cat {
+    display: none;
+  }
+}
+
+.eyes {
+  fill: var(--ink-1);
+}
+
+.eyes rect,
+.star {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.glint {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cat[data-assemble] {
+    .pixel {
+      animation: assemble 560ms var(--ease) var(--delay) backwards;
+    }
+
+    .star {
+      animation: appear 180ms var(--ease) 740ms backwards;
+    }
+
+    .eyes rect {
+      animation: open 140ms var(--ease) 800ms backwards;
+    }
+  }
+
+  .eyes rect {
+    transition:
+      translate var(--t-base) var(--ease),
+      scale var(--t-fast) var(--ease);
+  }
+
+  /* The fields are below the cat. */
+  .cat[data-gaze] .eyes rect {
+    translate: 0 1px;
+  }
+
+  .cat[data-eyes='closed'] .eyes rect {
+    scale: 1 0.2;
+  }
+
+  .cat[data-sparkle] {
+    .star {
+      animation: sparkle 260ms var(--ease);
+    }
+
+    .glint {
+      opacity: 1;
+    }
+  }
+}
+
+@keyframes assemble {
+  from {
+    translate: var(--from);
+  }
+}
+
+@keyframes appear {
+  from {
+    scale: 0;
+  }
+}
+
+@keyframes open {
+  from {
+    scale: 1 0;
+  }
+}
+
+@keyframes sparkle {
+  40% {
+    scale: 1.5;
+  }
+}

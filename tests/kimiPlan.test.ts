@@ -3,8 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '@/i18n';
 import { KIMI_CONFIG } from '@/features/quota/providers/kimi/data';
-import { KimiQuotaBody } from '@/features/quota/providers/kimi/KimiQuotaBody';
-import { bindQuotaClasses, QUOTA_CLASS_KEYS } from '@/features/quota/types';
+import { QuotaDetails } from '@/features/quota/components/QuotaDetails';
 import { apiCallApi, authFilesApi } from '@/services/api';
 import { fetchKimiPlanName, parseKimiPlanName } from '@/services/api/kimiQuota';
 import { useQuotaStore } from '@/stores/useQuotaStore';
@@ -19,7 +18,6 @@ const response = (body: unknown, statusCode = 200) => ({
   header: {},
   bodyText: '',
 });
-const classes = bindQuotaClasses(Object.fromEntries(QUOTA_CLASS_KEYS.map((key) => [key, key])));
 afterEach(() => useQuotaStore.getState().clearQuotaCache());
 
 describe('Kimi plan profile', () => {
@@ -114,9 +112,9 @@ describe('Kimi plan profile', () => {
 
   test('renders the plan even without quota rows, and escapes server text', () => {
     const markup = renderToStaticMarkup(
-      createElement(KimiQuotaBody, {
+      createElement(QuotaDetails, {
+        type: 'kimi',
         quota: { status: 'success', rows: [], planName: '<Vivace>' },
-        classes,
       })
     );
     expect(markup).toContain(i18n.t('kimi_quota.plan_label'));
@@ -125,25 +123,25 @@ describe('Kimi plan profile', () => {
   });
 
   test.each([
-    ['Allegro', 'elitePlanValue'],
-    ['Allegretto', 'premiumPlanValue'],
-    ['Moderato', 'codexPlanValue'],
-    ['Andante', 'codexPlanValue'],
-  ])('renders %s with the matching plan style', (planName, className) => {
+    ['Allegro', 'flagship'],
+    ['Allegretto', 'premium'],
+    ['Moderato', 'standard'],
+    ['Andante', 'standard'],
+  ])('renders %s with the matching plan style', (planName, tier) => {
     const markup = renderToStaticMarkup(
-      createElement(KimiQuotaBody, {
+      createElement(QuotaDetails, {
+        type: 'kimi',
         quota: { status: 'success', rows: [], planName },
-        classes,
       })
     );
-    expect(markup).toContain(`<span class="${className}">${planName}</span>`);
+    expect(markup).toContain(`data-tier="${tier}"`);
   });
 
   test('shows unknown rather than guessing a free or standard plan', () => {
     const markup = renderToStaticMarkup(
-      createElement(KimiQuotaBody, {
+      createElement(QuotaDetails, {
+        type: 'kimi',
         quota: { status: 'success', rows: [], planName: null },
-        classes,
       })
     );
     expect(markup).toContain(i18n.t('kimi_quota.plan_unknown'));

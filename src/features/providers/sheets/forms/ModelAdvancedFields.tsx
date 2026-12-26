@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { OptionalBooleanField } from './NativeKeyFields';
 import { Select } from '@/components/ui/Select';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
-import { FieldLabel } from '@/components/ui/FieldLabel';
+import { Input } from '@/components/ayane/input';
 import { getProviderModelCapabilities } from '../../descriptors';
 import { THINKING_LEVELS } from '../../thinkingLevels';
 import type { ModelEntryInput, ProviderBrand } from '../../types';
-import styles from './sharedForm.module.scss';
+import { CheckboxField, SwitchList } from './CheckboxField';
+import { FieldRow, FormField } from './FormField';
 
 interface ModelAdvancedFieldsProps {
   entry: ModelEntryInput;
@@ -48,19 +49,10 @@ export function ModelAdvancedFields({
           : undefined;
     const hintId = hint ? `${id}-${key}-hint` : undefined;
     return (
-      <div className={styles.field}>
-        <FieldLabel
-          className={styles.labelLine}
-          labelClassName={styles.label}
-          htmlFor={`${id}-${key}`}
-          label={t(`providersPage.modelOptions.${key}`)}
-          hint={hint}
-          hintId={hintId}
-        />
-        <input
+      <FormField label={t(`providersPage.modelOptions.${key}`)} id={`${id}-${key}`} hint={hint}>
+        <Input
           id={`${id}-${key}`}
           aria-describedby={hintId}
-          className={styles.input}
           value={entry[key] ?? ''}
           inputMode={numeric ? 'numeric' : undefined}
           disabled={disabled || (budget && !enabled)}
@@ -73,7 +65,7 @@ export function ModelAdvancedFields({
             })
           }
         />
-      </div>
+      </FormField>
     );
   };
   const checkbox = (
@@ -86,30 +78,22 @@ export function ModelAdvancedFields({
       | 'thinkingDynamicAllowed',
     budget = false
   ) => (
-    <label className={styles.checkboxRow}>
-      <input
-        type="checkbox"
-        role="switch"
-        className={styles.checkboxBox}
-        checked={entry[key] === true}
-        disabled={disabled || (budget && !enabled)}
-        onChange={(event) =>
-          onUpdate({
-            [key]: event.target.checked,
-            ...(budget ? { thinkingBudgetTouched: true } : {}),
-          })
-        }
-      />
-      <span className={styles.checkboxText}>{t(`providersPage.modelOptions.${key}`)}</span>
-    </label>
+    <CheckboxField
+      label={t(`providersPage.modelOptions.${key}`)}
+      checked={entry[key] === true}
+      disabled={disabled || (budget && !enabled)}
+      onChange={(checked) =>
+        onUpdate({ [key]: checked, ...(budget ? { thinkingBudgetTouched: true } : {}) })
+      }
+    />
   );
   return (
     <>
       {capabilities.maxContextLength ? (
-        <div className={styles.fieldRow}>
+        <FieldRow>
           {textField('displayName')}
           {textField('maxContextLength', true)}
-        </div>
+        </FieldRow>
       ) : (
         textField('displayName')
       )}
@@ -122,38 +106,34 @@ export function ModelAdvancedFields({
         />
       ) : null}
       {capabilities.modalities ? (
-        <div className={styles.fieldRow}>
+        <FieldRow>
           {textField('inputModalitiesText')}
           {textField('outputModalitiesText')}
-        </div>
+        </FieldRow>
       ) : null}
-      <div className={styles.switchList}>
+      <SwitchList>
         {checkbox('forceMapping')}
         {capabilities.isCompat ? checkbox('isCompat') : null}
         {capabilities.configurationUpdate ? checkbox('supportConfigurationUpdate') : null}
         {capabilities.modalities ? checkbox('useMaxCompletionTokens') : null}
-      </div>
+      </SwitchList>
       {supportsThinking ? (
-        <fieldset className={styles.thinkingFieldset}>
-          <legend className={styles.label}>{t('providersPage.form.thinkingConfig')}</legend>
-          <div className={styles.field}>
-            <FieldLabel
-              className={styles.labelLine}
-              labelClassName={styles.label}
-              htmlFor={`${id}-thinking-mode`}
-              label={t('providersPage.modelOptions.thinkingMode')}
-              hint={
-                entry.thinkingJson?.trim() ? (
-                  <>
-                    {t('providersPage.modelOptions.thinkingHint')} <br />
-                    {t('providersPage.form.thinkingExistingHint')}
-                  </>
-                ) : (
-                  t('providersPage.modelOptions.thinkingHint')
-                )
-              }
-              hintId={`${id}-thinking-mode-hint`}
-            />
+        <fieldset className="flex min-w-0 flex-col gap-4 border-t border-line pt-4">
+          <legend className="sr-only">{t('providersPage.form.thinkingConfig')}</legend>
+          <FormField
+            label={t('providersPage.modelOptions.thinkingMode')}
+            id={`${id}-thinking-mode`}
+            hint={
+              entry.thinkingJson?.trim() ? (
+                <>
+                  {t('providersPage.modelOptions.thinkingHint')} <br />
+                  {t('providersPage.form.thinkingExistingHint')}
+                </>
+              ) : (
+                t('providersPage.modelOptions.thinkingHint')
+              )
+            }
+          >
             <Select
               id={`${id}-thinking-mode`}
               ariaLabel={t('providersPage.modelOptions.thinkingMode')}
@@ -166,16 +146,16 @@ export function ModelAdvancedFields({
               ariaDescribedBy={`${id}-thinking-mode-hint`}
               onChange={(mode) => onUpdate({ thinkingEnabled: mode === 'custom' })}
             />
-          </div>
-          <div className={styles.fieldRow}>
+          </FormField>
+          <FieldRow>
             {textField('thinkingMin', true, true)}
             {textField('thinkingMax', true, true)}
-          </div>
-          <div className={styles.switchList}>
+          </FieldRow>
+          <SwitchList>
             {checkbox('thinkingZeroAllowed', true)}
             {checkbox('thinkingDynamicAllowed', true)}
-          </div>
-          <div className={styles.thinkingLevelGrid}>
+          </SwitchList>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-3 pointer-coarse:gap-y-5">
             {THINKING_LEVELS.map((level) => (
               <SelectionCheckbox
                 key={level}
@@ -190,12 +170,11 @@ export function ModelAdvancedFields({
                       : THINKING_LEVELS.filter((item) => item === level || levels.includes(item)),
                   })
                 }
-                labelClassName={styles.thinkingLevelLabel}
                 label={
-                  <>
-                    <span>{t(`providersPage.form.thinkingLevels.${level}`)}</span>
-                    <code>{level}</code>
-                  </>
+                  <span className="flex flex-wrap items-baseline gap-x-1.5">
+                    {t(`providersPage.form.thinkingLevels.${level}`)}
+                    <code className="font-mono text-xs text-fg-3">{level}</code>
+                  </span>
                 }
               />
             ))}

@@ -1,5 +1,14 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ayane/button';
+import { Input } from '@/components/ayane/input';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/components/ayane/input-group';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ayane/popover';
 import {
   IconArrowDownWideNarrow,
   IconArrowUpNarrowWide,
@@ -11,7 +20,6 @@ import { Select } from '@/components/ui/Select';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
 import { getModelPickerView } from '../resourceView';
 import type { ProviderSortBy, SortDir } from '../types';
-import styles from './ResourceToolbar.module.scss';
 
 interface ResourceToolbarProps {
   filter: string;
@@ -38,11 +46,7 @@ export function ResourceToolbar({
   onSelectedModelsChange,
 }: ResourceToolbarProps) {
   const { t } = useTranslation();
-  const popoverId = useId();
-  const [modelsOpen, setModelsOpen] = useState(false);
   const [modelQuery, setModelQuery] = useState('');
-  const modelsRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const sortOptions = useMemo(
     () => [
@@ -52,24 +56,6 @@ export function ResourceToolbar({
     ],
     [t]
   );
-
-  useEffect(() => {
-    if (!modelsOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!modelsRef.current?.contains(event.target as Node)) setModelsOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setModelsOpen(false);
-      triggerRef.current?.focus();
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [modelsOpen]);
 
   const { showSearch, visibleModels } = useMemo(
     () => getModelPickerView(availableModels, modelQuery),
@@ -96,121 +82,108 @@ export function ResourceToolbar({
       : t('providersPage.toolbar.sort.directionDesc');
 
   return (
-    <div className={styles.toolbar}>
-      <label className={styles.search}>
-        <IconSearch size={15} className={styles.searchIcon} aria-hidden="true" />
-        <input
-          type="search"
-          className={styles.searchInput}
+    <div className="flex flex-wrap items-center gap-2">
+      <InputGroup className="flex-1 basis-60 sm:max-w-80">
+        <InputGroupAddon>
+          <IconSearch aria-hidden="true" />
+        </InputGroupAddon>
+        <InputGroupInput
           value={filter}
           onChange={(event) => onFilterChange(event.target.value)}
           placeholder={t('providersPage.connections.search')}
           aria-label={t('providersPage.connections.search')}
         />
         {filter ? (
-          <button
-            type="button"
-            className={styles.searchClear}
-            onClick={() => onFilterChange('')}
-            aria-label={t('providersPage.toolbar.clearFilters')}
-            title={t('providersPage.toolbar.clearFilters')}
-          >
-            <IconX size={13} />
-          </button>
+          <InputGroupAddon align="inline-end">
+            <InputGroupButton
+              size="icon-xs"
+              onClick={() => onFilterChange('')}
+              aria-label={t('providersPage.toolbar.clearFilters')}
+              title={t('providersPage.toolbar.clearFilters')}
+            >
+              <IconX />
+            </InputGroupButton>
+          </InputGroupAddon>
         ) : null}
-      </label>
+      </InputGroup>
 
-      <div className={styles.sort}>
+      <div className="flex gap-1 max-sm:flex-1">
         <Select
           value={sortBy}
           options={sortOptions}
           onChange={(value) => onSortBy(value as ProviderSortBy)}
           ariaLabel={t('providersPage.toolbar.sortBy')}
+          className="sm:w-44"
         />
-        <button
-          type="button"
-          className={styles.iconToggle}
+        <Button
+          size="icon"
           onClick={() => onSortDir(sortDir === 'asc' ? 'desc' : 'asc')}
           aria-label={dirLabel}
           title={dirLabel}
         >
-          {sortDir === 'asc' ? (
-            <IconArrowUpNarrowWide size={15} />
-          ) : (
-            <IconArrowDownWideNarrow size={15} />
-          )}
-        </button>
+          {sortDir === 'asc' ? <IconArrowUpNarrowWide /> : <IconArrowDownWideNarrow />}
+        </Button>
       </div>
 
-      {availableModels.length > 0 && (
-        <div className={styles.models} ref={modelsRef}>
-          <button
-            ref={triggerRef}
-            type="button"
-            className={`${styles.trigger} ${hasModelFilter ? styles.active : ''}`}
-            onClick={() => setModelsOpen((open) => !open)}
-            aria-expanded={modelsOpen}
-            aria-controls={modelsOpen ? popoverId : undefined}
-            aria-haspopup="dialog"
+      {availableModels.length > 0 ? (
+        <Popover>
+          <PopoverTrigger
+            render={<Button className={hasModelFilter ? 'text-brand-hi' : undefined} />}
           >
-            <span>{modelsLabel}</span>
-            <IconChevronDown size={14} aria-hidden="true" />
-          </button>
-          {modelsOpen ? (
-            <div
-              id={popoverId}
-              className={styles.popover}
-              role="dialog"
-              aria-label={t('providersPage.toolbar.filter.allModels')}
-            >
-              {showSearch ? (
-                <input
-                  type="search"
-                  className={styles.popoverSearch}
-                  value={modelQuery}
-                  onChange={(event) => setModelQuery(event.target.value)}
-                  placeholder={t('providersPage.discovery.searchPlaceholder')}
-                  aria-label={t('providersPage.discovery.searchPlaceholder')}
-                  autoFocus
-                />
-              ) : null}
-              {visibleModels.length === 0 ? (
-                <div className={styles.popoverEmpty}>{t('providersPage.toolbar.filter.empty')}</div>
-              ) : (
-                <ul className={styles.popoverList}>
-                  {visibleModels.map((name) => (
-                    <li key={name}>
-                      <SelectionCheckbox
-                        checked={selectedModels.has(name)}
-                        onChange={() => toggleModel(name)}
-                        className={styles.popoverItem}
-                        label={<span className={styles.popoverItemLabel}>{name}</span>}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <div className={styles.popoverFooter}>
-                <button
-                  type="button"
-                  className={styles.popoverAction}
-                  onClick={() => onSelectedModelsChange(new Set(availableModels))}
-                >
-                  {t('providersPage.toolbar.filter.selectAll')}
-                </button>
-                <button
-                  type="button"
-                  className={styles.popoverAction}
-                  onClick={() => onSelectedModelsChange(new Set())}
-                  disabled={!hasModelFilter}
-                >
-                  {t('providersPage.toolbar.filter.clear')}
-                </button>
-              </div>
+            {modelsLabel}
+            <IconChevronDown aria-hidden="true" />
+          </PopoverTrigger>
+          <PopoverContent
+            align="start"
+            aria-label={t('providersPage.toolbar.filter.allModels')}
+            className="w-80 gap-2 p-2"
+          >
+            {showSearch ? (
+              <Input
+                type="search"
+                value={modelQuery}
+                onChange={(event) => setModelQuery(event.target.value)}
+                placeholder={t('providersPage.discovery.searchPlaceholder')}
+                aria-label={t('providersPage.discovery.searchPlaceholder')}
+                autoFocus
+              />
+            ) : null}
+            {visibleModels.length === 0 ? (
+              <p className="px-2 py-3 text-fg-3">{t('providersPage.toolbar.filter.empty')}</p>
+            ) : (
+              <ul className="max-h-72 overflow-y-auto">
+                {visibleModels.map((name) => (
+                  <li key={name} className="flex rounded-sm px-2 hover:bg-surface-2">
+                    <SelectionCheckbox
+                      checked={selectedModels.has(name)}
+                      onChange={() => toggleModel(name)}
+                      className="min-h-8 flex-1 pointer-coarse:min-h-10"
+                      label={<span className="font-mono text-xs wrap-anywhere">{name}</span>}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="flex justify-between gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onSelectedModelsChange(new Set(availableModels))}
+              >
+                {t('providersPage.toolbar.filter.selectAll')}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onSelectedModelsChange(new Set())}
+                disabled={!hasModelFilter}
+              >
+                {t('providersPage.toolbar.filter.clear')}
+              </Button>
             </div>
-          ) : null}
-        </div>
-      )}
+          </PopoverContent>
+        </Popover>
+      ) : null}
     </div>
   );
 }

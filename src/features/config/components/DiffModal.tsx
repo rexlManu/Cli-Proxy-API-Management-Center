@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cn } from 'cn';
 import { Text } from '@codemirror/state';
 import { Chunk } from '@codemirror/merge';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
-import styles from './DiffModal.module.scss';
 
 type DiffModalProps = {
   open: boolean;
@@ -39,6 +39,18 @@ type DiffResult = {
 };
 
 const DIFF_CONTEXT_LINES = 3;
+
+const LINE_WASH: Record<UnifiedLineType, string> = {
+  context: '',
+  addition: 'bg-positive/12',
+  deletion: 'bg-negative/12',
+};
+const PREFIX: Record<UnifiedLineType, { sign: string; className: string }> = {
+  context: { sign: ' ', className: '' },
+  addition: { sign: '+', className: 'text-positive' },
+  deletion: { sign: '-', className: 'text-negative' },
+};
+const LINE_NUMBER = 'w-11 shrink-0 px-2 text-right text-fg-3 tabular-nums select-none max-md:w-9';
 
 const clampPos = (doc: Text, pos: number) => Math.max(0, Math.min(pos, doc.length));
 
@@ -201,8 +213,7 @@ export function DiffModal({
       open={open}
       title={t('config_management.diff.title')}
       onClose={onCancel}
-      width="min(1200px, 90vw)"
-      className={styles.diffModal}
+      width={1120}
       closeDisabled={loading}
       footer={
         <>
@@ -215,42 +226,47 @@ export function DiffModal({
         </>
       }
     >
-      <div className={styles.content}>
-        {diff.hunks.length === 0 ? (
-          <div className={styles.emptyState}>{t('config_management.diff.no_changes')}</div>
-        ) : (
-          <>
-            <p className={styles.fileHeader}>
-              <span className={styles.fileName}>config.yaml</span>
-              <span className={styles.statAdditions}>+{diff.additions}</span>
-              <span className={styles.statDeletions}>−{diff.deletions}</span>
-            </p>
-            <div className={styles.diffBody}>
-              {diff.hunks.map((hunk, hunkIdx) => (
-                <div key={hunkIdx} className={styles.hunk}>
-                  <div className={styles.hunkHeader}>
-                    @@ -{hunk.oldStart},{hunk.oldCount} +{hunk.newStart},{hunk.newCount} @@
-                  </div>
-
-                  {hunk.lines.map((line, lineIdx) => (
-                    <div
-                      key={`${hunkIdx}-${lineIdx}`}
-                      className={`${styles.diffLine} ${styles[line.type]}`}
-                    >
-                      <span className={styles.lineNum}>{line.oldNum ?? ''}</span>
-                      <span className={styles.lineNum}>{line.newNum ?? ''}</span>
-                      <span className={styles.linePrefix}>
-                        {line.type === 'deletion' ? '-' : line.type === 'addition' ? '+' : ' '}
-                      </span>
-                      <code className={styles.lineText}>{line.text || ' '}</code>
-                    </div>
-                  ))}
+      {diff.hunks.length === 0 ? (
+        <p className="text-fg-3">{t('config_management.diff.no_changes')}</p>
+      ) : (
+        <div className="flex min-w-0 flex-col gap-3">
+          <p className="flex gap-3 font-mono text-xs">
+            <span className="text-fg-2">config.yaml</span>
+            <span className="text-positive">+{diff.additions}</span>
+            <span className="text-negative">−{diff.deletions}</span>
+          </p>
+          <div className="flex flex-col gap-2 overflow-hidden rounded-sm ay-inset py-2 font-mono text-xs leading-5">
+            {diff.hunks.map((hunk, hunkIdx) => (
+              <div key={hunkIdx}>
+                <div className="px-3 pb-1 text-fg-3">
+                  @@ -{hunk.oldStart},{hunk.oldCount} +{hunk.newStart},{hunk.newCount} @@
                 </div>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
+                {hunk.lines.map((line, lineIdx) => (
+                  <div
+                    key={`${hunkIdx}-${lineIdx}`}
+                    className={cn('flex min-h-5', LINE_WASH[line.type])}
+                  >
+                    {/* On phones one number column is enough; the sign says which side it is. */}
+                    <span className={cn(LINE_NUMBER, 'max-md:hidden')}>{line.oldNum ?? ''}</span>
+                    <span className={LINE_NUMBER}>{line.newNum ?? ''}</span>
+                    <span
+                      className={cn(
+                        'w-5 shrink-0 text-center select-none',
+                        PREFIX[line.type].className
+                      )}
+                    >
+                      {PREFIX[line.type].sign}
+                    </span>
+                    <code className="min-w-0 flex-1 pr-3 wrap-anywhere whitespace-pre-wrap text-fg-1">
+                      {line.text || ' '}
+                    </code>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </Modal>
   );
 }

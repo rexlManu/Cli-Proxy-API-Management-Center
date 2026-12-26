@@ -3,19 +3,17 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getTypeLabel } from '@/features/authFiles/constants';
-import type { ResolvedTheme } from '@/types';
-import { buildQuotaPool, providerLineColor, type ForecastProvider } from '../quotaForecast';
+import { SegmentedControl } from '@/components/ayane/toggle-group';
+import { buildQuotaPool, type ForecastProvider } from '../quotaForecast';
 import type { AccountWeights, QuotaHistorySample, QuotaScope } from '../quotaHistoryModel';
 import { QuotaChart } from './QuotaChart';
-import { QuotaPanelHead } from './QuotaPanelHead';
-import styles from './QuotaForecast.module.scss';
+import { QuotaChartCard, type QuotaFigure } from './QuotaChartCard';
 
 export type QuotaPanelProps = {
   provider: ForecastProvider;
   samples: readonly QuotaHistorySample[];
   accounts: AccountWeights;
   now: number;
-  resolvedTheme: ResolvedTheme;
 };
 
 export function QuotaForecastCard({
@@ -23,7 +21,6 @@ export function QuotaForecastCard({
   samples,
   accounts,
   now,
-  resolvedTheme,
   showTotal,
 }: QuotaPanelProps & {
   /** Off when the heading above the accounts already gives the total of all models. */
@@ -51,55 +48,52 @@ export function QuotaForecastCard({
   const { days } = pool;
   const name = getTypeLabel(t, provider);
 
+  const figures: QuotaFigure[] = [];
+  if (showTotal || pool.scope !== 'all') {
+    figures.push({
+      label: t('quota_management.weekly_limit'),
+      value: `${Math.round(pool.remaining)}%`,
+      unit: t('quota_management.summary_total', { total: pool.capacity }),
+    });
+  }
+  if (pool.runsOutMs !== null) {
+    figures.push({
+      label: t('quota_management.forecast_runs_out'),
+      value: dayTime.format(pool.runsOutMs),
+    });
+  }
+  if (pool.burn !== null) {
+    figures.push({
+      label: t('quota_management.forecast_burn'),
+      value: t('quota_management.forecast_burn_value', { value: pool.burn.toFixed(1) }),
+    });
+  }
+  const notes = [
+    // Accounts without a recent reading are not part of the pool.
+    pool.accountCount < accounts.size &&
+      t('quota_management.forecast_accounts', { count: pool.accountCount }),
+    pool.topWeight > 1 && t('quota_management.forecast_pro_max', { value: pool.topWeight }),
+  ].filter(Boolean);
+
   return (
-    <section className={styles.panel}>
-      <QuotaPanelHead provider={provider} resolvedTheme={resolvedTheme}>
-        {pools.length > 1 && (
-          <div className={styles.scopes}>
-            {pools.map(({ scope }) => (
-              <button
-                key={scope}
-                type="button"
-                aria-pressed={scope === pool.scope}
-                onClick={() => setSelectedScope(scope)}
-              >
-                {scope === 'fable' ? 'Fable' : t('quota_management.forecast_all_models')}
-              </button>
-            ))}
-          </div>
-        )}
-      </QuotaPanelHead>
-
-      <p className={styles.facts}>
-        {(showTotal || pool.scope !== 'all') && (
-          <span>
-            <strong>{Math.round(pool.remaining)}%</strong>{' '}
-            {t('quota_management.summary_total', { total: pool.capacity })}
-          </span>
-        )}
-        {/* Accounts without a recent reading are not part of the pool. */}
-        {pool.accountCount < accounts.size && (
-          <span>{t('quota_management.forecast_accounts', { count: pool.accountCount })}</span>
-        )}
-        {pool.topWeight > 1 && (
-          <span>{t('quota_management.forecast_pro_max', { value: pool.topWeight })}</span>
-        )}
-        {pool.runsOutMs !== null && (
-          <span>
-            {t('quota_management.forecast_runs_out')}{' '}
-            <strong>{dayTime.format(pool.runsOutMs)}</strong>
-          </span>
-        )}
-        {pool.burn !== null && (
-          <span>
-            {t('quota_management.forecast_burn')}{' '}
-            <strong>
-              {t('quota_management.forecast_burn_value', { value: pool.burn.toFixed(1) })}
-            </strong>
-          </span>
-        )}
-      </p>
-
+    <QuotaChartCard
+      provider={provider}
+      figures={figures}
+      action={
+        pools.length > 1 ? (
+          <SegmentedControl
+            size="sm"
+            aria-label={t('quota_management.weekly_limit')}
+            value={pool.scope}
+            onValueChange={setSelectedScope}
+            options={pools.map(({ scope }) => ({
+              value: scope,
+              label: scope === 'fable' ? 'Fable' : t('quota_management.forecast_all_models'),
+            }))}
+          />
+        ) : null
+      }
+    >
       <QuotaChart
         label={`${name}: ${t('quota_management.weekly_limit')}`}
         recorded={pool.history}
@@ -109,7 +103,6 @@ export function QuotaForecastCard({
         nowMs={now}
         nowLabel={t('quota_management.history_now')}
         yMax={pool.capacity}
-        color={providerLineColor(provider, resolvedTheme)}
         ticks={days.slice(0, -1).map((day, i) => (day + days[i + 1]) / 2)}
         formatX={(tMs) => `${weekday.format(tMs)} ${new Date(tMs).getDate()}`}
         formatY={(value) => `${Math.round(value)}%`}
@@ -122,6 +115,9 @@ export function QuotaForecastCard({
           )
         }
       />
-    </section>
+      {notes.length > 0 ? (
+        <p className="text-xs text-fg-3 tabular-nums">{notes.join(' · ')}</p>
+      ) : null}
+    </QuotaChartCard>
   );
 }

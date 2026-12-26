@@ -141,7 +141,7 @@ describe('provider row', () => {
 
   test('shows name, type, endpoint, keys, models, switch and one named menu', () => {
     const html = row(router);
-    expect(html).toMatch(/<li[^>]*aria-labelledby="([^"]+)"[\s\S]*<button id="\1"/);
+    expect(html).toMatch(/<div role="listitem" aria-labelledby="([^"]+)"[\s\S]*<button id="\1"/);
     for (const text of ['router', 'OpenAI Compatible', 'https://router.example.com/v1']) {
       expect(html).toContain(text);
     }

@@ -50,7 +50,7 @@ describe('sections', () => {
   for (const [id, Section] of Object.entries(sections)) {
     test(`${id}: the title is there for assistive tech only, the section list shows it`, () => {
       const markup = renderSection(Section);
-      expect(markup).toContain(`<h2 class="visually-hidden">${t(`sections.${id}.title`)}</h2>`);
+      expect(markup).toContain(`<h2 class="sr-only">${t(`sections.${id}.title`)}</h2>`);
       expect(markup.match(/<h2\b/g)).toHaveLength(1);
       expect(markup).not.toContain(t(`sections.${id}.description`));
     });
@@ -76,7 +76,7 @@ describe('advanced section copy', () => {
     const row = rowOf(markup, 'devinSensitiveWords');
     expect(row).toContain(t('sections.system.devin_sensitive_words_hint'));
     expect(row).not.toContain('data-info-tip');
-    expect(row).not.toContain('visually-hidden');
+    expect(row).not.toContain('sr-only');
     // The group's scope explanation moved into the group title's InfoTip.
     const header = headerWith(markup, t('sections.system.devin_sensitive_words'));
     expect(header).toContain('data-info-tip');

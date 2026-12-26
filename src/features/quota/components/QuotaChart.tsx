@@ -1,18 +1,20 @@
 /**
- * One line over time: recorded as a solid line, projected as a dashed one, with a marker for
- * now. Drawn at the real pixel width, so text keeps its size on every screen.
+ * One line over time: recorded as a solid line with a soft fade, projected as a dashed one,
+ * with a dot for now. Hover, tap or the arrow keys read a point. Drawn at the real pixel
+ * width, so text keeps its size on every screen.
  */
 
-import { useEffect, useRef, useState } from 'react';
-import type { PointerEvent } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
 import { valueAt, type SeriesPoint } from '../quotaHistoryModel';
-import styles from './QuotaChart.module.scss';
 
-const HEIGHT = 150;
+const HEIGHT = 168;
 const PAD = { left: 42, right: 4, top: 22, bottom: 24 };
 const DEFAULT_WIDTH = 540;
 /** Room one label on the time axis needs, such as "Wed 23" or "10:30 AM". */
 const LABEL_WIDTH = 62;
+/** Presses of an arrow key from one end to the other. */
+const KEY_STEPS = 56;
 
 interface QuotaChartProps {
   label: string;
@@ -23,12 +25,11 @@ interface QuotaChartProps {
   nowMs: number;
   nowLabel: string;
   yMax: number;
-  color: string;
   /** Where the labels of the time axis are centred. */
   ticks: readonly number[];
   formatX: (tMs: number) => string;
   formatY: (value: number) => string;
-  /** Text for the hover readout. */
+  /** Text for the readout. */
   formatHover: (tMs: number, value: number, projected: boolean) => string;
 }
 
@@ -51,15 +52,15 @@ export function QuotaChart({
   nowMs,
   nowLabel,
   yMax,
-  color,
   ticks,
   formatX,
   formatY,
   formatHover,
 }: QuotaChartProps) {
+  const fadeId = useId();
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(DEFAULT_WIDTH);
-  const [hoverMs, setHoverMs] = useState<number | null>(null);
+  const [readMs, setReadMs] = useState<number | null>(null);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -76,12 +77,16 @@ export function QuotaChart({
   const bottom = HEIGHT - PAD.bottom;
   const x = (tMs: number) => PAD.left + ((tMs - fromMs) / (toMs - fromMs)) * plotW;
   const y = (value: number) => bottom - (Math.min(value, yMax) / yMax) * (bottom - PAD.top);
-  const path = (points: readonly SeriesPoint[]) =>
+  const line = (run: { tMs: number; value: number }[]) =>
+    run
+      .map(({ tMs, value }, i) => `${i ? 'L' : 'M'}${x(tMs).toFixed(1)},${y(value).toFixed(1)}`)
+      .join('');
+  const path = (points: readonly SeriesPoint[]) => runs(points).map(line).join('');
+  const area = (points: readonly SeriesPoint[]) =>
     runs(points)
-      .flatMap((run) =>
-        run.map(
-          (point, i) => `${i ? 'L' : 'M'}${x(point.tMs).toFixed(1)},${y(point.value).toFixed(1)}`
-        )
+      .map(
+        (run) =>
+          `${line(run)}L${x(run[run.length - 1].tMs).toFixed(1)},${bottom}L${x(run[0].tMs).toFixed(1)},${bottom}Z`
       )
       .join('');
 
@@ -90,29 +95,62 @@ export function QuotaChart({
   const anchor = (at: number) =>
     at < LABEL_WIDTH / 2 ? 'start' : at > width - LABEL_WIDTH / 2 ? 'end' : 'middle';
 
-  const isProjected = hoverMs !== null && hoverMs > nowMs;
-  const hoverValue = hoverMs === null ? null : valueAt(isProjected ? projected : recorded, hoverMs);
-  const onMove = (event: PointerEvent<SVGSVGElement>) => {
+  const latest = valueAt(recorded, nowMs);
+  const isProjected = readMs !== null && readMs > nowMs;
+  const readValue = readMs === null ? null : valueAt(isProjected ? projected : recorded, readMs);
+
+  const onPointer = (event: PointerEvent<HTMLDivElement>) => {
     const offset = event.clientX - event.currentTarget.getBoundingClientRect().left - PAD.left;
-    setHoverMs(fromMs + Math.min(1, Math.max(0, offset / plotW)) * (toMs - fromMs));
+    setReadMs(fromMs + Math.min(1, Math.max(0, offset / plotW)) * (toMs - fromMs));
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = (toMs - fromMs) / KEY_STEPS;
+    const from = readMs ?? nowMs;
+    const next = {
+      ArrowLeft: Math.max(fromMs, from - step),
+      ArrowRight: Math.min(toMs, from + step),
+      Home: fromMs,
+      End: toMs,
+      Escape: null,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    setReadMs(next);
   };
 
   return (
-    <div className={styles.wrap} ref={wrapRef}>
+    <div
+      ref={wrapRef}
+      role="group"
+      aria-label={label}
+      tabIndex={0}
+      className="relative min-w-0 touch-pan-y rounded-xs outline-offset-4"
+      onPointerMove={onPointer}
+      onPointerDown={onPointer}
+      // A tap keeps its readout until the focus moves on.
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') setReadMs(null);
+      }}
+      onBlur={() => setReadMs(null)}
+      onKeyDown={onKeyDown}
+    >
       <svg
         viewBox={`0 0 ${width} ${HEIGHT}`}
         height={HEIGHT}
-        className={styles.svg}
-        role="img"
-        aria-label={label}
-        onPointerMove={onMove}
-        onPointerLeave={() => setHoverMs(null)}
+        className="w-full text-2xs tabular-nums"
+        aria-hidden="true"
       >
-        {[0, yMax].map((tick) => (
-          <g key={tick}>
-            <line className={styles.grid} x1={PAD.left} x2={right} y1={y(tick)} y2={y(tick)} />
-            <text className={styles.tick} x={PAD.left - 8} y={y(tick) + 4} textAnchor="end">
-              {formatY(tick)}
+        <defs>
+          <linearGradient id={fadeId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.18} />
+            <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        {[0, yMax / 2, yMax].map((guide) => (
+          <g key={guide}>
+            <line x1={PAD.left} x2={right} y1={y(guide)} y2={y(guide)} stroke="var(--line)" />
+            <text x={PAD.left - 8} y={y(guide) + 4} textAnchor="end" fill="var(--text-3)">
+              {formatY(guide)}
             </text>
           </g>
         ))}
@@ -120,41 +158,72 @@ export function QuotaChart({
           i % labelEvery === 0 ? (
             <text
               key={tick}
-              className={styles.tick}
               x={x(tick)}
               y={HEIGHT - 6}
               textAnchor={anchor(x(tick))}
+              fill="var(--text-3)"
             >
               {formatX(tick)}
             </text>
           ) : null
         )}
 
-        <line className={styles.now} x1={x(nowMs)} x2={x(nowMs)} y1={PAD.top - 6} y2={bottom} />
-        <text
-          className={styles.nowLabel}
-          x={x(nowMs)}
-          y={PAD.top - 10}
-          textAnchor={anchor(x(nowMs))}
-        >
-          {nowLabel}
-        </text>
+        <path d={area(recorded)} fill={`url(#${fadeId})`} />
+        <path d={area(projected)} fill={`url(#${fadeId})`} opacity={0.5} />
+        <path
+          d={path(projected)}
+          fill="none"
+          stroke="var(--brand)"
+          strokeWidth={1.5}
+          strokeDasharray="4 4"
+          opacity={0.8}
+        />
+        <path
+          d={path(recorded)}
+          fill="none"
+          stroke="var(--brand)"
+          strokeWidth={1.75}
+          strokeLinejoin="round"
+        />
 
-        <path className={styles.line} d={path(projected)} stroke={color} strokeDasharray="5 4" />
-        <path className={styles.line} d={path(recorded)} stroke={color} />
-
-        {hoverMs !== null && hoverValue !== null && (
-          <circle className={styles.point} cx={x(hoverMs)} cy={y(hoverValue)} r={4} fill={color} />
+        {projected.length > 0 ? (
+          <>
+            <line
+              x1={x(nowMs)}
+              x2={x(nowMs)}
+              y1={PAD.top - 6}
+              y2={bottom}
+              stroke="var(--line-3)"
+              strokeDasharray="3 3"
+            />
+            <text x={x(nowMs)} y={PAD.top - 10} textAnchor={anchor(x(nowMs))} fill="var(--text-3)">
+              {nowLabel}
+            </text>
+          </>
+        ) : null}
+        {latest === null ? null : (
+          <circle cx={x(nowMs)} cy={y(latest)} r={3.5} fill="var(--brand)" />
         )}
+
+        {readMs !== null && readValue !== null ? (
+          <>
+            <line x1={x(readMs)} x2={x(readMs)} y1={PAD.top} y2={bottom} stroke="var(--line-3)" />
+            <circle cx={x(readMs)} cy={y(readValue)} r={3.5} fill="var(--brand)" />
+          </>
+        ) : null}
       </svg>
-      {hoverMs !== null && hoverValue !== null && (
-        <div
-          className={styles.readout}
-          style={x(hoverMs) > width / 2 ? { left: PAD.left } : { right: PAD.right }}
-        >
-          {formatHover(hoverMs, hoverValue, isProjected)}
-        </div>
-      )}
+      <div aria-live="polite">
+        {readMs !== null && readValue !== null ? (
+          <p
+            className="pointer-events-none absolute top-0 ay-float px-2 py-1 text-xs whitespace-nowrap text-fg-1 tabular-nums"
+            style={
+              x(readMs) > width / 2 ? { right: width - x(readMs) + 8 } : { left: x(readMs) + 8 }
+            }
+          >
+            {formatHover(readMs, readValue, isProjected)}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }

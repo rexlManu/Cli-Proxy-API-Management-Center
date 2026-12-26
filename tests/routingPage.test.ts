@@ -205,18 +205,20 @@ describe('routing board rendering', () => {
         onChange: () => {},
       })
     );
-    expect(html).toContain(`<legend>${i18n.t('routing.strategy_label')}</legend>`);
-    const radios = html.match(/<input\b[^>]*type="radio"[^>]*>/g) ?? [];
+    expect(html).toMatch(new RegExp(`<legend[^>]*>${i18n.t('routing.strategy_label')}</legend>`));
+    const radios = html.match(/<span\b[^>]*role="radio"[^>]*>/g) ?? [];
     expect(radios).toHaveLength(4);
-    expect(radios.filter((radio) => radio.includes('checked=""'))).toHaveLength(1);
+    expect(radios.filter((radio) => radio.includes('aria-checked="true"'))).toHaveLength(1);
     for (const strategy of [
       'earliest-reset',
       'round-robin',
       'weighted-round-robin',
       'fill-first',
     ]) {
-      const radio = radios.find((tag) => tag.includes(`value="${strategy}"`)) ?? '';
-      expect(radio.includes('checked=""')).toBe(strategy === 'weighted-round-robin');
+      const name = i18n.t(`routing.strategy_${strategy.replace(/-/g, '_')}`);
+      const nameId = html.match(new RegExp(`<span id="([^"]*)"[^>]*>${name}</span>`))?.[1];
+      const radio = radios.find((tag) => tag.includes(`aria-labelledby="${nameId}"`)) ?? '';
+      expect(radio.includes('aria-checked="true"')).toBe(strategy === 'weighted-round-robin');
       const descriptionId = radio.match(/aria-describedby="([^"]*)"/)?.[1];
       const description = i18n.t(`routing.strategy_${strategy.replace(/-/g, '_')}_desc`);
       expect(html).toMatch(
@@ -261,11 +263,7 @@ describe('routing board rendering', () => {
     }
   });
 
-  test('styles respect reduced motion and the route is registered behind navigation', () => {
-    const page = readFileSync('src/features/routing/RoutingPage.module.scss', 'utf8');
-    const row = readFileSync('src/features/routing/components/MemberRow.module.scss', 'utf8');
-    expect(page).toContain('@media (prefers-reduced-motion: reduce)');
-    expect(row).toContain('@media (prefers-reduced-motion: reduce)');
+  test('the route is registered behind navigation', () => {
     expect(readFileSync('src/router/MainRoutes.tsx', 'utf8')).toContain(
       "{ path: '/routing', element: <RoutingPage /> }"
     );

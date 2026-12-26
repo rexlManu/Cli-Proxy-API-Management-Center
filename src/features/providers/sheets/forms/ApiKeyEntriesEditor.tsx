@@ -1,20 +1,18 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  IconChevronDown,
-  IconEye,
-  IconEyeOff,
-  IconLoader2,
-  IconPlus,
-  IconX,
-} from '@/components/ui/icons';
+import { Badge } from '@/components/ayane/badge';
+import { Input } from '@/components/ayane/input';
+import { IconButton } from '@/components/providers/IconButton';
+import { Button } from '@/components/ui/Button';
+import { IconChevronDown, IconPlus, IconX } from '@/components/ui/icons';
 import { maskApiKey } from '@/utils/format';
 import { MAX_CREDENTIAL_WEIGHT } from '@/utils/credentialWeight';
-import { FieldLabel } from '@/components/ui/FieldLabel';
 import type { ApiKeyEntryInput } from '../../types';
 import type { ConnectivityState, ConnectivityStatus } from './useConnectivityTest';
 import { ConnectivityStatusIcon } from './ConnectivityStatusIcon';
-import styles from './sharedForm.module.scss';
+import { FormError } from './FormError';
+import { FieldRow, FormField } from './FormField';
+import { SecretInput } from './SecretInput';
 
 const COLLAPSED_LIMIT = 10;
 
@@ -54,17 +52,7 @@ export function ApiKeyEntriesEditor({
   const [expandedIdx, setExpandedIdx] = useState<number | null>(() =>
     entries.length === 1 && isBlankEntry(entries[0]) ? 0 : null
   );
-  const [showPasswords, setShowPasswords] = useState<Set<number>>(new Set());
   const [showAll, setShowAll] = useState(false);
-
-  const togglePasswordVisibility = (idx: number) => {
-    setShowPasswords((prev) => {
-      const next = new Set(prev);
-      if (next.has(idx)) next.delete(idx);
-      else next.add(idx);
-      return next;
-    });
-  };
 
   const handleAdd = () => {
     const idx = onAdd();
@@ -72,15 +60,6 @@ export function ApiKeyEntriesEditor({
   };
 
   const handleRemove = (removeIdx: number) => {
-    setShowPasswords((prev) => {
-      if (!prev.size) return prev;
-      const next = new Set<number>();
-      prev.forEach((idx) => {
-        if (idx < removeIdx) next.add(idx);
-        else if (idx > removeIdx) next.add(idx - 1);
-      });
-      return next;
-    });
     setExpandedIdx((prev) => {
       if (prev === null || prev === removeIdx) return null;
       return prev > removeIdx ? prev - 1 : prev;
@@ -93,194 +72,139 @@ export function ApiKeyEntriesEditor({
   const visible = showAll ? reversed : reversed.slice(0, COLLAPSED_LIMIT);
 
   return (
-    <div className={styles.entriesList}>
-      <div className={`${styles.entriesToolbar} ${styles.entriesToolbarSplit}`}>
-        <button
-          type="button"
-          className={styles.connectivityBtn}
+    <div className="flex min-w-0 flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button variant="secondary" size="sm" disabled={mutating} onClick={handleAdd}>
+          <IconPlus />
+          {t('providersPage.form.addApiKeyEntry')}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
           disabled={mutating}
-          onClick={handleAdd}
-        >
-          <IconPlus size={13} />
-          <span>{t('providersPage.form.addApiKeyEntry')}</span>
-        </button>
-        <button
-          type="button"
-          className={styles.connectivityBtnGhost}
-          disabled={mutating || isTestingAny}
+          loading={isTestingAny}
           onClick={onTestAll}
         >
-          {isTestingAny ? (
-            <span className={`${styles.statusIcon} ${styles.statusIconLoading}`}>
-              <IconLoader2 size={13} />
-            </span>
-          ) : null}
-          <span>{t('providersPage.connectivity.testAll')}</span>
-        </button>
+          {t('providersPage.connectivity.testAll')}
+        </Button>
       </div>
-      {visible.map(({ entry, idx }) => {
-        const status = statuses[idx] ?? idleStatus;
-        const expanded = expandedIdx === idx;
-        const summaryKey = entry.apiKey.trim() || entry.existingApiKey?.trim() || '';
-        const toggleLabel = expanded ? t('common.collapse') : t('common.expand');
-        const passwordShown = showPasswords.has(idx);
-        return (
-          <div key={idx} className={styles.entryCard}>
-            <div className={styles.entryCardHeader}>
-              <button
-                type="button"
-                className={styles.entryCardToggle}
-                aria-expanded={expanded}
-                onClick={() => setExpandedIdx(expanded ? null : idx)}
-              >
-                <span>{t('providersPage.form.apiKeyEntry', { index: idx + 1 })}</span>
-                <span className={styles.entrySummary}>
-                  {entry.proxyUrl.trim() ? (
-                    <span className={styles.entryBadge} title={entry.proxyUrl}>
-                      {t('providersPage.form.proxyBadge')}
-                    </span>
-                  ) : null}
-                  <span className={styles.entrySummaryKey}>
-                    {summaryKey ? maskApiKey(summaryKey) : t('providersPage.status.notConfigured')}
-                  </span>
-                </span>
-              </button>
-              <div className={styles.entryCardHeaderRight}>
-                <ConnectivityStatusIcon state={status.state} />
+      <ul className="flex flex-col divide-y divide-line ay-row">
+        {visible.map(({ entry, idx }) => {
+          const status = statuses[idx] ?? idleStatus;
+          const expanded = expandedIdx === idx;
+          const summaryKey = entry.apiKey.trim() || entry.existingApiKey?.trim() || '';
+          const label = t('providersPage.form.apiKeyEntry', { index: idx + 1 });
+          const toggle = () => setExpandedIdx(expanded ? null : idx);
+          return (
+            <li key={idx} className="flex min-w-0 flex-col">
+              <div className="flex min-h-11 items-center gap-1 pr-1.5 pl-3">
                 <button
                   type="button"
-                  className={styles.connectivityBtnGhost}
+                  className="flex min-h-10 min-w-0 flex-1 flex-wrap items-center gap-x-3 text-left"
+                  aria-expanded={expanded}
+                  onClick={toggle}
+                >
+                  <span className="font-medium text-fg-1">{label}</span>
+                  <span className="truncate font-mono text-xs text-fg-3">
+                    {summaryKey ? maskApiKey(summaryKey) : t('providersPage.status.notConfigured')}
+                  </span>
+                  {entry.proxyUrl.trim() ? (
+                    <Badge title={entry.proxyUrl}>{t('providersPage.form.proxyBadge')}</Badge>
+                  ) : null}
+                </button>
+                <ConnectivityStatusIcon state={status.state} />
+                <Button
+                  variant="ghost"
+                  size="sm"
                   disabled={mutating || status.state === 'loading'}
                   onClick={() => onTest(idx)}
                 >
                   {t('providersPage.connectivity.test')}
-                </button>
-                <button
-                  type="button"
-                  className={styles.entryCardIconBtn}
-                  onClick={() => setExpandedIdx(expanded ? null : idx)}
-                  title={toggleLabel}
-                  aria-label={toggleLabel}
+                </Button>
+                <IconButton
+                  label={expanded ? t('common.collapse') : t('common.expand')}
+                  onClick={toggle}
                   aria-expanded={expanded}
                 >
-                  <IconChevronDown
-                    className={`${styles.entryCardChevron} ${
-                      expanded ? styles.entryCardChevronOpen : ''
-                    }`}
-                    size={15}
-                  />
-                </button>
-                <button
-                  type="button"
-                  className={styles.removeBtn}
+                  <IconChevronDown className={expanded ? 'rotate-180' : undefined} />
+                </IconButton>
+                <IconButton
+                  label={t('providersPage.actions.delete')}
                   disabled={mutating || removeDisabled}
                   onClick={() => handleRemove(idx)}
-                  aria-label={t('providersPage.actions.delete')}
-                  title={t('providersPage.actions.delete')}
                 >
-                  <IconX size={14} />
-                </button>
+                  <IconX />
+                </IconButton>
               </div>
-            </div>
-            {status.state === 'error' ? (
-              <div className={styles.connectivityError}>{status.message}</div>
-            ) : null}
-            {expanded ? (
-              <div className={styles.entryCardBody}>
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor={`${fid}-${idx}-key`}>
-                    {t('providersPage.form.apiKey')}
-                  </label>
-                  <div className={styles.passwordField}>
-                    <input
+              {status.state === 'error' ? (
+                <div className="px-3 pb-3">
+                  <FormError role="status">{status.message}</FormError>
+                </div>
+              ) : null}
+              {expanded ? (
+                <div className="flex min-w-0 flex-col gap-4 px-3 pt-1 pb-4">
+                  <FormField label={t('providersPage.form.apiKey')} id={`${fid}-${idx}-key`}>
+                    <SecretInput
                       id={`${fid}-${idx}-key`}
-                      className={`${styles.input} ${styles.passwordInput}`}
-                      type={passwordShown ? 'text' : 'password'}
                       value={entry.apiKey}
-                      onChange={(e) => onUpdate(idx, { apiKey: e.target.value })}
-                      autoComplete="new-password"
-                      data-1p-ignore="true"
-                      data-lpignore="true"
-                      data-bwignore="true"
                       disabled={mutating}
-                      placeholder={
+                      placeholder={t(
                         entry.existingApiKey
-                          ? t('providersPage.form.apiKeyEditPlaceholder')
-                          : t('providersPage.form.apiKeyCreatePlaceholder')
-                      }
+                          ? 'providersPage.form.apiKeyEditPlaceholder'
+                          : 'providersPage.form.apiKeyCreatePlaceholder'
+                      )}
+                      onChange={(apiKey) => onUpdate(idx, { apiKey })}
                     />
-                    <button
-                      type="button"
-                      className={styles.passwordToggle}
-                      onClick={() => togglePasswordVisibility(idx)}
-                      disabled={mutating}
-                      aria-label={
-                        passwordShown
-                          ? t('providersPage.form.hideApiKey')
-                          : t('providersPage.form.showApiKey')
-                      }
-                      title={
-                        passwordShown
-                          ? t('providersPage.form.hideApiKey')
-                          : t('providersPage.form.showApiKey')
-                      }
-                    >
-                      {passwordShown ? <IconEyeOff size={15} /> : <IconEye size={15} />}
-                    </button>
-                  </div>
-                </div>
-                <div className={styles.fieldRow}>
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor={`${fid}-${idx}-proxy`}>
-                      {t('providersPage.form.proxyUrl')}
-                    </label>
-                    <input
-                      id={`${fid}-${idx}-proxy`}
-                      className={styles.input}
-                      value={entry.proxyUrl}
-                      onChange={(e) => onUpdate(idx, { proxyUrl: e.target.value })}
-                      disabled={mutating}
-                      placeholder="http://127.0.0.1:7890"
-                    />
-                  </div>
-                  <div className={styles.field}>
-                    <FieldLabel
-                      className={styles.labelLine}
-                      labelClassName={styles.label}
-                      htmlFor={`${fid}-${idx}-weight`}
+                  </FormField>
+                  <FieldRow>
+                    <FormField label={t('providersPage.form.proxyUrl')} id={`${fid}-${idx}-proxy`}>
+                      <Input
+                        id={`${fid}-${idx}-proxy`}
+                        value={entry.proxyUrl}
+                        onChange={(e) => onUpdate(idx, { proxyUrl: e.target.value })}
+                        disabled={mutating}
+                        placeholder="http://127.0.0.1:7890"
+                      />
+                    </FormField>
+                    <FormField
                       label={t('providersPage.form.weight')}
-                      hint={t('providersPage.form.weightHint')}
-                      hintId={`${fid}-${idx}-weight-hint`}
-                    />
-                    <input
                       id={`${fid}-${idx}-weight`}
-                      aria-describedby={`${fid}-${idx}-weight-hint`}
-                      className={styles.input}
-                      type="number"
-                      step="1"
-                      max={MAX_CREDENTIAL_WEIGHT}
-                      value={entry.weight ?? ''}
-                      onChange={(e) =>
-                        onUpdate(idx, {
-                          weight: e.target.value === '' ? undefined : Number(e.target.value),
-                        })
-                      }
-                      disabled={mutating}
-                      placeholder="1"
-                    />
-                  </div>
+                      hint={t('providersPage.form.weightHint')}
+                    >
+                      <Input
+                        id={`${fid}-${idx}-weight`}
+                        aria-describedby={`${fid}-${idx}-weight-hint`}
+                        type="number"
+                        step="1"
+                        max={MAX_CREDENTIAL_WEIGHT}
+                        value={entry.weight ?? ''}
+                        onChange={(e) =>
+                          onUpdate(idx, {
+                            weight: e.target.value === '' ? undefined : Number(e.target.value),
+                          })
+                        }
+                        disabled={mutating}
+                        placeholder="1"
+                      />
+                    </FormField>
+                  </FieldRow>
                 </div>
-              </div>
-            ) : null}
-          </div>
-        );
-      })}
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
       {entries.length > COLLAPSED_LIMIT ? (
-        <button type="button" className={styles.showMoreBtn} onClick={() => setShowAll((v) => !v)}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="self-start"
+          onClick={() => setShowAll((v) => !v)}
+        >
           {showAll
             ? t('providersPage.form.showFewerEntries')
             : t('providersPage.form.showAllEntries', { count: entries.length })}
-        </button>
+        </Button>
       ) : null}
     </div>
   );

@@ -63,7 +63,7 @@ describe('login cat', () => {
   });
 
   test('assembles in under a second and never moves with reduced motion', async () => {
-    const css = await Bun.file('src/pages/login/PixelCat.module.scss').text();
+    const css = await Bun.file('src/pages/login/PixelCat.module.css').text();
     const travel = Number(css.match(/animation: assemble (\d+)ms/)?.[1]);
     const lastStart = Math.max(...CAT_PIXELS.map(({ delayMs }) => delayMs));
     expect(travel + lastStart).toBeLessThan(1000);

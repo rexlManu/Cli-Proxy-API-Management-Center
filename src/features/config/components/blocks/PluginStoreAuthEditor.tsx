@@ -1,6 +1,8 @@
 import { memo, useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/Button';
+import { FieldGroup } from '@/components/ayane/field';
+import { Input } from '@/components/ui/Input';
+import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
 import { Select } from '@/components/ui/Select';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import type {
@@ -9,8 +11,9 @@ import type {
   PluginStoreAuthType,
 } from '@/types/visualConfig';
 import { makeClientId } from '@/types/visualConfig';
+import { FieldGrid } from '../fields/FieldPrimitives';
+import { AddButton, RemoveButton, Rule, RuleHeader } from './BlockParts';
 import { ExpandableInput } from './ExpandableInput';
-import styles from './Blocks.module.scss';
 
 const PLUGIN_STORE_AUTH_TYPE_OPTIONS: Array<{ value: PluginStoreAuthType; labelKey: string }> = [
   { value: 'bearer', labelKey: 'config_management.visual.sections.system.store_auth_type_bearer' },
@@ -79,9 +82,9 @@ export const PluginStoreAuthEditor = memo(function PluginStoreAuthEditor({
   };
 
   return (
-    <div className={styles.blockStack}>
+    <div className="flex flex-col gap-2">
       {value.length === 0 ? (
-        <p className={styles.emptyState}>
+        <p className="text-sm text-fg-3">
           {t('config_management.visual.sections.system.store_auth_empty')}
         </p>
       ) : null}
@@ -90,160 +93,130 @@ export const PluginStoreAuthEditor = memo(function PluginStoreAuthEditor({
         const usesBasic = rule.type === 'basic';
         const usesHeader = rule.type === 'header';
         return (
-          <div key={rule.id} className={styles.ruleCard}>
-            <div className={styles.ruleCardHeader}>
-              <strong className={styles.ruleCardTitle}>
-                {rule.match || t('config_management.visual.sections.system.store_auth_rule')}
-              </strong>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => removeRule(rule.id)}
-                disabled={disabled}
-              >
-                {t('config_management.visual.common.delete')}
-              </Button>
-            </div>
-            <div className={styles.storeAuthGrid}>
-              <label className={styles.storeAuthField}>
-                <span>{t('config_management.visual.sections.system.store_auth_match')}</span>
-                <ExpandableInput
-                  value={rule.match}
-                  placeholder="https://api.github.com/repos/owner/repo/releases/"
-                  disabled={disabled}
-                  onChange={(match) => updateRule(rule.id, { match })}
-                />
-              </label>
-              <label className={styles.storeAuthField}>
-                <span>{t('config_management.visual.sections.system.store_auth_type')}</span>
-                <Select
-                  value={rule.type}
-                  options={PLUGIN_STORE_AUTH_TYPE_OPTIONS.map((option) => ({
-                    value: option.value,
-                    label: t(option.labelKey),
-                  }))}
-                  disabled={disabled}
-                  onChange={(type) => updateRule(rule.id, { type: type as PluginStoreAuthType })}
-                />
-              </label>
-            </div>
+          <Rule key={rule.id}>
+            <RuleHeader
+              title={rule.match || t('config_management.visual.sections.system.store_auth_rule')}
+              tools={<RemoveButton onClick={() => removeRule(rule.id)} disabled={disabled} />}
+            />
+            <FieldGroup className="gap-3">
+              <FieldGrid>
+                <label className="flex min-w-0 flex-col gap-1.5">
+                  <span className="text-xs font-medium text-fg-2">
+                    {t('config_management.visual.sections.system.store_auth_match')}
+                  </span>
+                  <ExpandableInput
+                    value={rule.match}
+                    placeholder="https://api.github.com/repos/owner/repo/releases/"
+                    disabled={disabled}
+                    onChange={(match) => updateRule(rule.id, { match })}
+                  />
+                </label>
+                <label className="flex min-w-0 flex-col gap-1.5">
+                  <span className="text-xs font-medium text-fg-2">
+                    {t('config_management.visual.sections.system.store_auth_type')}
+                  </span>
+                  <Select
+                    value={rule.type}
+                    options={PLUGIN_STORE_AUTH_TYPE_OPTIONS.map((option) => ({
+                      value: option.value,
+                      label: t(option.labelKey),
+                    }))}
+                    disabled={disabled}
+                    onChange={(type) => updateRule(rule.id, { type: type as PluginStoreAuthType })}
+                  />
+                </label>
+              </FieldGrid>
 
-            {/* 复选框组：以「应用到」命名；「都不选 = 全部」收进组名后的 InfoTip。 */}
-            <div
-              className={styles.storeAuthApplyTo}
-              role="group"
-              aria-labelledby={`${id}-${rule.id}-apply-to`}
-              aria-describedby={`${id}-${rule.id}-apply-to-hint`}
-            >
-              <FieldLabel
-                id={`${id}-${rule.id}-apply-to`}
-                label={t('config_management.visual.sections.system.store_auth_apply_to')}
-                hint={t('config_management.visual.sections.system.store_auth_apply_to_hint')}
-                hintId={`${id}-${rule.id}-apply-to-hint`}
-                className={styles.storeAuthApplyToLabel}
-              />
-              <div className={styles.storeAuthCheckboxes}>
-                {PLUGIN_STORE_AUTH_APPLY_TO_OPTIONS.map((option) => (
-                  <label key={option.value} className={styles.storeAuthCheckbox}>
-                    <input
-                      type="checkbox"
+              {/* 复选框组：以「应用到」命名；「都不选 = 全部」收进组名后的 InfoTip。 */}
+              <div
+                className="flex flex-col gap-1.5"
+                role="group"
+                aria-labelledby={`${id}-${rule.id}-apply-to`}
+                aria-describedby={`${id}-${rule.id}-apply-to-hint`}
+              >
+                <FieldLabel
+                  id={`${id}-${rule.id}-apply-to`}
+                  label={t('config_management.visual.sections.system.store_auth_apply_to')}
+                  hint={t('config_management.visual.sections.system.store_auth_apply_to_hint')}
+                  hintId={`${id}-${rule.id}-apply-to-hint`}
+                />
+                <div className="flex flex-wrap gap-x-5">
+                  {PLUGIN_STORE_AUTH_APPLY_TO_OPTIONS.map((option) => (
+                    <SelectionCheckbox
+                      key={option.value}
+                      className="min-h-8 pointer-coarse:min-h-10"
+                      label={t(option.labelKey)}
                       checked={rule.applyTo.includes(option.value)}
                       disabled={disabled}
                       onChange={() => toggleApplyTo(rule, option.value)}
                     />
-                    <span>{t(option.labelKey)}</span>
-                  </label>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
 
-            {usesToken ? (
-              <label className={styles.storeAuthField}>
-                <span>{t('config_management.visual.sections.system.store_auth_token_env')}</span>
-                <input
-                  className="input"
+              {usesToken ? (
+                <Input
+                  label={t('config_management.visual.sections.system.store_auth_token_env')}
                   value={rule.tokenEnv}
                   placeholder="CLIPROXY_PLUGIN_STORE_TOKEN"
                   disabled={disabled}
                   onChange={(event) => updateRule(rule.id, { tokenEnv: event.target.value })}
                 />
-              </label>
-            ) : null}
+              ) : null}
 
-            {usesBasic ? (
-              <div className={styles.storeAuthGrid}>
-                <label className={styles.storeAuthField}>
-                  <span>
-                    {t('config_management.visual.sections.system.store_auth_username_env')}
-                  </span>
-                  <input
-                    className="input"
+              {usesBasic ? (
+                <FieldGrid>
+                  <Input
+                    label={t('config_management.visual.sections.system.store_auth_username_env')}
                     value={rule.usernameEnv}
                     disabled={disabled}
                     onChange={(event) => updateRule(rule.id, { usernameEnv: event.target.value })}
                   />
-                </label>
-                <label className={styles.storeAuthField}>
-                  <span>
-                    {t('config_management.visual.sections.system.store_auth_password_env')}
-                  </span>
-                  <input
-                    className="input"
+                  <Input
+                    label={t('config_management.visual.sections.system.store_auth_password_env')}
                     value={rule.passwordEnv}
                     disabled={disabled}
                     onChange={(event) => updateRule(rule.id, { passwordEnv: event.target.value })}
                   />
-                </label>
-              </div>
-            ) : null}
+                </FieldGrid>
+              ) : null}
 
-            {usesHeader ? (
-              <div className={styles.storeAuthGrid}>
-                <label className={styles.storeAuthField}>
-                  <span>
-                    {t('config_management.visual.sections.system.store_auth_header_name')}
-                  </span>
-                  <input
-                    className="input"
+              {usesHeader ? (
+                <FieldGrid>
+                  <Input
+                    label={t('config_management.visual.sections.system.store_auth_header_name')}
                     value={rule.headerName}
                     placeholder="X-Plugin-Token"
                     disabled={disabled}
                     onChange={(event) => updateRule(rule.id, { headerName: event.target.value })}
                   />
-                </label>
-                <label className={styles.storeAuthField}>
-                  <span>
-                    {t('config_management.visual.sections.system.store_auth_header_value_env')}
-                  </span>
-                  <input
-                    className="input"
+                  <Input
+                    label={t(
+                      'config_management.visual.sections.system.store_auth_header_value_env'
+                    )}
                     value={rule.headerValueEnv}
                     disabled={disabled}
                     onChange={(event) =>
                       updateRule(rule.id, { headerValueEnv: event.target.value })
                     }
                   />
-                </label>
-              </div>
-            ) : null}
+                </FieldGrid>
+              ) : null}
 
-            <label className={styles.storeAuthCheckbox}>
-              <input
-                type="checkbox"
+              <SelectionCheckbox
+                className="min-h-8 self-start pointer-coarse:min-h-10"
+                label={t('config_management.visual.sections.system.store_auth_allow_insecure')}
                 checked={rule.allowInsecure}
                 disabled={disabled}
-                onChange={(event) => updateRule(rule.id, { allowInsecure: event.target.checked })}
+                onChange={(allowInsecure) => updateRule(rule.id, { allowInsecure })}
               />
-              <span>{t('config_management.visual.sections.system.store_auth_allow_insecure')}</span>
-            </label>
-          </div>
+            </FieldGroup>
+          </Rule>
         );
       })}
-      <div className={styles.actionRow}>
-        <Button variant="secondary" size="sm" onClick={addRule} disabled={disabled}>
-          {t('config_management.visual.sections.system.store_auth_add')}
-        </Button>
-      </div>
+      <AddButton onClick={addRule} disabled={disabled}>
+        {t('config_management.visual.sections.system.store_auth_add')}
+      </AddButton>
     </div>
   );
 });

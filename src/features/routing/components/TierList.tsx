@@ -1,5 +1,7 @@
 import { Fragment, useRef, useState, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cn } from 'cn';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ayane/card';
 import type { ResolvedTheme } from '@/types';
 import type {
   RoutePreview,
@@ -12,7 +14,6 @@ import { activeCooldownSeconds, canStepMember, tierIndexOf } from '../logic';
 import { useDragAutoScroll } from '../useDragAutoScroll';
 import { useReorderMotion } from '../useReorderMotion';
 import { MemberRow } from './MemberRow';
-import styles from '../RoutingPage.module.scss';
 
 export interface TierListProps {
   members: ReadonlyMap<string, RoutingMember>;
@@ -115,22 +116,21 @@ export function TierList({
   // The gap keeps its height while dragging, so no row moves away from under the pointer.
   const renderGap = (index: number) => {
     const target: RoutingDropTarget = { kind: 'gap', index };
-    const className = [
-      styles.gap,
-      isValidTarget(target) ? styles.gapOpen : '',
-      sameTarget(hover, target) ? styles.gapHover : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
+    const open = isValidTarget(target);
+    const className = cn(
+      'grid h-6 place-items-center rounded-sm text-xs font-medium first:h-0',
+      open && 'relative z-1 bg-brand-a16 text-brand-hi first:-mt-4 first:h-4',
+      sameTarget(hover, target) && 'bg-brand text-on-brand'
+    );
     return (
       <li className={className} aria-hidden="true" {...dropHandlers(target)}>
-        {isValidTarget(target) ? t('routing.drop_new_tier') : null}
+        {open ? t('routing.drop_new_tier') : null}
       </li>
     );
   };
 
   return (
-    <ol ref={listRef} className={styles.tiers} aria-label={t('routing.title')}>
+    <ol ref={listRef} className="flex min-w-0 flex-col" aria-label={t('routing.title')}>
       {tiers.map((tier, index) => {
         const route = routeByTier.get(tier.id);
         const routeMembers = new Map(route?.members.map((member) => [member.key, member]));
@@ -148,46 +148,65 @@ export function TierList({
           <Fragment key={tier.id}>
             {renderGap(index)}
             <li
-              className={
-                sameTarget(hover, target) ? `${styles.tier} ${styles.tierHover}` : styles.tier
-              }
+              className={cn(
+                'min-w-0 rounded-md',
+                sameTarget(hover, target) && 'outline-2 -outline-offset-2 outline-brand'
+              )}
               data-state={route?.state}
               {...dropHandlers(target)}
             >
-              <div className={styles.tierHead}>
-                <h2 className={styles.tierName}>{label}</h2>
-                {note ? <span className={styles.tierNote}>{note}</span> : null}
-                <span className={changed ? styles.tierPriorityChanged : styles.tierPriority}>
-                  {changed && original !== null && original !== priority
-                    ? t('routing.tier_priority_changed', { from: original, to: priority })
-                    : t('routing.tier_priority', { priority })}
-                </span>
-              </div>
-              {tierMembers.map((member) => (
-                <MemberRow
-                  key={member.key}
-                  member={member}
-                  route={routeMembers.get(member.key)}
-                  showShare={uneven}
-                  strategy={draft.settings.strategy}
-                  weights={draft.weights[member.key] ?? []}
-                  cooldownSeconds={activeCooldownSeconds(member, model, nowMs)}
-                  theme={theme}
-                  canMoveUp={!member.locked && canStepMember(tiers, member.key, 'up')}
-                  canMoveDown={!member.locked && canStepMember(tiers, member.key, 'down')}
-                  dragging={dragKey === member.key}
-                  onDragStart={setDragKey}
-                  onDragEnd={endDrag}
-                  onStep={onStep}
-                  onEditWeights={onEditWeights}
-                />
-              ))}
+              <Card className="gap-0 py-0" lit={index === 0}>
+                <CardHeader className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-3">
+                  <CardTitle>{label}</CardTitle>
+                  {note ? (
+                    <span
+                      className={cn(
+                        'text-xs',
+                        route?.state === 'cooling' ? 'text-warn' : 'text-fg-3'
+                      )}
+                    >
+                      {note}
+                    </span>
+                  ) : null}
+                  <span
+                    className={cn(
+                      'ml-auto text-xs tabular-nums',
+                      changed ? 'font-medium text-fg-1' : 'text-fg-3'
+                    )}
+                  >
+                    {changed && original !== null && original !== priority
+                      ? t('routing.tier_priority_changed', { from: original, to: priority })
+                      : t('routing.tier_priority', { priority })}
+                  </span>
+                </CardHeader>
+                <CardContent className="divide-y divide-line border-t border-line px-0">
+                  {tierMembers.map((member) => (
+                    <MemberRow
+                      key={member.key}
+                      member={member}
+                      route={routeMembers.get(member.key)}
+                      showShare={uneven}
+                      strategy={draft.settings.strategy}
+                      weights={draft.weights[member.key] ?? []}
+                      cooldownSeconds={activeCooldownSeconds(member, model, nowMs)}
+                      theme={theme}
+                      canMoveUp={!member.locked && canStepMember(tiers, member.key, 'up')}
+                      canMoveDown={!member.locked && canStepMember(tiers, member.key, 'down')}
+                      dragging={dragKey === member.key}
+                      onDragStart={setDragKey}
+                      onDragEnd={endDrag}
+                      onStep={onStep}
+                      onEditWeights={onEditWeights}
+                    />
+                  ))}
+                </CardContent>
+              </Card>
             </li>
           </Fragment>
         );
       })}
       {renderGap(tiers.length)}
-      <li className={styles.exhausted}>
+      <li className="px-4 text-sm text-fg-3">
         {t('routing.exhausted')}:{' '}
         {draft.settings.requestRetry > 0
           ? t('routing.exhausted_retry', { count: draft.settings.requestRetry })

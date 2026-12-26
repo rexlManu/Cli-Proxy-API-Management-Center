@@ -1,9 +1,4 @@
-/*
- * The panel's stylesheet. Utilities must win over everything else here, so the layer
- * order is fixed first. `legacy` holds what pages without ayane still need.
- */
-@layer theme, base, legacy, components, utilities;
-
+/* The panel's stylesheet: Tailwind, the ayane-ui tokens and recipes, and a few own utilities. */
 @import 'tailwindcss' source('../');
 @import './ayane/tokens.css';
 @import './ayane/tokens-light.css';

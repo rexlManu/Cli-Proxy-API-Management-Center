@@ -4,10 +4,13 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useInterval } from '@/hooks/useInterval';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
+import { Card } from '@/components/ayane/card';
+import { EmptyState } from '@/components/ayane/empty-state';
+import { List } from '@/components/ayane/list-row';
+import { Skeleton } from '@/components/ayane/skeleton';
 import { Button } from '@/components/ui/Button';
 import { LoadError } from '@/components/ui/LoadError';
-import { EmptyState } from '@/components/ayane/empty-state';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { copyToClipboard } from '@/utils/clipboard';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import {
@@ -15,7 +18,6 @@ import {
   isProblemAuthFile,
   isRuntimeOnlyAuthFile,
   normalizeProviderKey,
-  type ResolvedTheme,
 } from '@/features/authFiles/constants';
 import { apiClient } from '@/services/api/client';
 import { ActionMenu } from '@/components/ui/ActionMenu';
@@ -38,7 +40,6 @@ import { useAuthFilesOauth } from '@/features/authFiles/hooks/useAuthFilesOauth'
 import { useAuthFilesPrefixProxyEditor } from '@/features/authFiles/hooks/useAuthFilesPrefixProxyEditor';
 import { useModelCatalogSync } from '@/features/authFiles/hooks/useModelCatalogSync';
 import { useRecordedQuota } from '@/features/authFiles/hooks/useRecordedQuota';
-import { useRowMotion } from '@/features/authFiles/hooks/useRowMotion';
 import type { ModelRulesKind } from '@/features/authFiles/modelRules/useModelRulesData';
 import { buildModelRulesPath } from '@/features/authFiles/modelRules/useModelRulesRoute';
 import {
@@ -48,9 +49,8 @@ import {
   writeAuthFilesUiState,
 } from '@/features/authFiles/uiState';
 import { SiwcBindDialog } from '@/features/oauth/components/SiwcBindDialog';
-import { useAuthStore, useNotificationStore, useThemeStore } from '@/stores';
+import { useAuthStore, useNotificationStore } from '@/stores';
 import type { AuthFileItem } from '@/types';
-import styles from './AuthFilesPage.module.scss';
 
 const PAGE_SIZE = 50;
 const SKELETON_ROWS = 5;
@@ -62,7 +62,6 @@ export function AuthFilesPage() {
   const { t } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
-  const resolvedTheme: ResolvedTheme = useThemeStore((state) => state.resolvedTheme);
   const pageTransitionLayer = usePageTransitionLayer();
   const isCurrentLayer = pageTransitionLayer ? pageTransitionLayer.status === 'current' : true;
   const navigate = useNavigate();
@@ -219,9 +218,9 @@ export function AuthFilesPage() {
     ];
   }, [files, t]);
 
+  const problems = useMemo(() => files.filter(isProblemAuthFile).length, [files]);
   const statusOptions = useMemo(() => {
     const disabled = files.filter((file) => file.disabled === true).length;
-    const problems = files.filter(isProblemAuthFile).length;
     return [
       { value: 'all', label: t('auth_files.filter_status_all'), shown: true },
       {
@@ -240,7 +239,7 @@ export function AuthFilesPage() {
         shown: problems > 0,
       },
     ].filter((option) => option.shown || option.value === status);
-  }, [files, status, t]);
+  }, [files, problems, status, t]);
 
   const sortOptions = useMemo(
     () => [
@@ -251,9 +250,7 @@ export function AuthFilesPage() {
     [t]
   );
 
-  const listRef = useRef<HTMLUListElement>(null);
-  const ghostRef = useRef<HTMLDivElement>(null);
-  useRowMotion(listRef, ghostRef, pageItems.map(getQuotaCacheKey).join('\n'));
+  const listRef = useRef<HTMLDivElement>(null);
 
   // A deleted row takes the focus with it; the list picks it up once the dialog is gone.
   const fileCount = useRef(files.length);
@@ -320,61 +317,86 @@ export function AuthFilesPage() {
   const openedIdentity = openedFile ? deriveAuthFileIdentity(openedFile) : null;
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>{t('nav.auth_files')}</h1>
-        <div className={styles.actions}>
-          {!isFirstRunEmpty && <Button onClick={() => navigate('/oauth')}>{t('nav.oauth')}</Button>}
-          <ActionMenu
-            label={t('auth_files.more_actions')}
-            busy={
-              reloading ||
-              data.uploading ||
-              data.deletingAll ||
-              data.refreshingAllCredentials ||
-              syncingModelCatalog
-            }
-            items={[
-              {
-                label: t('auth_files.upload_button'),
-                onSelect: data.handleUploadClick,
-                disabled: disableControls || data.uploading,
-              },
-              {
-                label: t('auth_files.reload_button'),
-                onSelect: () => void reload(),
-                disabled: loading || reloading,
-              },
-              {
-                label: t('auth_files.refresh_all_button'),
-                onSelect: data.handleRefreshAllCredentials,
-                disabled:
-                  disableControls ||
-                  loading ||
-                  files.length === 0 ||
-                  Object.keys(data.manualRefreshing).length > 0,
-              },
-              {
-                label: t('auth_files.sync_catalog_button'),
-                onSelect: () => void syncModelCatalog(),
-                disabled: connectionStatus !== 'connected' || syncingModelCatalog,
-              },
-              {
-                label: t(
-                  filtering
-                    ? 'auth_files.delete_filtered_result_button'
-                    : 'auth_files.delete_all_button'
-                ),
-                onSelect: () => data.batchDelete(selectableNames),
-                disabled:
-                  disableControls || loading || data.deletingAll || selectableNames.length === 0,
-                danger: true,
-                separated: true,
-              },
-            ]}
-          />
-        </div>
-      </header>
+    <div className="flex flex-1 flex-col gap-panels">
+      <PageHeader
+        title={t('nav.auth_files')}
+        meta={
+          files.length > 0 ? (
+            <span className="flex flex-wrap items-center gap-x-1.5">
+              {t('quota_management.forecast_accounts', { count: files.length })}
+              {problems > 0 ? (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    className="font-medium text-negative underline-offset-4 hover:underline pointer-coarse:min-h-10"
+                    onClick={() =>
+                      updateFilters({ filter: 'all', search: '', statusFilterMode: 'problem' })
+                    }
+                  >
+                    {t('dashboard.attention_title', { count: problems })}
+                  </button>
+                </>
+              ) : null}
+            </span>
+          ) : null
+        }
+        actions={
+          <>
+            {!isFirstRunEmpty && (
+              <Button onClick={() => navigate('/oauth')}>{t('nav.oauth')}</Button>
+            )}
+            <ActionMenu
+              label={t('auth_files.more_actions')}
+              busy={
+                reloading ||
+                data.uploading ||
+                data.deletingAll ||
+                data.refreshingAllCredentials ||
+                syncingModelCatalog
+              }
+              items={[
+                {
+                  label: t('auth_files.upload_button'),
+                  onSelect: data.handleUploadClick,
+                  disabled: disableControls || data.uploading,
+                },
+                {
+                  label: t('auth_files.reload_button'),
+                  onSelect: () => void reload(),
+                  disabled: loading || reloading,
+                },
+                {
+                  label: t('auth_files.refresh_all_button'),
+                  onSelect: data.handleRefreshAllCredentials,
+                  disabled:
+                    disableControls ||
+                    loading ||
+                    files.length === 0 ||
+                    Object.keys(data.manualRefreshing).length > 0,
+                },
+                {
+                  label: t('auth_files.sync_catalog_button'),
+                  onSelect: () => void syncModelCatalog(),
+                  disabled: connectionStatus !== 'connected' || syncingModelCatalog,
+                },
+                {
+                  label: t(
+                    filtering
+                      ? 'auth_files.delete_filtered_result_button'
+                      : 'auth_files.delete_all_button'
+                  ),
+                  onSelect: () => data.batchDelete(selectableNames),
+                  disabled:
+                    disableControls || loading || data.deletingAll || selectableNames.length === 0,
+                  danger: true,
+                  separated: true,
+                },
+              ]}
+            />
+          </>
+        }
+      />
       <input
         ref={fileInputRef}
         type="file"
@@ -407,20 +429,22 @@ export function AuthFilesPage() {
       {error && <LoadError message={error} onRetry={() => void reload()} />}
 
       {loading ? (
-        <div className={styles.panel} aria-busy="true" aria-label={t('common.loading')}>
-          {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-            <div key={index} className={styles.placeholder}>
-              <Skeleton width={24} height={24} />
-              <Skeleton width="min(220px, 60%)" height={16} />
-            </div>
-          ))}
-        </div>
+        <Card className="gap-0 py-0" aria-busy="true" aria-label={t('common.loading')}>
+          <List role="presentation">
+            {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+              <div key={index} className="flex h-14 items-center gap-3 px-4">
+                <Skeleton className="size-6 shrink-0" />
+                <Skeleton className="h-4 w-full max-w-56" />
+              </div>
+            ))}
+          </List>
+        </Card>
       ) : isFirstRunEmpty ? (
         <EmptyState
           title={t('auth_files.empty_title')}
           description={t('auth_files.empty_desc')}
           action={
-            <div className={styles.actions}>
+            <>
               <Button onClick={() => navigate('/oauth')}>{t('nav.oauth')}</Button>
               <Button
                 variant="secondary"
@@ -429,7 +453,7 @@ export function AuthFilesPage() {
               >
                 {t('auth_files.upload_button')}
               </Button>
-            </div>
+            </>
           }
         />
       ) : files.length > 0 && pageItems.length === 0 ? (
@@ -445,11 +469,10 @@ export function AuthFilesPage() {
           }
         />
       ) : pageItems.length > 0 ? (
-        <div className={styles.panel}>
-          <div ref={ghostRef} aria-hidden="true" />
-          <ul
+        <Card className="gap-0 overflow-hidden py-0">
+          <List
             ref={listRef}
-            className={styles.list}
+            className="group/accounts outline-none"
             tabIndex={-1}
             aria-label={t('nav.auth_files')}
             data-selecting={data.selectionCount > 0 || undefined}
@@ -460,10 +483,8 @@ export function AuthFilesPage() {
               return (
                 <AuthFileRow
                   key={key}
-                  rowKey={key}
                   file={file}
                   selected={selectedFiles.has(file.name)}
-                  resolvedTheme={resolvedTheme}
                   disableControls={disableControls}
                   busy={isBusy(file)}
                   showFileName={(sharedNames.get(shared) ?? 0) > 1}
@@ -486,12 +507,15 @@ export function AuthFilesPage() {
                 />
               );
             })}
-          </ul>
-        </div>
+          </List>
+        </Card>
       ) : null}
 
       {!loading && totalPages > 1 && (
-        <nav className={styles.pagination} aria-label={t('auth_files.pagination_label')}>
+        <nav
+          className="flex flex-wrap items-center justify-center gap-4 text-fg-3 tabular-nums"
+          aria-label={t('auth_files.pagination_label')}
+        >
           <Button
             variant="secondary"
             size="sm"

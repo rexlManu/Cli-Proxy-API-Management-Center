@@ -6,10 +6,11 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cn } from 'cn';
 import { InfoTip } from '@/components/ui/Tooltip';
-import { Select } from '@/components/ui/Select';
+import { SegmentedControl } from '@/components/ayane/toggle-group';
 import { useNow } from '@/hooks/useNow';
-import type { CodexQuotaState, ResolvedTheme } from '@/types';
+import type { CodexQuotaState } from '@/types';
 import { useQuotaHistory } from '../hooks/useQuotaHistory';
 import { weeklyTotal } from '../ledger';
 import type { QuotaFileEntry } from '../logic';
@@ -20,7 +21,6 @@ import { buildTimelineLanes, laneHasWindow } from '../quotaTimelineModel';
 import { QuotaDrainPanel } from './QuotaDrainPanel';
 import { QuotaForecastCard } from './QuotaForecastCard';
 import { QuotaTimeline } from './QuotaTimeline';
-import styles from './QuotaForecast.module.scss';
 
 type ForecastView = 'forecast' | 'drain' | 'windows';
 
@@ -34,7 +34,6 @@ type QuotaForecastProps = {
   displayNameFor: (name: string) => string;
   /** The accounts have provider headings, which give the weekly totals. */
   grouped: boolean;
-  resolvedTheme: ResolvedTheme;
 };
 
 /** Mount with a key per connection, so one server's history never shows for another. */
@@ -44,7 +43,6 @@ export function QuotaForecast({
   quotaFor,
   displayNameFor,
   grouped,
-  resolvedTheme,
 }: QuotaForecastProps) {
   const { t } = useTranslation();
   const now = useNow();
@@ -105,55 +103,44 @@ export function QuotaForecast({
   };
 
   return (
-    <section className={styles.section} aria-label={labels[view]}>
-      <div className={styles.head}>
+    <section aria-label={labels[view]} className="mt-2 flex min-w-0 flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {views.length === 1 ? (
-          <h2>{labels[view]}</h2>
+          <h2 className="text-base">{labels[view]}</h2>
         ) : (
-          <div className={styles.views} role="group">
-            {views.map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={option === view}
-                onClick={() => setSelected(option)}
-              >
-                {labels[option]}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            aria-label={t('quota_management.view_label')}
+            value={view}
+            onValueChange={setSelected}
+            options={views.map((value) => ({ value, label: labels[value] }))}
+          />
         )}
-        {view === 'drain' && (
-          <div className={styles.range}>
+        {view === 'drain' ? (
+          <div className="flex items-center gap-2">
             <InfoTip content={t('quota_management.history_drain_note')} label={labels.drain} />
-            <Select
+            <SegmentedControl
+              aria-label={t('quota_management.history_drain_range')}
               value={hours}
-              ariaLabel={t('quota_management.history_drain_range')}
+              onValueChange={setHours}
               options={DRAIN_HOURS.map((value) => ({
                 value,
                 label: t(`quota_management.history_last_${value}`),
               }))}
-              onChange={(value) => setHours(value === '168' ? '168' : '24')}
             />
           </div>
-        )}
+        ) : null}
       </div>
 
       {view === 'windows' ? (
-        <QuotaTimeline
-          entries={pageEntries}
-          quotaFor={quotaFor}
-          displayNameFor={displayNameFor}
-          resolvedTheme={resolvedTheme}
-        />
+        <QuotaTimeline entries={pageEntries} quotaFor={quotaFor} displayNameFor={displayNameFor} />
       ) : pools.length === 0 ? (
-        <p className={styles.note}>
+        <p className="text-fg-3">
           {t(`quota_management.history_${status === 'error' ? 'error' : 'empty'}`)}
         </p>
       ) : (
-        <div className={styles.panels}>
+        <div className={cn('grid gap-panels', pools.length > 1 && 'lg:grid-cols-2')}>
           {pools.map(({ provider, accounts }) => {
-            const props = { provider, accounts, samples, now, resolvedTheme };
+            const props = { provider, accounts, samples, now };
             return view === 'drain' ? (
               <QuotaDrainPanel key={provider} {...props} hours={Number(hours)} />
             ) : (

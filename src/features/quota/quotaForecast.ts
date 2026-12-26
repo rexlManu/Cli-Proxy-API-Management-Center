@@ -3,9 +3,9 @@
  * quota page and the dashboard, so both always show the same numbers.
  */
 
-import type { AuthFileItem, ResolvedTheme } from '@/types';
+import type { AuthFileItem } from '@/types';
 import { normalizeAuthIndex } from '@/utils/authIndex';
-import { normalizePlanType, resolveCodexPlanType, TYPE_COLORS } from '@/utils/quota';
+import { normalizePlanType, resolveCodexPlanType } from '@/utils/quota';
 import { PRO_MAX_CODEX_PLAN_TYPES } from '@/utils/quota/planTier';
 import { HOUR_MS } from '@/utils/time/durations';
 import {
@@ -38,9 +38,6 @@ function chartDays(nowMs: number): number[] {
     new Date(now.getFullYear(), now.getMonth(), now.getDate() - PAST_DAYS + i).getTime()
   );
 }
-
-export const providerLineColor = (provider: ForecastProvider, theme: ResolvedTheme): string =>
-  (TYPE_COLORS[provider][theme] ?? TYPE_COLORS[provider].light).text;
 
 /** How many ordinary accounts one account is worth. */
 export const planWeight = (provider: string, plan: string | null | undefined): number =>

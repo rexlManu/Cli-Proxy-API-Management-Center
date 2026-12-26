@@ -8,7 +8,7 @@ This is a React 19 + TypeScript + Vite management frontend for CLI Proxy API, no
 - `src/pages/`: remaining route pages outside the feature layout (login, system, and the auth-file OAuth excluded-model/model-alias editors). Follow nearby conventions when modifying these; do not migrate unrelated code.
 - `src/components/`, `src/hooks/`, `src/utils/`: shared UI, hooks, and utilities. Keep feature-specific code within its feature rather than promoting it prematurely.
 - `src/services/api/`: API client, domain endpoints, and backend data normalization. `src/services/storage/`: browser persistence.
-- `src/stores/`: Zustand state. `src/types/`: shared types. `src/styles/`: `index.css` (entry, cascade layers, font), `ayane/` (design tokens and recipes) and `legacy.scss`.
+- `src/stores/`: Zustand state. `src/types/`: shared types. `src/styles/`: `index.css` (entry, font, own utilities) and `ayane/` (design tokens and recipes).
 - `src/App.tsx`: hash-router setup. `src/router/MainRoutes.tsx`: authenticated route table. `ProtectedRoute` and `MainLayout` guard and wrap the authenticated app.
 - `src/assets/`: bundled assets, including provider icons in `icons/`.
 - `src/i18n/locales/`: `en.json`, `zh-CN.json`, `zh-TW.json`, `ru.json`, `vi.json`, `ko.json`, and `tr.json`, registered in `src/i18n/index.ts`; fallback language is `zh-CN`. Update all seven files when adding or changing translation keys, including accessible labels. Run `bun test tests/localeParity.test.ts` to check keys, interpolation tokens, and plural forms against English.
@@ -26,7 +26,7 @@ Use Bun; `package.json` pins `bun@1.4.3`, and CI uses Node.js 24. Keep dependenc
 - `bun run lint`: run ESLint over TypeScript/TSX files. Some rules emit warnings; the current command does not enforce zero warnings.
 - `bun run type-check`: run `tsc --noEmit`; the main TypeScript config includes `src`, not `tests`.
 - `bun run verify`: run tests, lint, and build (which includes TypeScript compilation).
-- `bun run format`: format all `src/**/*.{ts,tsx,css,scss}`. Prefer targeted formatting of changed files during routine work to avoid unrelated diffs.
+- `bun run format`: format all `src/**/*.{ts,tsx,css}`. Prefer targeted formatting of changed files during routine work to avoid unrelated diffs.
 
 ## Deployment Constraints
 
@@ -56,8 +56,7 @@ Read `DESIGN.md` before touching any UI. Styling is Tailwind v4 with the ayane t
 
 - `src/components/ayane/`: the design system's components on Base UI, vendored. Use their variants and sizes instead of restyling them, and keep their API unchanged.
 - `src/components/ui/`: the panel's shared pieces built on ayane (`PageHeader`, `QuotaBar`, `Modal`, `Sheet`, `Select`, `Input`, `ActionMenu`, `Tooltip`, `InfoTip`). `src/components/common/ProviderLogo.tsx` draws provider logos.
-- Merge class names with `cn` from the `cn` package. Tokens only: no raw colours, no `dark:` forks, arbitrary values only for min/max sizes and grid templates. ESLint enforces this for the folders in `AYANE_FOLDERS` (`eslint.config.js`); add a folder there once its last SCSS module is gone.
-- `src/styles/legacy.scss`, `variables.scss`, and `mixins.scss` only serve pages that still have an SCSS module. SCSS modules are unlayered and beat every utility, so never mix a module and utilities on one element. Delete these three files, and the hook classes `btn`, `input`, `form-group`, and `form-label-row` in the shared components, with the last module.
+- Merge class names with `cn` from the `cn` package. Tokens only: no raw colours, no `dark:` forks, arbitrary values only for min/max sizes and grid templates. ESLint enforces this everywhere except in the vendored `src/components/ayane`.
 - `light` on `<html>` switches the theme (`useThemeStore`); a script in `index.html` applies it before the first paint, so keep both in step.
 
 Keep user-facing text in i18n. Preserve keyboard interaction, accessible names, focus behavior, and reduced-motion handling when modifying interactive UI. Motion is limited to fades with the tokens `--t-fast`, `--t-base`, `--t-slow`, and `--ease`; `prefersReducedMotion` in `src/hooks/motion.ts` covers scripted motion.

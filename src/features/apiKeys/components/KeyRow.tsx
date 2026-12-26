@@ -1,14 +1,19 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import rows from '@/components/providers/RowList.module.scss';
+import { cn } from 'cn';
+import { Badge } from '@/components/ayane/badge';
+import { Button } from '@/components/ayane/button';
 import { ActionMenu } from '@/components/ui/ActionMenu';
-import { IconChevronDown } from '@/components/ui/icons';
+import { IconChevronDown, IconCopy } from '@/components/ui/icons';
 import { formatCompactNumber, maskApiKey } from '@/utils/format';
-import { formatRelativeInstant } from '@/utils/quota/relativeTime';
 import { keyLimitLines, percent, type KeyUsageSummary } from '../model';
 import type { ClientKey } from '../useClientKeys';
 import { KeyUsage } from './KeyUsage';
-import styles from '../ApiKeysPage.module.scss';
+import { LimitMeter } from './LimitMeter';
+
+/** The columns of a key, shared with the head of the list. Narrow sheets stack the cells. */
+export const KEY_GRID =
+  'gap-x-5 px-4 @4xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(0,2.4fr)_4rem_4rem_5.5rem]';
 
 interface KeyRowProps {
   apiKey: ClientKey;
@@ -29,6 +34,11 @@ interface KeyRowProps {
 
 const SHOWN_NAMES = 2;
 
+/** The column heads name the cells on wide sheets. */
+const CellLabel = ({ children }: { children: ReactNode }) => (
+  <span className="text-xs text-fg-3 @4xl:sr-only">{children}</span>
+);
+
 export function KeyRow({
   apiKey,
   usage,
@@ -44,7 +54,7 @@ export function KeyRow({
   onEdit,
   onDelete,
 }: KeyRowProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const id = useId();
   const name = apiKey.name || t('client_keys.unnamed');
   const limits = keyLimitLines(apiKey.policy, apiKey.standings);
@@ -54,122 +64,133 @@ export function KeyRow({
   );
 
   return (
-    <li data-row={apiKey.id} className={rows.row} aria-labelledby={`${id}-name`}>
-      <div className={styles.keyGrid}>
-        <div className={styles.keyName}>
-          <h2 className={rows.name}>
-            <button id={`${id}-name`} type="button" disabled={disabled} onClick={onEdit}>
+    <div role="listitem" aria-labelledby={`${id}-name`}>
+      <div
+        className={cn(KEY_GRID, 'grid grid-cols-[minmax(0,1fr)_auto] items-start gap-y-3 py-3.5')}
+      >
+        <div className="flex min-w-0 flex-col items-start gap-0.5">
+          <h2 className="flex max-w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            <button
+              id={`${id}-name`}
+              type="button"
+              disabled={disabled}
+              onClick={onEdit}
+              className="min-w-0 text-left wrap-anywhere hover:not-disabled:text-brand-hi pointer-coarse:min-h-10"
+            >
               {name}
             </button>
+            {limits.some((line) => line.reached) ? (
+              <Badge variant="negative">{t('client_keys.limit_reached')}</Badge>
+            ) : null}
           </h2>
-          <span className={`${rows.fact} ${rows.mono}`}>{maskApiKey(apiKey.value)}</span>
-        </div>
-
-        <div className={`${rows.fact} ${styles.keyAccess}`}>
-          <span className={styles.cellLabel}>{t('client_keys.accounts')}</span>
-          <span title={accountNames?.join('\n')}>
-            {accountNames
-              ? [
-                  ...accountNames.slice(0, SHOWN_NAMES),
-                  accountNames.length > SHOWN_NAMES ? `+${accountNames.length - SHOWN_NAMES}` : '',
-                ]
-                  .filter(Boolean)
-                  .join(', ')
-              : t('client_keys.access_all')}
+          <span className="flex items-center gap-1 font-mono text-xs text-fg-3">
+            {maskApiKey(apiKey.value)}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`${t('client_keys.copy')}: ${name}`}
+              title={t('client_keys.copy')}
+              onClick={onCopy}
+              className="-my-1"
+            >
+              <IconCopy />
+            </Button>
           </span>
-          {externalNames.length > 0 && (
-            <span>{t('client_keys.external_names', { names: externalNames.join(', ') })}</span>
-          )}
         </div>
 
-        <div className={styles.keyLimits}>
-          <span className={styles.cellLabel}>{t('client_keys.limits')}</span>
+        <div className="flex min-w-0 flex-col gap-0.5 wrap-anywhere @max-4xl:col-span-2">
+          <CellLabel>{t('client_keys.accounts')}</CellLabel>
+          {accountNames?.length === 0 ? null : (
+            <span className="text-fg-1" title={accountNames?.join('\n')}>
+              {accountNames
+                ? [
+                    ...accountNames.slice(0, SHOWN_NAMES),
+                    accountNames.length > SHOWN_NAMES
+                      ? `+${accountNames.length - SHOWN_NAMES}`
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(', ')
+                : t('client_keys.access_all')}
+            </span>
+          )}
+          {externalNames.length > 0 ? (
+            <span>{t('client_keys.external_names', { names: externalNames.join(', ') })}</span>
+          ) : null}
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-0.5 tabular-nums @max-4xl:col-span-2">
+          <CellLabel>{t('client_keys.limits')}</CellLabel>
           {limits.length === 0 ? (
             <>
-              <span className={styles.noLimit}>{t('client_keys.no_limit')}</span>
-              {shares.length > 0 && (
-                <span className={rows.fact}>
+              <span className="text-fg-1">{t('client_keys.no_limit')}</span>
+              {shares.length > 0 ? (
+                <span>
                   {t('client_keys.line_own_weekly')}:{' '}
                   {shares
                     .map(({ provider, own }) => `${providerName(provider)} ${percent(own)}`)
                     .join(', ')}
                 </span>
-              )}
+              ) : null}
             </>
           ) : (
-            <ul className={styles.limits}>
-              {limits.map(({ field, provider, value, limit, reached, resetAt }, index) => (
-                <li key={`${field}-${provider ?? ''}`} className={reached ? styles.reached : ''}>
-                  <span className={styles.limitField}>
-                    {/* Said once per limit, but every line keeps it for screen readers. */}
-                    <span className={limits[index - 1]?.field === field ? 'visually-hidden' : ''}>
-                      {t(`client_keys.line_${field}`)}
-                    </span>
-                  </span>
-                  <span className={styles.limitUse}>
-                    {provider === null
-                      ? t('client_keys.up_to', { limit: percent(limit) })
-                      : `${providerName(provider)} ${t('client_keys.of_limit', {
-                          value: percent(value),
-                          limit: percent(limit),
-                        })}`}
-                    {reached && (
-                      <em>
-                        {t('client_keys.limit_reached')}
-                        {resetAt
-                          ? ` · ${t('client_keys.resets', {
-                              time: formatRelativeInstant(resetAt * 1000, nowMs, i18n.language),
-                            })}`
-                          : ''}
-                      </em>
-                    )}
-                  </span>
-                  {provider !== null && (
-                    <span className={styles.meter} aria-hidden="true">
-                      <i style={{ transform: `scaleX(${Math.min(1, value / limit)})` }} />
-                    </span>
-                  )}
-                </li>
+            <ul className="flex flex-col gap-3 @max-4xl:mt-1 @4xl:gap-1.5">
+              {limits.map((line) => (
+                <LimitMeter
+                  key={`${line.field}-${line.provider ?? ''}`}
+                  line={line}
+                  providerName={providerName}
+                  nowMs={nowMs}
+                />
               ))}
             </ul>
           )}
         </div>
 
-        {(
-          [
-            ['today', t('client_keys.today'), usage.today.tokens],
-            ['total', t('client_keys.days', { value: usage.days.length }), usage.total.tokens],
-          ] as const
-        ).map(([key, label, tokens]) => (
-          <div key={key} className={`${styles.keyTokens} ${styles[key]}`}>
-            <span className={styles.cellLabel}>{label}</span>
-            <span>{formatCompactNumber(tokens)}</span>
-          </div>
-        ))}
+        <dl className="flex gap-8 @max-4xl:col-span-2 @4xl:contents">
+          {(
+            [
+              ['today', t('client_keys.today'), usage.today.tokens],
+              ['total', t('client_keys.days', { value: usage.days.length }), usage.total.tokens],
+            ] as const
+          ).map(([key, label, tokens]) => (
+            <div key={key} className="@4xl:text-right">
+              <dt className="text-xs text-fg-3 @4xl:sr-only">{label}</dt>
+              <dd className="font-semibold text-fg-1 tabular-nums">
+                {formatCompactNumber(tokens)}
+              </dd>
+            </div>
+          ))}
+        </dl>
 
-        <div className={`${rows.actions} ${styles.keyActions}`}>
-          <button
-            type="button"
-            className={styles.fold}
+        <div className="-my-1.5 flex justify-end gap-1 @max-4xl:col-start-2 @max-4xl:row-start-1">
+          <Button
+            variant="ghost"
+            size="icon"
             aria-expanded={expanded}
             aria-controls={expanded ? `${id}-usage` : undefined}
             aria-label={t('client_keys.show_usage', { name })}
             onClick={onToggle}
           >
-            <IconChevronDown size={18} aria-hidden="true" />
-          </button>
+            <IconChevronDown className={expanded ? 'rotate-180' : undefined} />
+          </Button>
           <ActionMenu
             label={t('row_list.actions', { name })}
             items={[
               { label: t('common.edit'), onSelect: onEdit, disabled },
-              { label: t('client_keys.copy'), onSelect: onCopy },
-              { label: t('common.delete'), onSelect: onDelete, disabled, danger: true },
+              {
+                label: t('common.delete'),
+                onSelect: onDelete,
+                disabled,
+                danger: true,
+                separated: true,
+              },
             ]}
           />
         </div>
       </div>
 
-      {expanded && (
+      {expanded ? (
         <KeyUsage
           id={`${id}-usage`}
           apiKey={apiKey}
@@ -178,7 +199,7 @@ export function KeyRow({
           accountName={accountName}
           providerName={providerName}
         />
-      )}
-    </li>
+      ) : null}
+    </div>
   );
 }

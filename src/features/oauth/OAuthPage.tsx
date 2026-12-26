@@ -2,11 +2,13 @@ import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { IconChevronLeft } from '@/components/ui/icons';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { useAuthStore, useThemeStore } from '@/stores';
 import iconVertex from '@/assets/icons/vertex.svg';
 import { LoginProxyField } from './components/LoginProxyField';
 import { ProviderTile } from './components/ProviderTile';
-import { OAuthFlowDialog, type DialogHeading } from './components/OAuthFlowDialog';
+import type { DialogHeading } from './components/FlowParts';
+import { OAuthFlowDialog } from './components/OAuthFlowDialog';
 import { VertexImportDialog } from './components/VertexImportDialog';
 import {
   useOAuthFlows,
@@ -20,7 +22,6 @@ import {
   supportsManualCallback,
   type OAuthProviderCard,
 } from './providers';
-import styles from './OAuthPage.module.scss';
 
 /** 对话框焦点标识：Vertex 不是 OAuth 提供商，用保留 id 避免与提供商冲突。 */
 const VERTEX_DIALOG_ID = '__vertex__';
@@ -142,14 +143,17 @@ export function OAuthPage() {
   ].sort((a, b) => a.label.localeCompare(b.label));
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <Link className={styles.back} to="/auth-files">
-          <IconChevronLeft size={16} aria-hidden="true" />
+    <div className="flex flex-col gap-panels">
+      <div className="flex flex-col items-start gap-1">
+        <Link
+          to="/auth-files"
+          className="inline-flex items-center gap-1 text-xs text-fg-3 hover:text-fg-1 pointer-coarse:min-h-10"
+        >
+          <IconChevronLeft size={14} aria-hidden="true" />
           {t('nav.auth_files')}
         </Link>
-        <h1 className={styles.title}>{t('nav.oauth')}</h1>
-      </header>
+        <PageHeader title={t('nav.oauth')} />
+      </div>
 
       <LoginProxyField
         value={flows.loginProxy}
@@ -157,7 +161,7 @@ export function OAuthPage() {
         onChange={flows.setLoginProxy}
       />
 
-      <div className={styles.grid}>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {tiles.map(({ id, card, ...tile }) => {
           const status = flows.states[id]?.status;
           return (

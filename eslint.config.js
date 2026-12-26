@@ -5,14 +5,6 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
 import { plugin as shadcn } from '@shadcn/lint';
 
-/** Folders on ayane. Add a feature here once its last SCSS module is gone. */
-const AYANE_FOLDERS = [
-  'src/components/common',
-  'src/components/layout',
-  'src/components/ui',
-  'src/features/externalProxies',
-];
-
 // @shadcn/lint: DESIGN.md as lint errors that say what to use instead.
 // Which classes a page may pass to an ayane component; the rest belongs to its variants.
 const containers =
@@ -54,7 +46,8 @@ export default tseslint.config(
     },
   },
   {
-    files: AYANE_FOLDERS.map((folder) => `${folder}/**/*.tsx`),
+    files: ['src/**/*.tsx'],
+    ignores: ['src/components/ayane/**'],
     plugins: { shadcn },
     settings: {
       shadcn: {
@@ -63,11 +56,7 @@ export default tseslint.config(
     },
     rules: {
       'shadcn/no-raw-colors': 'error',
-      'shadcn/no-unknown-classes': [
-        'error',
-        // Hooks for SCSS modules of pages that are not on ayane yet (src/styles/legacy.scss).
-        { allow: ['btn', 'input', 'form-group', 'form-label-row', 'login-reveal-veil'] },
-      ],
+      'shadcn/no-unknown-classes': 'error',
       'shadcn/no-arbitrary-values': [
         'error',
         {

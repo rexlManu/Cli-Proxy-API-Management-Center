@@ -1,36 +1,23 @@
 /**
- * 额度提供商适配器 = 数据层（data.ts，React-free）+ 渲染体（*QuotaBody.tsx）。
- *
- * 页面侧以擦除泛型的 QuotaAdapter 视图统一消费（与 AuthFileQuotaSection 的
- * 窄接口 cast 同一模式）；具体状态类型由各 data.ts 的强类型导出承载。
+ * One adapter per provider: how to read its quota and where the store keeps it. The page uses
+ * them all through this untyped-state view; each data.ts keeps the exact types. How a state is
+ * drawn is in views.ts.
  */
 
-import type { ComponentType } from 'react';
 import type { TFunction } from 'i18next';
 import { useQuotaStore } from '@/stores';
 import type { AntigravityQuotaState, AuthFileItem } from '@/types';
-import type { QuotaBodyProps } from '../types';
 import type { QuotaProviderType, QuotaStore } from './types';
 import { ANTIGRAVITY_CONFIG } from './antigravity/data';
-import { AntigravityQuotaBody } from './antigravity/AntigravityQuotaBody';
 import { CLAUDE_CONFIG } from './claude/data';
-import { ClaudeQuotaBody } from './claude/ClaudeQuotaBody';
 import { DEVIN_CONFIG } from './devin/data';
-import { DevinQuotaBody } from './devin/DevinQuotaBody';
 import { CODEX_CONFIG } from './codex/data';
-import { CodexQuotaBody } from './codex/CodexQuotaBody';
 import { COPILOT_CONFIG } from './copilot/data';
-import { CopilotQuotaBody } from './copilot/CopilotQuotaBody';
 import { GOOGLE_ULTRA_CONFIG } from './googleUltra/data';
-import { GoogleUltraQuotaBody } from './googleUltra/GoogleUltraQuotaBody';
 import { META_CONFIG } from './meta/data';
-import { MetaQuotaBody } from './meta/MetaQuotaBody';
 import { KIMI_CONFIG } from './kimi/data';
-import { KimiQuotaBody } from './kimi/KimiQuotaBody';
 import { PLUGIN_CONFIG } from './plugin/data';
-import { PluginQuotaBody } from './plugin/PluginQuotaBody';
 import { XAI_CONFIG } from './xai/data';
-import { XaiQuotaBody } from './xai/XaiQuotaBody';
 
 /** 所有 provider 额度状态的公共骨架（各 *QuotaState 的结构子集）。 */
 export interface QuotaCardState {
@@ -53,23 +40,19 @@ export interface QuotaAdapter {
   buildLoadingState: () => QuotaCardState;
   buildSuccessState: (data: unknown) => QuotaCardState;
   buildErrorState: (message: string, status?: number, cause?: unknown) => QuotaCardState;
-  Body: ComponentType<QuotaBodyProps<QuotaCardState>>;
 }
 
 export const QUOTA_ADAPTERS: Record<QuotaProviderType, QuotaAdapter> = {
-  antigravity: {
-    ...ANTIGRAVITY_CONFIG,
-    Body: AntigravityQuotaBody,
-  } as unknown as QuotaAdapter,
-  claude: { ...CLAUDE_CONFIG, Body: ClaudeQuotaBody } as unknown as QuotaAdapter,
-  codex: { ...CODEX_CONFIG, Body: CodexQuotaBody } as unknown as QuotaAdapter,
-  devin: { ...DEVIN_CONFIG, Body: DevinQuotaBody } as unknown as QuotaAdapter,
-  kimi: { ...KIMI_CONFIG, Body: KimiQuotaBody } as unknown as QuotaAdapter,
-  copilot: { ...COPILOT_CONFIG, Body: CopilotQuotaBody } as unknown as QuotaAdapter,
-  'google-ultra': { ...GOOGLE_ULTRA_CONFIG, Body: GoogleUltraQuotaBody } as unknown as QuotaAdapter,
-  meta: { ...META_CONFIG, Body: MetaQuotaBody } as unknown as QuotaAdapter,
-  plugin: { ...PLUGIN_CONFIG, Body: PluginQuotaBody } as unknown as QuotaAdapter,
-  xai: { ...XAI_CONFIG, Body: XaiQuotaBody } as unknown as QuotaAdapter,
+  antigravity: ANTIGRAVITY_CONFIG as unknown as QuotaAdapter,
+  claude: CLAUDE_CONFIG as unknown as QuotaAdapter,
+  codex: CODEX_CONFIG as unknown as QuotaAdapter,
+  devin: DEVIN_CONFIG as unknown as QuotaAdapter,
+  kimi: KIMI_CONFIG as unknown as QuotaAdapter,
+  copilot: COPILOT_CONFIG as unknown as QuotaAdapter,
+  'google-ultra': GOOGLE_ULTRA_CONFIG as unknown as QuotaAdapter,
+  meta: META_CONFIG as unknown as QuotaAdapter,
+  plugin: PLUGIN_CONFIG as unknown as QuotaAdapter,
+  xai: XAI_CONFIG as unknown as QuotaAdapter,
 };
 
 export type QuotaMapUpdater = (

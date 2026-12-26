@@ -78,7 +78,7 @@ const reEscape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const describedBy = (tag: string) => tag.match(/aria-describedby="([^"]+)"/)?.[1];
 
 describe('FieldLabel as used by the details sheet', () => {
-  test('keeps a real <label> (styled by .form-group label) with a hidden description copy', () => {
+  test('keeps a real <label> with a hidden description copy', () => {
     const markup = render(
       createElement(FieldLabel, {
         as: 'label',
@@ -88,7 +88,7 @@ describe('FieldLabel as used by the details sheet', () => {
         hintId: 'h',
       })
     );
-    expect(markup).toMatch(/^<div class="form-label-row[^"]*"><label id="m">Mode<\/label>/);
+    expect(markup).toMatch(/^<div class="[^"]*"><label id="m">Mode<\/label>/);
     const tip = tipAfterLabel(markup, 'Mode');
     expect(tip).toContain('aria-label="More information about Mode"');
     expect(describedBy(tip!)).toBe('h');
