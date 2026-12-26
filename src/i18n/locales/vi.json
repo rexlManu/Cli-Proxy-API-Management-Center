@@ -112,6 +112,7 @@
     "oauth": "Thêm tài khoản",
     "routing": "Định tuyến",
     "quota_management": "Quản lý Quota",
+    "usage": "Sử dụng",
     "plugins": "Plugin",
     "config_management": "Bảng cấu hình",
     "logs": "Trình xem Log",
@@ -131,6 +132,7 @@
     "oauth": "Ủy quyền OAuth",
     "routing": "Tầng ưu tiên và chuyển đổi dự phòng",
     "quota_management": "Quota credential OAuth",
+    "usage": "Token theo tài khoản, model và khóa",
     "plugins": "Cài đặt, cập nhật & cấu hình",
     "logs": "Truy vết yêu cầu",
     "config_management": "Cấu hình gateway",
@@ -2466,6 +2468,23 @@
     "used_by": "Được dùng bởi: {{names}}",
     "delete_title": "Xóa proxy ngoài",
     "delete_message": "\"{{name}}\" sẽ bị xóa cùng các khóa đã lưu. Khóa API đang dùng nó mất quyền truy cập ngay.",
-    "load_failed": "Không tải được proxy ngoài: {{message}}"
+    "load_failed": "Không tải được proxy ngoài: {{message}}",
+    "accounts_note": "Proxy bên ngoài. Khóa API chỉ dùng nó khi bạn cho phép.",
+    "usage_note": "Token là mức dùng của riêng bạn trong {{value}} ngày."
+  },
+  "usage": {
+    "tokens": "Token",
+    "source": "Nguồn",
+    "source_own": "Proxy này",
+    "range": "Khoảng thời gian",
+    "breakdown": "Chi tiết",
+    "by_account": "Tài khoản",
+    "by_model": "Model",
+    "by_key": "Khóa API",
+    "external": "Bên ngoài",
+    "deleted_key": "Khóa đã xóa",
+    "cache_share": "Từ bộ nhớ đệm",
+    "external_note": "Do {{name}} thống kê: toàn bộ mức dùng khóa API của bạn ở đó, kể cả ngoài proxy này.",
+    "request_count": "{{value}} yêu cầu"
   }
 }

@@ -47,7 +47,7 @@ Archivo, by inheritance; `font-mono` only for keys, paths, IDs, code and logs. P
 
 ## Charts
 
-Own SVG. One brand line with a soft fade, or flat bars with a 2px corner; several series: brand first, then category colours. Guides are `line` hairlines, axis text is 11 to 12px `fg-3`, tabular. The readout sits on `ay-float`. Usage bars are flat fills on an inset track (`QuotaBar`): neutral, negative from 90%.
+Own SVG. One brand line with a soft fade, or flat bars with a 2px corner; several series: brand first, then category colours. Guides are `line` hairlines, axis text is 11 to 12px `fg-3`, tabular. The readout sits on `ay-float`. Usage bars are flat fills on an inset track (`QuotaLimitRow`): they show what is left, neutral, negative from 10%.
 
 ## Motion
 

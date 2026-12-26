@@ -1,14 +1,17 @@
 import { useState } from 'react';
+import { cn } from 'cn';
 import { formatCompactNumber } from '@/utils/format';
 
 interface DayChartProps {
   /** One entry per day, oldest first. */
   days: { day: string; tokens: number }[];
   dayLabel: (day: string) => string;
+  /** For a chart that is the main thing on its page. */
+  tall?: boolean;
 }
 
 /** Tokens per day as bars. Pointing at or tapping a day shows its number. */
-export function DayChart({ days, dayLabel }: DayChartProps) {
+export function DayChart({ days, dayLabel, tall = false }: DayChartProps) {
   const [active, setActive] = useState<number | null>(null);
   const peak = Math.max(1, ...days.map((day) => day.tokens));
   const shown = active === null ? undefined : days[active];
@@ -16,7 +19,7 @@ export function DayChart({ days, dayLabel }: DayChartProps) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1.5 text-2xs text-fg-3 tabular-nums">
       <div className="relative" onPointerLeave={() => setActive(null)}>
-        <ol className="flex h-24 border-y border-line">
+        <ol className={cn('flex border-y border-line', tall ? 'h-44' : 'h-24')}>
           {days.map(({ day, tokens }, index) => (
             <li
               key={day}

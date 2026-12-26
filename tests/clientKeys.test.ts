@@ -6,8 +6,8 @@ import {
   isValidLimit,
   keyLimitLines,
   policyFromDraft,
-  summarizeUsage,
 } from '@/features/apiKeys/model';
+import { groupUsage, summarizeUsage } from '@/features/usage/model';
 import type { KeyPolicy, KeyUsageRow } from '@/services/api/clientKeys';
 
 describe('client key policies', () => {
@@ -123,7 +123,7 @@ describe('limit lines of a key', () => {
   });
 });
 
-test('usage is summed per key, day, account and model', () => {
+test('usage is summed per day, account and model', () => {
   const row = (patch: Partial<KeyUsageRow>): KeyUsageRow => ({
     day: '2026-12-22',
     key: 'k',
@@ -137,10 +137,8 @@ test('usage is summed per key, day, account and model', () => {
       row({ input: 10, cache_write: 5, cache_read: 100, output: 20, failed: 1 }),
       row({ day: '2026-12-21', output: 5 }),
       row({ model: 'big', output: 1000 }),
-      row({ key: 'other', output: 999 }),
       row({ day: '2026-11-01', output: 999 }),
     ],
-    'k',
     Date.UTC(2026, 11, 22, 12),
     3
   );
@@ -149,7 +147,7 @@ test('usage is summed per key, day, account and model', () => {
     { day: '2026-12-21', tokens: 5 },
     { day: '2026-12-22', tokens: 1135 },
   ]);
-  expect(summary.today).toEqual({
+  expect(summary.today).toMatchObject({
     requests: 2,
     failed: 1,
     input: 15,
@@ -160,5 +158,18 @@ test('usage is summed per key, day, account and model', () => {
   expect(summary.breakdown.map((entry) => [entry.model, entry.tokens])).toEqual([
     ['big', 1000],
     ['m', 140],
+  ]);
+});
+
+test('usage groups add up every row of a group, largest first', () => {
+  const row = { day: '2026-12-26', key: 'k', requests: 1 };
+  const rows: KeyUsageRow[] = [
+    { ...row, auth: 'a', model: 'small', output: 1 },
+    { ...row, auth: 'a', model: 'big', input: 5, cache_write: 5, cache_read: 90, failed: 1 },
+    { ...row, auth: 'b', model: 'big', output: 10 },
+  ];
+  expect(groupUsage(rows, ({ model }) => model)).toEqual([
+    { id: 'big', requests: 2, failed: 1, input: 10, cached: 90, output: 10, tokens: 110 },
+    { id: 'small', requests: 1, failed: 0, input: 0, cached: 0, output: 1, tokens: 1 },
   ]);
 });

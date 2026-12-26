@@ -11,11 +11,14 @@ import { InfoTip } from '@/components/ui/Tooltip';
 import { SegmentedControl } from '@/components/ayane/toggle-group';
 import { useNow } from '@/hooks/useNow';
 import type { CodexQuotaState } from '@/types';
+import type { ExternalSource } from '@/features/externalProxies/useExternalSources';
+import type { QuotaTabId } from '../constants';
+import { useExternalHistory } from '../hooks/useExternalHistory';
 import { useQuotaHistory } from '../hooks/useQuotaHistory';
 import { weeklyTotal } from '../ledger';
 import type { QuotaFileEntry } from '../logic';
 import type { QuotaCardState } from '../providers';
-import { accountWeights, FORECAST_PROVIDERS } from '../quotaForecast';
+import { accountWeights, FORECAST_PROVIDERS, planWeight } from '../quotaForecast';
 import { weeklyReadings } from '../quotaHistoryModel';
 import { buildTimelineLanes, laneHasWindow } from '../quotaTimelineModel';
 import { QuotaDrainPanel } from './QuotaDrainPanel';
@@ -34,6 +37,9 @@ type QuotaForecastProps = {
   displayNameFor: (name: string) => string;
   /** The accounts have provider headings, which give the weekly totals. */
   grouped: boolean;
+  /** External proxies get charts of their own: their quota is not ours. */
+  external: readonly ExternalSource[] | null;
+  tab: QuotaTabId;
 };
 
 /** Mount with a key per connection, so one server's history never shows for another. */
@@ -43,10 +49,13 @@ export function QuotaForecast({
   quotaFor,
   displayNameFor,
   grouped,
+  external,
+  tab,
 }: QuotaForecastProps) {
   const { t } = useTranslation();
   const now = useNow();
   const { samples, status } = useQuotaHistory();
+  const externalSamples = useExternalHistory(external);
   const [selected, setSelected] = useState<ForecastView | null>(null);
   const [hours, setHours] = useState<(typeof DRAIN_HOURS)[number]>('24');
 
@@ -71,6 +80,30 @@ export function QuotaForecast({
       }),
     [entries, quotaFor, samples, now]
   );
+  const externalPools = useMemo(
+    () =>
+      (external ?? []).flatMap(({ proxy, seats }) => {
+        const readings = externalSamples[proxy.id];
+        if (!readings) return [];
+        return FORECAST_PROVIDERS.filter((provider) => tab === 'all' || tab === provider).flatMap(
+          (provider) => {
+            const accounts = new Map(
+              (seats ?? [])
+                .filter((seat) => seat.provider === provider && !seat.disabled)
+                .map((seat) => [seat.id, planWeight(provider, seat.plan)])
+            );
+            return weeklyReadings(readings, provider, accounts, now).size > 0
+              ? [{ provider, accounts, samples: readings, source: proxy.name }]
+              : [];
+          }
+        );
+      }),
+    [external, externalSamples, tab, now]
+  );
+  const allPools = [
+    ...pools.map((pool) => ({ ...pool, samples, source: undefined })),
+    ...externalPools,
+  ];
   const hasHistoryProvider = entries.some(({ type }) =>
     FORECAST_PROVIDERS.some((provider) => provider === type)
   );
@@ -84,7 +117,7 @@ export function QuotaForecast({
   );
 
   const views: ForecastView[] = [
-    ...(pools.length > 0
+    ...(allPools.length > 0
       ? (['forecast', 'drain'] as const)
       : // Without data the tab stays, because its note says why there is no forecast.
         hasHistoryProvider && status !== 'loading'
@@ -94,7 +127,7 @@ export function QuotaForecast({
   ];
   if (views.length === 0) return null;
 
-  const fallback = pools.length === 0 && hasWindows ? 'windows' : views[0];
+  const fallback = allPools.length === 0 && hasWindows ? 'windows' : views[0];
   const view = selected && views.includes(selected) ? selected : fallback;
   const labels: Record<ForecastView, string> = {
     forecast: t('quota_management.forecast_title'),
@@ -133,21 +166,25 @@ export function QuotaForecast({
 
       {view === 'windows' ? (
         <QuotaTimeline entries={pageEntries} quotaFor={quotaFor} displayNameFor={displayNameFor} />
-      ) : pools.length === 0 ? (
+      ) : allPools.length === 0 ? (
         <p className="text-fg-3">
           {t(`quota_management.history_${status === 'error' ? 'error' : 'empty'}`)}
         </p>
       ) : (
-        <div className={cn('grid gap-panels', pools.length > 1 && 'lg:grid-cols-2')}>
-          {pools.map(({ provider, accounts }) => {
-            const props = { provider, accounts, samples, now };
+        <div className={cn('grid gap-panels', allPools.length > 1 && 'lg:grid-cols-2')}>
+          {allPools.map((pool) => {
+            const { provider, source } = pool;
+            const key = `${source ?? ''}:${provider}`;
+            const props = { ...pool, now };
             return view === 'drain' ? (
-              <QuotaDrainPanel key={provider} {...props} hours={Number(hours)} />
+              <QuotaDrainPanel key={key} {...props} hours={Number(hours)} />
             ) : (
               <QuotaForecastCard
-                key={provider}
+                key={key}
                 {...props}
-                showTotal={!grouped || !weeklyTotal(provider, entries, quotaFor)}
+                showTotal={
+                  source !== undefined || !grouped || !weeklyTotal(provider, entries, quotaFor)
+                }
               />
             );
           })}

@@ -1,13 +1,6 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
-import type {
-  KeyAccountRule,
-  KeyLimits,
-  KeyPolicy,
-  KeyStanding,
-  KeyUsageRow,
-} from '@/services/api/clientKeys';
-import { DAY_MS } from '@/utils/time/durations';
+import type { KeyAccountRule, KeyLimits, KeyPolicy, KeyStanding } from '@/services/api/clientKeys';
 
 export const LIMIT_FIELDS = ['account_5h', 'account_weekly', 'own_5h', 'own_weekly'] as const;
 export type LimitField = (typeof LIMIT_FIELDS)[number];
@@ -183,80 +176,4 @@ export function keyLimitLines(policy: KeyPolicy | null, standings: KeyStanding[]
       });
     return lines.length > 0 ? lines : [{ field, provider: null, value: 0, limit, reached: false }];
   });
-}
-
-export interface UsageTotals {
-  requests: number;
-  failed: number;
-  input: number;
-  cached: number;
-  output: number;
-  tokens: number;
-}
-
-export interface KeyUsageSummary {
-  total: UsageTotals;
-  today: UsageTotals;
-  /** One entry per day, oldest first, including days without usage. */
-  days: { day: string; tokens: number }[];
-  /** Totals per account and model, largest first. */
-  breakdown: (UsageTotals & { auth: string; model: string })[];
-}
-
-const emptyTotals = (): UsageTotals => ({
-  requests: 0,
-  failed: 0,
-  input: 0,
-  cached: 0,
-  output: 0,
-  tokens: 0,
-});
-
-function addRow(totals: UsageTotals, row: KeyUsageRow): void {
-  const input = (row.input ?? 0) + (row.cache_write ?? 0) + (row.other ?? 0);
-  const cached = row.cache_read ?? 0;
-  const output = row.output ?? 0;
-  totals.requests += row.requests;
-  totals.failed += row.failed ?? 0;
-  totals.input += input;
-  totals.cached += cached;
-  totals.output += output;
-  totals.tokens += input + cached + output;
-}
-
-/** The proxy counts usage in UTC days. */
-export const utcDay = (timeMs: number): string => new Date(timeMs).toISOString().slice(0, 10);
-
-export function summarizeUsage(
-  rows: KeyUsageRow[],
-  keyId: string,
-  nowMs: number,
-  dayCount: number
-): KeyUsageSummary {
-  const today = utcDay(nowMs);
-  const days = new Map(
-    Array.from({ length: dayCount }, (_, index) => [
-      utcDay(nowMs - (dayCount - 1 - index) * DAY_MS),
-      0,
-    ])
-  );
-  const summary = { total: emptyTotals(), today: emptyTotals() };
-  const breakdown = new Map<string, KeyUsageSummary['breakdown'][number]>();
-  for (const row of rows) {
-    if (row.key !== keyId || !days.has(row.day)) continue;
-    addRow(summary.total, row);
-    if (row.day === today) addRow(summary.today, row);
-    const day = emptyTotals();
-    addRow(day, row);
-    days.set(row.day, (days.get(row.day) ?? 0) + day.tokens);
-    const group = JSON.stringify([row.auth, row.model]);
-    const entry = breakdown.get(group) ?? { ...emptyTotals(), auth: row.auth, model: row.model };
-    addRow(entry, row);
-    breakdown.set(group, entry);
-  }
-  return {
-    ...summary,
-    days: [...days].map(([day, tokens]) => ({ day, tokens })),
-    breakdown: [...breakdown.values()].sort((a, b) => b.tokens - a.tokens),
-  };
 }

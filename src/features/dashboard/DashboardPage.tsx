@@ -24,12 +24,13 @@ export function DashboardPage() {
   const apiBase = useAuthStore((state) => state.apiBase);
   // The choice made on the quota page.
   const [showEmails] = useLocalStorage('quotaPage.showEmails', true);
-  const accountName = useCallback(
-    (file: AuthFileItem) => {
-      const name = deriveAuthFileIdentity(file).primary;
-      return showEmails ? name : maskQuotaEmail(name);
-    },
+  const shownName = useCallback(
+    (name: string) => (showEmails ? name : maskQuotaEmail(name)),
     [showEmails]
+  );
+  const accountName = useCallback(
+    (file: AuthFileItem) => shownName(deriveAuthFileIdentity(file).primary),
+    [shownName]
   );
 
   const {
@@ -99,7 +100,12 @@ export function DashboardPage() {
           {problems && problems.length > 0 && (
             <AttentionList problems={problems} accountName={accountName} />
           )}
-          <QuotaGlance key={apiBase} files={authFiles} accountName={accountName} />
+          <QuotaGlance
+            key={apiBase}
+            files={authFiles}
+            accountName={accountName}
+            seatName={shownName}
+          />
           <TrafficPanel traffic={traffic} providers={providers} />
         </>
       ) : (

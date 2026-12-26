@@ -12,6 +12,7 @@ import {
   IconSidebarQuota,
   IconSidebarRouting,
   IconSidebarSystem,
+  IconSidebarUsage,
 } from '@/components/ui/icons';
 import {
   resolvePluginAssetURL,
@@ -51,6 +52,7 @@ const PAGES = [
     items: [
       { path: '/', key: 'dashboard', icon: <IconSidebarDashboard /> },
       { path: '/quota', key: 'quota_management', icon: <IconSidebarQuota /> },
+      { path: '/usage', key: 'usage', icon: <IconSidebarUsage /> },
       { path: '/logs', key: 'logs', icon: <IconSidebarLogs /> },
     ],
   },

@@ -10,6 +10,9 @@ import { List } from '@/components/ayane/list-row';
 import { Skeleton } from '@/components/ayane/skeleton';
 import { Button } from '@/components/ui/Button';
 import { LoadError } from '@/components/ui/LoadError';
+import { ExternalAccounts } from '@/features/externalProxies/components/ExternalAccounts';
+import { useExternalSources } from '@/features/externalProxies/useExternalSources';
+import { useNow } from '@/hooks/useNow';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { copyToClipboard } from '@/utils/clipboard';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
@@ -166,6 +169,8 @@ export function AuthFilesPage() {
     },
     isCurrentLayer ? 240_000 : null
   );
+  const external = useExternalSources();
+  const now = useNow();
   const recordedQuota = useRecordedQuota(isCurrentLayer && connectionStatus === 'connected');
 
   const provider = normalizeProviderKey(filters.filter);
@@ -541,6 +546,8 @@ export function AuthFilesPage() {
           </Button>
         </nav>
       )}
+
+      <ExternalAccounts sources={external.sources} nowMs={now} />
 
       {!loading && files.length > 0 && (
         <ModelRulesEntry

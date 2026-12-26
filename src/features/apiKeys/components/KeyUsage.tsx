@@ -11,15 +11,16 @@ import {
 import { Button } from '@/components/ui/Button';
 import { formatCompactNumber } from '@/utils/format';
 import { formatRelativeInstant } from '@/utils/quota/relativeTime';
-import { percent, type KeyUsageSummary } from '../model';
+import { percent } from '../model';
+import type { UsageSummary } from '@/features/usage/model';
 import type { ClientKey } from '../useClientKeys';
-import { DayChart } from './DayChart';
+import { DayChart } from '@/features/usage/DayChart';
 import { ruleSummary } from './ruleSummary';
 
 interface KeyUsageProps {
   id: string;
   apiKey: ClientKey;
-  usage: KeyUsageSummary;
+  usage: UsageSummary;
   nowMs: number;
   accountName: (id: string) => string;
   providerName: (provider: string) => string;

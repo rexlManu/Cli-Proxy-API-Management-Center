@@ -6,7 +6,8 @@ import { Button } from '@/components/ayane/button';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { IconChevronDown, IconCopy } from '@/components/ui/icons';
 import { formatCompactNumber, maskApiKey } from '@/utils/format';
-import { keyLimitLines, percent, type KeyUsageSummary } from '../model';
+import { keyLimitLines, percent } from '../model';
+import type { UsageSummary } from '@/features/usage/model';
 import type { ClientKey } from '../useClientKeys';
 import { KeyUsage } from './KeyUsage';
 import { LimitMeter } from './LimitMeter';
@@ -17,7 +18,7 @@ export const KEY_GRID =
 
 interface KeyRowProps {
   apiKey: ClientKey;
-  usage: KeyUsageSummary;
+  usage: UsageSummary;
   nowMs: number;
   disabled: boolean;
   expanded: boolean;
