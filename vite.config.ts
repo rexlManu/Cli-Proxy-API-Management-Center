@@ -53,12 +53,6 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src')
     }
   },
-  css: {
-    modules: {
-      localsConvention: 'camelCase',
-      generateScopedName: '[name]__[local]___[hash:base64:5]'
-    }
-  },
   build: {
     target: 'es2020',
     outDir: 'dist',

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, useCallback, type FocusEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { BrandMark } from '@/components/common/BrandMark';
 import { Card, CardContent, CardHeader } from '@/components/ayane/card';
 import { Spinner } from '@/components/ayane/spinner';
 import { useAuthStore } from '@/stores';
@@ -14,7 +15,6 @@ import type { ApiError } from '@/types';
 import { LegacyBackendError } from '@/services/api/legacyBackendProbe';
 import { LoginForm } from './login/LoginForm';
 import { LoginPreferences } from './login/LoginPreferences';
-import { PixelCat, type CatGaze } from './login/PixelCat';
 import { resolveLoginRedirect } from '@/router/loginRedirect';
 
 export type LoginPhase = 'idle' | 'connecting' | 'success' | 'exiting';
@@ -112,9 +112,6 @@ export function LoginPage() {
   );
   const [autoLoginSuccess, setAutoLoginSuccess] = useState(false);
   const [error, setError] = useState('');
-  // Opening the panel with a saved session is routine, so the cat is already there.
-  const [assembleCat] = useState(!autoLoading);
-  const [gaze, setGaze] = useState<CatGaze>(null);
 
   const startReveal = useLoginTransitionStore((state) => state.startReveal);
   const exitTimersRef = useRef<number[]>([]);
@@ -216,33 +213,16 @@ export function LoginPage() {
 
   const showSplash = autoLoading || autoLoginSuccess;
 
-  const followFocus = (event: FocusEvent) => {
-    const { target } = event;
-    if (!(target instanceof HTMLInputElement)) setGaze(null);
-    else if (target.type === 'url') setGaze('url');
-    else setGaze(target.name === 'cpa-management-key' ? 'key' : null);
-  };
-
   return (
     <div
       className="flex min-h-dvh flex-col px-4 pt-safe pb-safe transition-opacity duration-(--t-slow) ease-ui data-exiting:opacity-0"
       data-exiting={phase === 'exiting' || undefined}
     >
       {showSplash ? null : <LoginPreferences />}
-      <main
-        className="m-auto flex w-full max-w-95 flex-col items-center py-6"
-        onFocus={followFocus}
-        onBlur={() => setGaze(null)}
-      >
-        {/* The cat sits on the top edge of the sheet. */}
-        <PixelCat
-          assemble={assembleCat}
-          gaze={gaze}
-          eyesClosed={phase === 'idle' && gaze === 'key' && managementKey !== '' && !showKey}
-          sparkle={phase === 'success' || phase === 'exiting' || autoLoginSuccess}
-        />
+      <main className="m-auto flex w-full max-w-95 flex-col items-center py-6">
         <Card className="w-full">
-          <CardHeader>
+          <CardHeader className="flex items-center gap-3">
+            <BrandMark className="size-8 shrink-0" />
             <h1 className="text-xl font-semibold text-fg-1">{t('title.abbr')}</h1>
           </CardHeader>
           <CardContent>

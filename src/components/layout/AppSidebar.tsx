@@ -52,7 +52,7 @@ export function AppSidebar({
     <Sidebar {...props}>
       <SidebarHeader className="gap-3">
         <div className="flex h-8 items-center gap-2.5 pl-1 group-data-collapsed/sidebar:h-auto group-data-collapsed/sidebar:flex-col group-data-collapsed/sidebar:pl-0">
-          <BrandMark className="h-5 w-6 shrink-0" />
+          <BrandMark className="size-6 shrink-0" />
           {collapsed ? null : (
             <span className="min-w-0 flex-1 truncate text-base font-semibold tracking-tight text-fg-1">
               {t('title.abbr')}

@@ -1,16 +1,16 @@
 import type { ComponentProps } from 'react';
 
-/** The cat of the favicon (src/assets/logoInline.ts) in the brand colour. Decorative. */
+/** The logo: a prompt whose two lines join into one. Decorative. Also drawn in index.html. */
 export function BrandMark(props: ComponentProps<'svg'>) {
   return (
-    <svg viewBox="0 0 40 32" shapeRendering="crispEdges" aria-hidden="true" {...props}>
-      <g className="fill-brand">
-        <path d="M4 3h2v2h2v2h2v2h8V7h2V5h2V3h2v16h-2v2h2v6h6v-2h2v-7h2v-2h4v4h-2v7h-2v2h-2v2H2v-4h2v-4h2v-4H4z" />
-        <path d="M32 1h2v3h3v2h-3v3h-2V6h-3V4h3z" />
-      </g>
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" {...props}>
+      <rect className="fill-brand" width="32" height="32" rx="7" />
       <path
-        className="fill-on-brand"
-        d="M8 12h3v5H8zm9 0h3v5h-3zm-4 5h2v2h-2zM9 27h2v4H9zm8 0h2v4h-2z"
+        className="stroke-on-brand"
+        d="M8.5 8.5 16 16l-7.5 7.5M16 16h8.5"
+        strokeWidth="3.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   );
