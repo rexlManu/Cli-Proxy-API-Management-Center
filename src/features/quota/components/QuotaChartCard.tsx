@@ -15,11 +15,14 @@ export interface QuotaFigure {
 /** One provider's chart on a sheet: its name, the figures that matter, then the line. */
 export function QuotaChartCard({
   provider,
+  source,
   figures = [],
   action,
   children,
 }: {
   provider: ForecastProvider;
+  /** The external proxy the accounts belong to. */
+  source?: string;
   figures?: readonly QuotaFigure[];
   action?: ReactNode;
   children: ReactNode;
@@ -31,6 +34,7 @@ export function QuotaChartCard({
         <CardTitle className="flex h-7.5 items-center gap-2.5">
           <ProviderLogo provider={provider} />
           {getTypeLabel(t, provider)}
+          {source ? <span className="text-xs font-normal text-fg-3">{source}</span> : null}
         </CardTitle>
         {action ? <CardAction>{action}</CardAction> : null}
       </CardHeader>

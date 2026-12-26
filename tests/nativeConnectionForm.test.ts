@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createInstance } from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import en from '@/i18n/locales/en.json';
-import { BaseProviderForm } from '@/features/providers/sheets/forms/BaseProviderForm';
+import { BaseProviderForm } from '@/features/providers/dialog/forms/BaseProviderForm';
 import {
   buildSharedSettings,
   memberProbeSettings,
@@ -59,7 +59,7 @@ test('all native credentials are blank password inputs within the same shared se
     expect(html).toContain(`aria-label="Delete Key #${index + 1}"`);
     expect(html).not.toContain(key['api-key']);
   }
-  expect(html).not.toContain('type="submit"'); // One Save, owned by the sheet footer.
+  expect(html).not.toContain('type="submit"'); // One Save, owned by the dialog footer.
 });
 
 test('changing shared controls preserves unknown fields, sparse pool properties and key overrides', () => {

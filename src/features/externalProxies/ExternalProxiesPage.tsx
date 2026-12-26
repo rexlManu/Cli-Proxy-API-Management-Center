@@ -3,7 +3,7 @@
  * policy lists them, which is set on the API Keys page.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/ayane/empty-state';
 import { Skeleton } from '@/components/ayane/skeleton';
@@ -12,14 +12,14 @@ import { LoadError } from '@/components/ui/LoadError';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useNow } from '@/hooks/useNow';
-import { clientKeysApi, externalProxiesApi } from '@/services/api';
-import type { ClientKeyInfo } from '@/services/api/clientKeys';
+import { externalProxiesApi } from '@/services/api';
 import type { ExternalProxy, ExternalProxyInput } from '@/services/api/externalProxies';
 import { useAuthStore, useNotificationStore } from '@/stores';
 import { getErrorMessage } from '@/utils/helpers';
 import { externalScope } from '@/features/apiKeys/model';
 import { ProxyCard } from './components/ProxyCard';
 import { ProxyForm } from './components/ProxyForm';
+import { useExternalSources } from './useExternalSources';
 
 export function ExternalProxiesPage() {
   const apiBase = useAuthStore((state) => state.apiBase);
@@ -32,60 +32,28 @@ function ScopedExternalProxiesPage() {
   const showNotification = useNotificationStore((state) => state.showNotification);
   const showConfirmation = useNotificationStore((state) => state.showConfirmation);
   const nowMs = useNow(true);
-  const [data, setData] = useState<{ proxies: ExternalProxy[]; keys: ClientKeyInfo[] } | null>(
-    null
-  );
-  const [error, setError] = useState('');
-  const [refreshToken, setRefreshToken] = useState(0);
+  const { sources, keys, error, reload: refresh } = useExternalSources();
   const [form, setForm] = useState<{ session: number; proxy: ExternalProxy | null }>({
     session: 0,
     proxy: null,
   });
   const [formOpen, setFormOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const requestRef = useRef(0);
 
-  const load = useCallback(async () => {
-    const request = ++requestRef.current;
-    if (!connected) return;
-    try {
-      const [proxies, { keys }] = await Promise.all([
-        externalProxiesApi.list(),
-        clientKeysApi.list(),
-      ]);
-      if (request !== requestRef.current) return;
-      setData({ proxies, keys });
-      setError('');
-    } catch (cause: unknown) {
-      if (request === requestRef.current) setError(getErrorMessage(cause));
-    }
-  }, [connected]);
-
-  useEffect(() => {
-    void load();
-    return () => {
-      requestRef.current += 1;
-    };
-  }, [load]);
-
-  const refresh = useCallback(async () => {
-    setRefreshToken((token) => token + 1);
-    await load();
-  }, [load]);
   useHeaderRefresh(refresh);
 
   const usedBy = useMemo(() => {
     const names = new Map<string, string[]>();
-    for (const { account } of data?.proxies ?? []) {
+    for (const { proxy } of sources ?? []) {
       names.set(
-        account,
-        (data?.keys ?? [])
-          .filter((key) => externalScope(key.policy, account) !== null)
+        proxy.account,
+        keys
+          .filter((key) => externalScope(key.policy, proxy.account) !== null)
           .map((key) => key.policy?.label || t('client_keys.unnamed'))
       );
     }
     return names;
-  }, [data, t]);
+  }, [sources, keys, t]);
 
   const openForm = (proxy: ExternalProxy | null) => {
     setForm((current) => ({ session: current.session + 1, proxy }));
@@ -112,7 +80,7 @@ function ScopedExternalProxiesPage() {
     } catch (cause: unknown) {
       showNotification(getErrorMessage(cause, t('external_proxies.save_failed')), 'error');
     }
-    await load();
+    await refresh();
     setBusyId(null);
   };
 
@@ -128,7 +96,7 @@ function ScopedExternalProxiesPage() {
         } catch (cause: unknown) {
           showNotification(getErrorMessage(cause, t('external_proxies.save_failed')), 'error');
         }
-        await load();
+        await refresh();
       },
     });
 
@@ -139,10 +107,10 @@ function ScopedExternalProxiesPage() {
   );
 
   return (
-    <div className="flex flex-col gap-panels" aria-busy={(!data && !error) || undefined}>
+    <div className="flex flex-col gap-panels" aria-busy={(!sources && !error) || undefined}>
       <PageHeader
         title={t('nav.external_proxies')}
-        actions={data && data.proxies.length > 0 ? addButton : null}
+        actions={sources && sources.length > 0 ? addButton : null}
       />
 
       {error ? (
@@ -151,25 +119,24 @@ function ScopedExternalProxiesPage() {
           onRetry={() => void refresh()}
         />
       ) : null}
-      {!data && !error && connected ? <Skeleton className="h-40 rounded-md" /> : null}
-      {data?.proxies.length === 0 ? (
+      {!sources && !error && connected ? <Skeleton className="h-40 rounded-md" /> : null}
+      {sources?.length === 0 ? (
         <EmptyState
           title={t('external_proxies.empty')}
           description={t('external_proxies.empty_hint')}
           action={addButton}
         />
       ) : null}
-      {data?.proxies.map((proxy) => (
+      {sources?.map((source) => (
         <ProxyCard
-          key={proxy.id}
-          proxy={proxy}
-          refreshToken={refreshToken}
+          key={source.proxy.id}
+          source={source}
           nowMs={nowMs}
-          usedBy={usedBy.get(proxy.account) ?? []}
+          usedBy={usedBy.get(source.proxy.account) ?? []}
           busy={busyId !== null || !connected}
-          onToggle={(enabled) => void handleToggle(proxy, enabled)}
-          onEdit={() => openForm(proxy)}
-          onDelete={() => handleDelete(proxy)}
+          onToggle={(enabled) => void handleToggle(source.proxy, enabled)}
+          onEdit={() => openForm(source.proxy)}
+          onDelete={() => handleDelete(source.proxy)}
         />
       ))}
 

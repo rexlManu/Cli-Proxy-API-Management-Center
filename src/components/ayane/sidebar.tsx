@@ -345,7 +345,7 @@ function SidebarMenuButton({
           'data-[size=sm]:h-7 data-[size=sm]:pointer-coarse:h-10',
           'data-[size=lg]:h-12 data-[size=lg]:gap-2.5 data-[size=lg]:px-1.5 data-[size=lg]:pointer-coarse:h-12',
           'data-active:bg-surface-2 data-active:font-medium data-active:text-fg-1 data-active:[&>svg]:text-brand-hi',
-          'group-data-[variant=chrome]/sidebar:data-active:before:absolute group-data-[variant=chrome]/sidebar:data-active:before:inset-y-1.5 group-data-[variant=chrome]/sidebar:data-active:before:-left-3 group-data-[variant=chrome]/sidebar:data-active:before:w-0.5 group-data-[variant=chrome]/sidebar:data-active:before:rounded-r-xs group-data-[variant=chrome]/sidebar:data-active:before:bg-brand',
+          'group-data-[variant=chrome]/sidebar:data-active:before:absolute group-data-[variant=chrome]/sidebar:data-active:before:inset-y-1.5 group-data-[variant=chrome]/sidebar:data-active:before:-left-3 group-data-[variant=chrome]/sidebar:data-active:before:w-0.5 group-data-[variant=chrome]/sidebar:data-active:before:rounded-r-xs group-data-[variant=chrome]/sidebar:data-active:before:bg-brand-hi',
           'group-data-collapsed/sidebar:size-10 group-data-collapsed/sidebar:justify-center group-data-collapsed/sidebar:px-0 group-data-collapsed/sidebar:[&>:not(:first-child)]:sr-only',
           'group-data-[variant=chrome]/sidebar:group-data-collapsed/sidebar:data-active:before:-left-2',
           className
@@ -437,7 +437,7 @@ function SidebarMenuSubButton({
           'relative flex h-7 w-full min-w-0 items-center gap-2 rounded-sm px-2 text-left text-sm text-fg-3 select-none',
           'transition-colors duration-(--t-base) ease-ui hover:bg-surface-2 hover:text-fg-1',
           'pointer-coarse:h-10 [&>span]:min-w-0 [&>span]:truncate',
-          'data-active:text-fg-1 data-active:before:absolute data-active:before:inset-y-1 data-active:before:-left-2.25 data-active:before:w-px data-active:before:bg-brand',
+          'data-active:text-fg-1 data-active:before:absolute data-active:before:inset-y-1 data-active:before:-left-2.25 data-active:before:w-px data-active:before:bg-brand-hi',
           className
         ),
       },

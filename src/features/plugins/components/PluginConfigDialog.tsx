@@ -6,7 +6,7 @@ import { Textarea } from '@/components/ayane/textarea';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
-import { Sheet } from '@/components/ui/Sheet';
+import { Modal } from '@/components/ui/Modal';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import type { PluginConfigField, PluginListEntry } from '@/types';
@@ -19,7 +19,7 @@ import { getPluginTitle } from '../pluginResources';
 
 type DraftUpdater = (current: PluginConfigDraft) => PluginConfigDraft;
 
-interface PluginConfigSheetProps {
+interface PluginConfigDialogProps {
   plugin: PluginListEntry | null;
   draft: PluginConfigDraft | null;
   saving: boolean;
@@ -67,7 +67,7 @@ const fieldLabel = (id: string, label: string, description: string | undefined) 
 const describedBy = (id: string, description: string | undefined) =>
   description ? `${id}-desc` : undefined;
 
-function SheetSkeleton() {
+function ConfigSkeleton() {
   return (
     <div className="flex flex-col gap-4" aria-hidden="true">
       {['a', 'b', 'c', 'd'].map((key) => (
@@ -77,17 +77,17 @@ function SheetSkeleton() {
   );
 }
 
-export function PluginConfigSheet({
+export function PluginConfigDialog({
   plugin,
   draft,
   saving,
   onClose,
   onSave,
   onDraftChange,
-}: PluginConfigSheetProps) {
+}: PluginConfigDialogProps) {
   const { t } = useTranslation();
 
-  // Keep the last plugin and draft so the content stays put while the sheet animates out.
+  // Keep the last plugin and draft so the content stays put while the dialog fades out.
   const [retained, setRetained] = useState({ plugin, draft });
   if (plugin && (plugin !== retained.plugin || draft !== retained.draft)) {
     setRetained({ plugin, draft });
@@ -263,10 +263,10 @@ export function PluginConfigSheet({
   );
 
   return (
-    <Sheet
+    <Modal
       open={Boolean(plugin)}
       onClose={onClose}
-      size="lg"
+      width={760}
       title={
         shownPlugin
           ? t('plugin_management.config_title', { name: getPluginTitle(shownPlugin) })
@@ -289,10 +289,10 @@ export function PluginConfigSheet({
     >
       {shownPlugin ? (
         <div className="flex flex-col gap-5 wrap-anywhere" aria-busy={!shownDraft}>
-          {shownDraft ? renderForm(shownPlugin, shownDraft) : <SheetSkeleton />}
+          {shownDraft ? renderForm(shownPlugin, shownDraft) : <ConfigSkeleton />}
           {renderDetails(shownPlugin)}
         </div>
       ) : null}
-    </Sheet>
+    </Modal>
   );
 }

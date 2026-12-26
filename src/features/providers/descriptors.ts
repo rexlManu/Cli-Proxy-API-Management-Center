@@ -17,8 +17,6 @@ export interface ProviderDescriptor {
   supportsWebsockets: boolean;
   supportsCloak: boolean;
   supportsApiKeyEntries: boolean;
-  /** Sheet 默认宽度 */
-  sheetSize: 'md' | 'lg' | 'xl';
 }
 
 export const PROVIDER_DESCRIPTORS: Record<ProviderBrand, ProviderDescriptor> = {
@@ -39,7 +37,6 @@ export const PROVIDER_DESCRIPTORS: Record<ProviderBrand, ProviderDescriptor> = {
     supportsWebsockets: false,
     supportsCloak: false,
     supportsApiKeyEntries: false,
-    sheetSize: 'md',
   },
   interactions: {
     id: 'interactions',
@@ -58,7 +55,6 @@ export const PROVIDER_DESCRIPTORS: Record<ProviderBrand, ProviderDescriptor> = {
     supportsWebsockets: false,
     supportsCloak: false,
     supportsApiKeyEntries: false,
-    sheetSize: 'md',
   },
   codex: {
     id: 'codex',
@@ -77,7 +73,6 @@ export const PROVIDER_DESCRIPTORS: Record<ProviderBrand, ProviderDescriptor> = {
     supportsWebsockets: true,
     supportsCloak: false,
     supportsApiKeyEntries: false,
-    sheetSize: 'md',
   },
   meta: {
     id: 'meta',
@@ -96,7 +91,6 @@ export const PROVIDER_DESCRIPTORS: Record<ProviderBrand, ProviderDescriptor> = {
     supportsWebsockets: false,
     supportsCloak: false,
     supportsApiKeyEntries: false,
-    sheetSize: 'md',
   },
   xai: {
     id: 'xai',
@@ -115,7 +109,6 @@ export const PROVIDER_DESCRIPTORS: Record<ProviderBrand, ProviderDescriptor> = {
     supportsWebsockets: true,
     supportsCloak: false,
     supportsApiKeyEntries: false,
-    sheetSize: 'md',
   },
   claude: {
     id: 'claude',
@@ -134,7 +127,6 @@ export const PROVIDER_DESCRIPTORS: Record<ProviderBrand, ProviderDescriptor> = {
     supportsWebsockets: false,
     supportsCloak: true,
     supportsApiKeyEntries: false,
-    sheetSize: 'md',
   },
   vertex: {
     id: 'vertex',
@@ -153,7 +145,6 @@ export const PROVIDER_DESCRIPTORS: Record<ProviderBrand, ProviderDescriptor> = {
     supportsWebsockets: false,
     supportsCloak: false,
     supportsApiKeyEntries: false,
-    sheetSize: 'md',
   },
   openaiCompatibility: {
     id: 'openaiCompatibility',
@@ -172,7 +163,6 @@ export const PROVIDER_DESCRIPTORS: Record<ProviderBrand, ProviderDescriptor> = {
     supportsWebsockets: false,
     supportsCloak: false,
     supportsApiKeyEntries: true,
-    sheetSize: 'lg',
   },
   kimi: {
     id: 'kimi',
@@ -191,7 +181,6 @@ export const PROVIDER_DESCRIPTORS: Record<ProviderBrand, ProviderDescriptor> = {
     supportsWebsockets: false,
     supportsCloak: false,
     supportsApiKeyEntries: false,
-    sheetSize: 'md',
   },
 };
 

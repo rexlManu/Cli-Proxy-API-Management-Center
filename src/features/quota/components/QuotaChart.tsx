@@ -142,8 +142,8 @@ export function QuotaChart({
       >
         <defs>
           <linearGradient id={fadeId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.18} />
-            <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
+            <stop offset="0%" stopColor="var(--brand-hi)" stopOpacity={0.18} />
+            <stop offset="100%" stopColor="var(--brand-hi)" stopOpacity={0} />
           </linearGradient>
         </defs>
         {[0, yMax / 2, yMax].map((guide) => (
@@ -173,7 +173,7 @@ export function QuotaChart({
         <path
           d={path(projected)}
           fill="none"
-          stroke="var(--brand)"
+          stroke="var(--brand-hi)"
           strokeWidth={1.5}
           strokeDasharray="4 4"
           opacity={0.8}
@@ -181,7 +181,7 @@ export function QuotaChart({
         <path
           d={path(recorded)}
           fill="none"
-          stroke="var(--brand)"
+          stroke="var(--brand-hi)"
           strokeWidth={1.75}
           strokeLinejoin="round"
         />
@@ -202,13 +202,13 @@ export function QuotaChart({
           </>
         ) : null}
         {latest === null ? null : (
-          <circle cx={x(nowMs)} cy={y(latest)} r={3.5} fill="var(--brand)" />
+          <circle cx={x(nowMs)} cy={y(latest)} r={3.5} fill="var(--brand-hi)" />
         )}
 
         {readMs !== null && readValue !== null ? (
           <>
             <line x1={x(readMs)} x2={x(readMs)} y1={PAD.top} y2={bottom} stroke="var(--line-3)" />
-            <circle cx={x(readMs)} cy={y(readValue)} r={3.5} fill="var(--brand)" />
+            <circle cx={x(readMs)} cy={y(readValue)} r={3.5} fill="var(--brand-hi)" />
           </>
         ) : null}
       </svg>

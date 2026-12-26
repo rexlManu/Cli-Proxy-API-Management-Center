@@ -19,6 +19,7 @@ export function QuotaDrainPanel({
   samples,
   accounts,
   now,
+  source,
   hours,
 }: QuotaPanelProps & { hours: number }) {
   const { t, i18n } = useTranslation();
@@ -41,7 +42,7 @@ export function QuotaDrainPanel({
   const peak = Math.max(0, ...drain.map((point) => point.value ?? 0));
 
   return (
-    <QuotaChartCard provider={provider}>
+    <QuotaChartCard provider={provider} source={source}>
       <p className="tabular-nums">{t('quota_management.history_peak', { value: round(peak) })}</p>
       <QuotaChart
         label={`${getTypeLabel(t, provider)}: ${t('quota_management.history_tab_drain')}`}

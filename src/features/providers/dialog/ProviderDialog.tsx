@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
-import { Sheet } from '@/components/ui/Sheet';
+import { Modal } from '@/components/ui/Modal';
 import type { ProviderRecentUsageMap } from '@/components/providers/utils';
 import { useNotificationStore } from '@/stores';
 import { ProviderPicker } from '../components/ProviderPicker';
-import { PROVIDER_DESCRIPTORS } from '../descriptors';
 import { allKimiProtocolsBlocked } from '../kimiBundle';
 import type { NativeConnectionFormOutput } from '../nativeConnectionForm';
 import { isNativeFamily } from '../nativeSections';
@@ -16,7 +15,7 @@ import { EntryDetails } from './EntryDetails';
 import { BaseProviderForm } from './forms/BaseProviderForm';
 import { KimiProviderForm } from './forms/KimiProviderForm';
 
-export interface ProviderSheetState {
+export interface ProviderDialogState {
   open: boolean;
   mode: 'pick' | 'detail' | 'create' | 'edit';
   brand: ProviderBrand;
@@ -26,8 +25,8 @@ export interface ProviderSheetState {
   fromPicker?: boolean;
 }
 
-interface ProviderSheetProps {
-  state: ProviderSheetState;
+interface ProviderDialogProps {
+  state: ProviderDialogState;
   onClose: () => void;
   onEdit: () => void;
   onPick: (brand: ProviderBrand) => void;
@@ -38,7 +37,7 @@ interface ProviderSheetProps {
   usageByProvider: ProviderRecentUsageMap;
 }
 
-export function ProviderSheet({
+export function ProviderDialog({
   state,
   onClose,
   onEdit,
@@ -48,7 +47,7 @@ export function ProviderSheet({
   workbench,
   mutationDisabled,
   usageByProvider,
-}: ProviderSheetProps) {
+}: ProviderDialogProps) {
   const { t } = useTranslation();
   const showConfirmation = useNotificationStore((store) => store.showConfirmation);
   const formId = useId();
@@ -173,11 +172,11 @@ export function ProviderSheet({
   ) : undefined;
 
   return (
-    <Sheet
+    <Modal
       open={state.open}
       viewKey={viewKey}
       onClose={onClose}
-      size={PROVIDER_DESCRIPTORS[brand].sheetSize}
+      width={720}
       title={title}
       description={entry && entry.title !== typeName ? typeName : undefined}
       footer={footer}
@@ -189,6 +188,6 @@ export function ProviderSheet({
         <EntryDetails entry={entry} usageByProvider={usageByProvider} />
       )}
       {renderForm()}
-    </Sheet>
+    </Modal>
   );
 }

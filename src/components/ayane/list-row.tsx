@@ -47,7 +47,7 @@ function ListRow({
         className: cn(
           'ay-wash relative flex h-11 min-w-0 items-center gap-3 px-4 pointer-coarse:h-12',
           'data-[size=lg]:h-auto data-[size=lg]:min-h-14 data-[size=lg]:py-2 data-[size=lg]:pointer-coarse:h-auto',
-          'data-current:bg-brand-a08 data-current:before:absolute data-current:before:inset-y-0 data-current:before:left-0 data-current:before:w-0.5 data-current:before:bg-brand data-current:[&_[data-slot=list-row-position]]:text-brand-hi',
+          'data-current:bg-brand-a08 data-current:before:absolute data-current:before:inset-y-0 data-current:before:left-0 data-current:before:w-0.5 data-current:before:bg-brand-hi data-current:[&_[data-slot=list-row-position]]:text-brand-hi',
           tint !== undefined &&
             '[background:linear-gradient(90deg,color-mix(in_oklab,var(--row-tint)_6%,transparent),transparent_60%)]',
           className

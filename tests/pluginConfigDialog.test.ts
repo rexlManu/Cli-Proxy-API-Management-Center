@@ -1,4 +1,4 @@
-// Plugin config sheet: plugin-declared field descriptions are explained the same way as the
+// Plugin config dialog: plugin-declared field descriptions are explained the same way as the
 // built-in config page, through an InfoTip after the field name, and every control stays
 // described for assistive tech. Static markup only (closed tooltips); hover, focus and tap
 // behaviour need a browser.
@@ -7,7 +7,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '../src/i18n/index';
-import { PluginConfigSheet } from '../src/features/plugins/components/PluginConfigSheet';
+import { PluginConfigDialog } from '../src/features/plugins/components/PluginConfigDialog';
 import { buildPluginConfigDraft } from '../src/features/plugins/pluginConfigDraft';
 import type { PluginConfigField, PluginListEntry } from '../src/types';
 
@@ -39,9 +39,9 @@ afterAll(async () => {
   await i18n.changeLanguage(initialLanguage);
 });
 
-const renderSheet = () =>
+const renderDialog = () =>
   renderToStaticMarkup(
-    createElement(PluginConfigSheet, {
+    createElement(PluginConfigDialog, {
       plugin: PLUGIN,
       draft: buildPluginConfigDraft(PLUGIN, {}),
       saving: false,
@@ -57,10 +57,10 @@ const attr = (tag: string, name: string) => tag.match(new RegExp(`\\b${name}="([
 const textOf = (html: string, id: string) =>
   html.match(new RegExp(`id="${id}"[^>]*>([^<]*)<`))?.[1] ?? null;
 
-describe('plugin config sheet field descriptions', () => {
+describe('plugin config dialog field descriptions', () => {
   test('every described field gets one InfoTip named after the field', async () => {
     await i18n.changeLanguage('en');
-    const html = renderSheet();
+    const html = renderDialog();
     const names = infoTips(html).map((tip) => attr(tip, 'aria-label'));
     expect(names).toEqual([
       'More information about Enabled',
@@ -73,7 +73,7 @@ describe('plugin config sheet field descriptions', () => {
 
   test('descriptions are not printed as visible lines', async () => {
     await i18n.changeLanguage('en');
-    const html = renderSheet();
+    const html = renderDialog();
     for (const text of [
       'Log every request body',
       'Which pipeline runs',
@@ -91,7 +91,7 @@ describe('plugin config sheet field descriptions', () => {
 
   test('each control is described by its field description', async () => {
     await i18n.changeLanguage('en');
-    const html = renderSheet();
+    const html = renderDialog();
     // A switch is described on the element with its role, right before the input with its id.
     const control = (id: string) =>
       html.match(
@@ -115,8 +115,8 @@ describe('plugin config sheet field descriptions', () => {
     expect(attr(control('plugin-field-quiet'), 'aria-describedby')).toBeUndefined();
   });
 
-  test('the plugin id stays visible as the sheet description', async () => {
+  test('the plugin id stays visible as the dialog description', async () => {
     await i18n.changeLanguage('en');
-    expect(renderSheet()).toContain('>example.plugin</span>');
+    expect(renderDialog()).toContain('>example.plugin</span>');
   });
 });

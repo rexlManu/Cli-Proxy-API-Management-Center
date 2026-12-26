@@ -27,7 +27,8 @@ import { copyToClipboard } from '@/utils/clipboard';
 import { getErrorMessage } from '@/utils/helpers';
 import { KeyEditor, type KeyAccountOption } from './components/KeyEditor';
 import { KEY_GRID, KeyRow } from './components/KeyRow';
-import { clientKeyId, externalScope, isExternalAccount, summarizeUsage } from './model';
+import { summarizeUsage } from '@/features/usage/model';
+import { clientKeyId, externalScope, isExternalAccount } from './model';
 import { USAGE_DAYS, useClientKeys, type ClientKey } from './useClientKeys';
 
 export function ApiKeysPage() {
@@ -90,7 +91,14 @@ function ScopedApiKeysPage({ apiBase }: { apiBase: string }) {
   const usageByKey = useMemo(
     () =>
       new Map(
-        data?.keys.map((key) => [key.id, summarizeUsage(data.usage, key.id, nowMs, USAGE_DAYS)])
+        data?.keys.map((key) => [
+          key.id,
+          summarizeUsage(
+            data.usage.filter((row) => row.key === key.id),
+            nowMs,
+            USAGE_DAYS
+          ),
+        ])
       ),
     [data, nowMs]
   );

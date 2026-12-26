@@ -112,6 +112,7 @@
     "oauth": "新增帳號",
     "routing": "路由編排",
     "quota_management": "配額管理",
+    "usage": "用量",
     "plugins": "插件",
     "config_management": "設定面板",
     "logs": "記錄",
@@ -131,6 +132,7 @@
     "oauth": "OAuth 授權登入",
     "routing": "優先級分層與故障轉移",
     "quota_management": "OAuth 憑證配額",
+    "usage": "依帳號、模型和金鑰統計 Token",
     "plugins": "安裝、更新與設定",
     "logs": "請求追蹤與排查",
     "config_management": "閘道基礎設定",
@@ -2457,6 +2459,23 @@
     "used_by": "使用者：{{names}}",
     "delete_title": "刪除外部代理",
     "delete_message": "將刪除「{{name}}」及其儲存的金鑰。使用它的 API 金鑰會立即失去存取權。",
-    "load_failed": "無法載入外部代理：{{message}}"
+    "load_failed": "無法載入外部代理：{{message}}",
+    "accounts_note": "外部代理。只有獲得允許的 API 金鑰才會使用它。",
+    "usage_note": "Token 為你自己最近 {{value}} 天的用量。"
+  },
+  "usage": {
+    "tokens": "Token",
+    "source": "來源",
+    "source_own": "本代理",
+    "range": "時間範圍",
+    "breakdown": "明細",
+    "by_account": "帳號",
+    "by_model": "模型",
+    "by_key": "API 金鑰",
+    "external": "外部",
+    "deleted_key": "已刪除的金鑰",
+    "cache_share": "來自快取",
+    "external_note": "由 {{name}} 統計：你在該伺服器上的 API 金鑰的全部用量，包括本代理以外的用量。",
+    "request_count": "{{value}} 次請求"
   }
 }

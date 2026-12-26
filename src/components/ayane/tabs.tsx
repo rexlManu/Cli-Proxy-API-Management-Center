@@ -18,7 +18,7 @@ function Tabs({ className, orientation = 'horizontal', ...props }: TabsPrimitive
 }
 
 /**
- * .ay-tabs: a straight violet underline on the active tab (default).
+ * .ay-tabs: a straight brand underline on the active tab (default).
  * `segmented`: the .ay-seg well, for switching views of the same data.
  */
 const tabsListVariants = cva(
@@ -64,7 +64,7 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         // line
         'group-data-[variant=line]/tabs-list:h-9 group-data-[variant=line]/tabs-list:rounded-xs',
-        'after:absolute after:bg-brand after:opacity-0 after:transition-opacity after:duration-(--t-base)',
+        'after:absolute after:bg-brand-hi after:opacity-0 after:transition-opacity after:duration-(--t-base)',
         'data-horizontal:after:inset-x-0 data-horizontal:after:bottom-0 data-horizontal:after:h-0.5',
         'data-vertical:group-data-[variant=line]/tabs-list:justify-start data-vertical:group-data-[variant=line]/tabs-list:pl-3 data-vertical:after:inset-y-1 data-vertical:after:left-0 data-vertical:after:w-0.5',
         'group-data-[variant=line]/tabs-list:data-active:after:opacity-100',

@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createInstance } from 'i18next';
 import { I18nextProvider } from 'react-i18next';
-import { ModelEntriesEditor } from '@/features/providers/sheets/forms/ModelEntriesEditor';
+import { ModelEntriesEditor } from '@/features/providers/dialog/forms/ModelEntriesEditor';
 import { AuthFilePolicyFields } from '@/features/authFiles/components/AuthFilePolicyFields';
 import { readCredentialPolicy } from '@/features/authFiles/credentialPolicy';
 import en from '@/i18n/locales/en.json';

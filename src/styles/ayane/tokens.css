@@ -1,5 +1,5 @@
 /*
- * ayane tokens: dark, the home theme. Preset Violet, style Lit, default density.
+ * ayane tokens: dark, the home theme. The panel's own preset: yellow on neutral ink, style Lit, default density.
  *
  * Every colour, shadow, radius and timing of the panel lives here. Components never
  * write a raw colour; the only exception is an alpha of an -rgb triple:
@@ -47,8 +47,8 @@
   color-scheme: dark;
 
   /* Night ink */
-  --ink-0: #09090e; /* chrome: sidebar, header, window chrome */
-  --ink-1: #0c0c13; /* page ground */
+  --ink-0: #0a0a09; /* chrome: sidebar, header, window chrome */
+  --ink-1: #0e0e0d; /* page ground */
 
   /* Translucent sheets, in steps */
   --surface-1: rgb(255 255 255 / 0.032); /* sheet */
@@ -57,8 +57,8 @@
   --surface-4: rgb(255 255 255 / 0.12); /* rare */
 
   /* Opaque surfaces: anything that must hide what's behind */
-  --solid-1: #13131b;
-  --solid-2: #1a1a24;
+  --solid-1: #171716;
+  --solid-2: #1e1e1c;
 
   /* Hairlines */
   --line: rgb(255 255 255 / 0.06); /* dividers */
@@ -72,10 +72,10 @@
   --text-4: #565663; /* placeholders, disabled, positions */
 
   /* UI: the one primary action, the active place, focus, chart lines. Never data. */
-  --brand-rgb: 123 109 255;
-  --brand: #7b6dff;
-  --brand-hi: #a59cff; /* brand as text on ink */
-  --on-brand: #ffffff;
+  --brand-rgb: 247 217 23;
+  --brand: #f7d917; /* fills */
+  --brand-hi: #fbe45c; /* text and thin lines */
+  --on-brand: #1b1800;
 
   /* Good / bad for you. Never decoration. */
   --positive-rgb: 84 152 255;
@@ -84,8 +84,8 @@
   /* Gold: currency, the top result */
   --gold-rgb: 226 182 92;
 
-  /* Warnings */
-  --warn-rgb: 236 164 64;
+  /* Warnings: more orange than ayane's, to stay clear of the yellow brand */
+  --warn-rgb: 245 143 58;
 
   /* Category colours 1–10: tags, dots and their soft tints only. Never good or bad. */
   --cat-1: #8c8382;
@@ -101,11 +101,11 @@
 
   /* -------- Layer recipes -------- */
 
-  /* 1. Ground: one violet light from the top right + a fine static grain */
+  /* 1. Ground: one brand light from the top right + a fine static grain */
   --light: radial-gradient(
     ellipse 70% 55% at 86% -6%,
-    rgb(var(--brand-rgb) / 0.15),
-    rgb(var(--brand-rgb) / 0.04) 45%,
+    rgb(var(--brand-rgb) / 0.07),
+    rgb(var(--brand-rgb) / 0.02) 45%,
     transparent 72%
   );
   --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .045 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
@@ -123,7 +123,7 @@
     inset 0 1px 0 0 rgb(255 255 255 / 0.065), 0 1px 0 0 rgb(0 0 0 / 0.35),
     0 12px 32px -18px rgb(0 0 0 / 0.7);
   /* 2b. Lit sheet: the brand light caught at the top-right corner */
-  --sheet-light: rgb(var(--brand-rgb) / 0.11);
+  --sheet-light: rgb(var(--brand-rgb) / 0.06);
 
   /* 3. Row */
   --row: inset 0 1px 0 0 rgb(255 255 255 / 0.04), 0 1px 0 0 rgb(0 0 0 / 0.3);

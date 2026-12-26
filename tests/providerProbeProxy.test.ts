@@ -9,8 +9,8 @@ import {
   useConnectivityTest,
   type UseConnectivityTestArgs,
   type ConnectivityErrorMessages,
-} from '../src/features/providers/sheets/forms/useConnectivityTest';
-import { useModelDiscovery } from '../src/features/providers/sheets/forms/useModelDiscovery';
+} from '../src/features/providers/dialog/forms/useConnectivityTest';
+import { useModelDiscovery } from '../src/features/providers/dialog/forms/useModelDiscovery';
 
 function captureHook<T>(hook: () => T): T {
   let result: T;

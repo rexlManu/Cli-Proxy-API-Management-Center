@@ -24,7 +24,7 @@ import {
   selectVisibleEntries,
   type ProviderEntry,
 } from './resourceView';
-import { ProviderSheet, type ProviderSheetState } from './sheets/ProviderSheet';
+import { ProviderDialog, type ProviderDialogState } from './dialog/ProviderDialog';
 import type { ProviderBrand } from './types';
 import { readProviderSort, writeProviderSort, type ProviderSort } from './uiState';
 import { useProviderWorkbench } from './useProviderWorkbench';
@@ -46,7 +46,7 @@ export function ProvidersWorkbenchPage() {
   const [sort, setSort] = useState<ProviderSort>(readProviderSort);
   const [filter, setFilter] = useState('');
   const [selectedModels, setSelectedModels] = useState<ReadonlySet<string>>(() => new Set());
-  const [sheet, setSheet] = useState<ProviderSheetState>({
+  const [dialog, setDialog] = useState<ProviderDialogState>({
     open: false,
     mode: 'pick',
     brand: 'claude',
@@ -87,10 +87,10 @@ export function ProvidersWorkbenchPage() {
 
   const openForm = (brand: ProviderBrand, fromPicker: boolean) => {
     const entry = findEntryToEdit(entries, brand);
-    setSheet({ open: true, mode: entry ? 'edit' : 'create', brand, entry, fromPicker });
+    setDialog({ open: true, mode: entry ? 'edit' : 'create', brand, entry, fromPicker });
   };
   const openEntry = (entry: ProviderEntry, mode: 'edit' | 'detail') =>
-    setSheet({ open: true, mode, brand: entry.brand, entry });
+    setDialog({ open: true, mode, brand: entry.brand, entry });
 
   const reportFailure = (cause: unknown, message: string) => {
     if (isPartialMutationError(cause)) {
@@ -137,10 +137,10 @@ export function ProvidersWorkbenchPage() {
 
   const handleSaved = () => {
     showNotification(
-      t(sheet.mode === 'create' ? 'providersPage.toast.created' : 'providersPage.toast.updated'),
+      t(dialog.mode === 'create' ? 'providersPage.toast.created' : 'providersPage.toast.updated'),
       'success'
     );
-    setSheet((current) => (current === sheet ? { ...current, open: false } : current));
+    setDialog((current) => (current === dialog ? { ...current, open: false } : current));
   };
 
   const loading = !snapshot && workbench.isPending;
@@ -153,7 +153,7 @@ export function ProvidersWorkbenchPage() {
         actions={
           entries.length > 0 ? (
             <Button
-              onClick={() => setSheet({ open: true, mode: 'pick', brand: sheet.brand })}
+              onClick={() => setDialog({ open: true, mode: 'pick', brand: dialog.brand })}
               disabled={disableMutations}
             >
               {t('providersPage.actions.addProvider')}
@@ -227,12 +227,12 @@ export function ProvidersWorkbenchPage() {
         </Card>
       )}
 
-      <ProviderSheet
-        state={sheet}
-        onClose={() => setSheet((current) => ({ ...current, open: false }))}
-        onEdit={() => setSheet((current) => ({ ...current, mode: 'edit' }))}
+      <ProviderDialog
+        state={dialog}
+        onClose={() => setDialog((current) => ({ ...current, open: false }))}
+        onEdit={() => setDialog((current) => ({ ...current, mode: 'edit' }))}
         onPick={(brand) => openForm(brand, true)}
-        onBackToPicker={() => setSheet({ open: true, mode: 'pick', brand: sheet.brand })}
+        onBackToPicker={() => setDialog({ open: true, mode: 'pick', brand: dialog.brand })}
         onSaved={handleSaved}
         workbench={workbench}
         mutationDisabled={disableMutations}

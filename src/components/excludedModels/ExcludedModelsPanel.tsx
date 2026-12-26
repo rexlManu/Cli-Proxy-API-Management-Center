@@ -60,7 +60,7 @@ export function ExcludedModelsPanel({
   const activeId = activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined;
 
   useLayoutEffect(() => {
-    // preventScroll：裸 focus() 会把外层 Sheet 的滚动猛拽过来，动画中途还会把面板顶出视野。
+    // preventScroll：裸 focus() 会把外层对话框 的滚动猛拽过来，动画中途还会把面板顶出视野。
     inputRef.current?.focus({ preventScroll: true });
   }, []);
 
@@ -105,8 +105,8 @@ export function ExcludedModelsPanel({
         if (activeIndex >= 0) toggleAt(activeIndex);
         return;
       case 'Escape':
-        // 外层 Sheet 在 document 上、OAuth 页在 window 上都听 Escape。
-        // 不拦住就会「关面板 = 关 Sheet / 离开页面 + 触发未保存弹窗」。
+        // 外层对话框 在 document 上、OAuth 页在 window 上都听 Escape。
+        // 不拦住就会「关面板 = 关对话框 / 离开页面 + 触发未保存弹窗」。
         event.preventDefault();
         event.stopPropagation();
         if (query) {
@@ -231,7 +231,7 @@ function ExcludedModelRow({
     <div
       id={id}
       role="option"
-      // 行永不进 tab 序：外层 Sheet 的焦点陷阱每次 Tab 都枚举全部可聚焦元素，
+      // 行永不进 tab 序：外层对话框 的焦点陷阱每次 Tab 都枚举全部可聚焦元素，
       // 几十个可聚焦的行会把它拖垮。漫游全靠 aria-activedescendant。
       tabIndex={-1}
       aria-selected={excluded}

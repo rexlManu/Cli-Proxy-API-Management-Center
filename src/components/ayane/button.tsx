@@ -4,7 +4,7 @@ import { cn } from 'cn';
 
 /**
  * .ay-btn: lit from above with a contact shadow.
- * `primary` is the violet gradient: one per view, for the main action.
+ * `primary` is the brand gradient: one per view, for the main action.
  * Hover is a wash (ay-wash), never movement.
  */
 const buttonVariants = cva(

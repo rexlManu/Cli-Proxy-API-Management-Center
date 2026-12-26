@@ -55,7 +55,7 @@ Component files use PascalCase, hooks use `useName`, and API modules use domain 
 Read `DESIGN.md` before touching any UI. Styling is Tailwind v4 with the ayane tokens; do not add SCSS.
 
 - `src/components/ayane/`: the design system's components on Base UI, vendored. Use their variants and sizes instead of restyling them, and keep their API unchanged.
-- `src/components/ui/`: the panel's shared pieces built on ayane (`PageHeader`, `QuotaBar`, `Modal`, `Sheet`, `Select`, `Input`, `ActionMenu`, `Tooltip`, `InfoTip`). `src/components/common/ProviderLogo.tsx` draws provider logos.
+- `src/components/ui/`: the panel's shared pieces built on ayane (`PageHeader`, `Modal`, `Select`, `Input`, `ActionMenu`, `Tooltip`, `InfoTip`). `src/components/common/ProviderLogo.tsx` draws provider logos.
 - Merge class names with `cn` from the `cn` package. Tokens only: no raw colours, no `dark:` forks, arbitrary values only for min/max sizes and grid templates. ESLint enforces this everywhere except in the vendored `src/components/ayane`.
 - `light` on `<html>` switches the theme (`useThemeStore`); a script in `index.html` applies it before the first paint, so keep both in step.
 

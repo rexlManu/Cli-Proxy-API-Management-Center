@@ -11,9 +11,9 @@ import { apiKeyNameFingerprint, readApiKeyNames } from '@/features/config/apiKey
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useAuthStore } from '@/stores';
 import type { AuthFileItem } from '@/types';
-import { DAY_MS } from '@/utils/time/durations';
 import { getErrorMessage } from '@/utils/helpers';
-import { clientKeyId, utcDay } from './model';
+import { firstDay } from '@/features/usage/model';
+import { clientKeyId } from './model';
 
 export const USAGE_DAYS = 30;
 const REFRESH_MS = 60_000;
@@ -25,7 +25,7 @@ export interface ClientKey extends ClientKeyInfo {
   name: string;
 }
 
-interface ClientKeysData {
+export interface ClientKeysData {
   keys: ClientKey[];
   accounts: AccountQuotaUsage[];
   files: AuthFileItem[];
@@ -34,12 +34,12 @@ interface ClientKeysData {
   usage: KeyUsageRow[];
 }
 
-async function loadClientKeys(apiBase: string): Promise<ClientKeysData> {
+async function loadClientKeys(apiBase: string, days: number): Promise<ClientKeysData> {
   const [values, info, files, usage, externalProxies] = await Promise.all([
     apiKeysApi.list(),
     clientKeysApi.list(),
     authFilesApi.list(),
-    clientKeysApi.usage(utcDay(Date.now() - (USAGE_DAYS - 1) * DAY_MS)),
+    clientKeysApi.usage(firstDay(Date.now(), days)),
     externalProxiesApi.list(),
   ]);
   const infoById = new Map(info.keys.map((key) => [key.id, key]));
@@ -61,7 +61,7 @@ async function loadClientKeys(apiBase: string): Promise<ClientKeysData> {
 }
 
 /** Keys, policies and usage of the connected server. Mount with a key per connection. */
-export function useClientKeys() {
+export function useClientKeys(days = USAGE_DAYS) {
   const apiBase = useAuthStore((state) => state.apiBase);
   const connected = useAuthStore((state) => state.connectionStatus === 'connected');
   const [data, setData] = useState<ClientKeysData | null>(null);
@@ -72,14 +72,14 @@ export function useClientKeys() {
     const request = ++requestRef.current;
     if (!connected) return;
     try {
-      const next = await loadClientKeys(apiBase);
+      const next = await loadClientKeys(apiBase, days);
       if (request !== requestRef.current) return;
       setData(next);
       setError('');
     } catch (cause: unknown) {
       if (request === requestRef.current) setError(getErrorMessage(cause));
     }
-  }, [apiBase, connected]);
+  }, [apiBase, connected, days]);
 
   useHeaderRefresh(reload);
 

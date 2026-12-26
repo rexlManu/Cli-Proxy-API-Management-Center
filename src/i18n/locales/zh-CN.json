@@ -112,6 +112,7 @@
     "oauth": "添加账号",
     "routing": "路由编排",
     "quota_management": "额度管理",
+    "usage": "用量",
     "plugins": "插件",
     "config_management": "配置面板",
     "logs": "日志",
@@ -131,6 +132,7 @@
     "oauth": "OAuth 授权登录",
     "routing": "优先级分层与故障转移",
     "quota_management": "OAuth 凭证额度",
+    "usage": "按账号、模型和密钥统计 Token",
     "plugins": "安装、更新与配置",
     "logs": "请求追踪与排查",
     "config_management": "网关基础配置",
@@ -2457,6 +2459,23 @@
     "used_by": "使用者：{{names}}",
     "delete_title": "删除外部代理",
     "delete_message": "将删除“{{name}}”及其保存的密钥。使用它的 API 密钥会立即失去访问权限。",
-    "load_failed": "无法加载外部代理：{{message}}"
+    "load_failed": "无法加载外部代理：{{message}}",
+    "accounts_note": "外部代理。只有获得允许的 API 密钥才会使用它。",
+    "usage_note": "Token 为你自己最近 {{value}} 天的用量。"
+  },
+  "usage": {
+    "tokens": "Token",
+    "source": "来源",
+    "source_own": "本代理",
+    "range": "时间范围",
+    "breakdown": "明细",
+    "by_account": "账号",
+    "by_model": "模型",
+    "by_key": "API 密钥",
+    "external": "外部",
+    "deleted_key": "已删除的密钥",
+    "cache_share": "来自缓存",
+    "external_note": "由 {{name}} 统计：你在该服务器上的 API 密钥的全部用量，包括本代理之外的用量。",
+    "request_count": "{{value}} 次请求"
   }
 }

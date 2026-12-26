@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 /**
  * Lets a dialog fade out before its owner hears that the user closed it, because owners often
- * drop the content at once. Used by Modal and Sheet.
+ * drop the content at once. Used by Modal.
  */
 export function useClosingFade(open: boolean, onClose: () => void) {
   const [dismissed, setDismissed] = useState(false);

@@ -5,7 +5,7 @@ import { apiClient } from '@/services/api/client';
 import { providersApi, type ProviderFamily } from '@/services/api/providers';
 import { normalizeProviderGroups } from '@/services/api/transformers';
 import { pickProviderBehavior } from '@/features/providers/providerBehavior';
-import { ProviderBehaviorEditor } from '@/features/providers/sheets/forms/ProviderBehaviorEditor';
+import { ProviderBehaviorEditor } from '@/features/providers/dialog/forms/ProviderBehaviorEditor';
 import type { OpenAIProviderConfig, ProviderKeyConfig } from '@/types';
 import type { ProviderBrand } from '@/features/providers/types';
 

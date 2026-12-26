@@ -17,6 +17,9 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { IconRefreshCw, IconSearch, IconX } from '@/components/ui/icons';
 import { StackedColumns } from '@/components/ui/StackedColumns';
 import { readCardLayout, writeCardLayout, type CardLayout } from '@/components/ui/cardLayout';
+import { ExternalAccounts } from '@/features/externalProxies/components/ExternalAccounts';
+import { useExternalSources } from '@/features/externalProxies/useExternalSources';
+import type { ExternalSeat } from '@/services/api/externalProxies';
 import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
@@ -277,6 +280,10 @@ export function QuotaPage() {
     });
   }, [entries, error, filesGeneration, loading, sessionGeneration]);
 
+  const now = useNow();
+  const { sources, reload: reloadSources } = useExternalSources();
+  const inTab = (seat: ExternalSeat) => tab === 'all' || seat.provider === tab;
+
   const { batchLoading, loadQuota } = useQuotaBatchLoader();
   const { resettingQuotaName, refreshQuota, resetQuota } = useQuotaActions(disableControls);
 
@@ -287,7 +294,8 @@ export function QuotaPage() {
     if (disableControls) return;
     pendingRefreshRef.current = sessionGeneration;
     void loadFiles();
-  }, [disableControls, loadFiles, sessionGeneration]);
+    void reloadSources();
+  }, [disableControls, loadFiles, reloadSources, sessionGeneration]);
 
   useHeaderRefresh(handleRefreshPage);
 
@@ -561,6 +569,15 @@ export function QuotaPage() {
         </nav>
       ) : null}
 
+      {searching ? null : (
+        <ExternalAccounts
+          sources={sources}
+          nowMs={now}
+          filter={inTab}
+          displayName={displayNameFor}
+        />
+      )}
+
       {filteredEntries.length > 0 ? (
         <QuotaForecast
           key={sessionGeneration}
@@ -569,6 +586,8 @@ export function QuotaPage() {
           quotaFor={getReading}
           displayNameFor={displayNameFor}
           grouped={grouped}
+          external={searching ? null : sources}
+          tab={tab}
         />
       ) : null}
     </div>

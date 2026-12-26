@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
-import { Sheet } from '@/components/ui/Sheet';
+import { Modal } from '@/components/ui/Modal';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { IconChevronDown } from '@/components/ui/icons';
 import { ApiKeyStrengthMeter } from '@/features/config/components/blocks/ApiKeyStrengthMeter';
@@ -228,10 +228,10 @@ export function KeyEditor({
   );
 
   return (
-    <Sheet
+    <Modal
       open={open}
       onClose={onClose}
-      size="lg"
+      width={760}
       closeDisabled={saving}
       title={apiKey === null ? t('client_keys.add') : t('client_keys.edit')}
       description={apiKey === null ? undefined : maskApiKey(apiKey)}
@@ -456,6 +456,6 @@ export function KeyEditor({
           </EditorSection>
         ) : null}
       </div>
-    </Sheet>
+    </Modal>
   );
 }

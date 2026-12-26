@@ -14,6 +14,8 @@ export type QuotaPanelProps = {
   samples: readonly QuotaHistorySample[];
   accounts: AccountWeights;
   now: number;
+  /** The external proxy the accounts belong to. */
+  source?: string;
 };
 
 export function QuotaForecastCard({
@@ -21,6 +23,7 @@ export function QuotaForecastCard({
   samples,
   accounts,
   now,
+  source,
   showTotal,
 }: QuotaPanelProps & {
   /** Off when the heading above the accounts already gives the total of all models. */
@@ -78,6 +81,7 @@ export function QuotaForecastCard({
   return (
     <QuotaChartCard
       provider={provider}
+      source={source}
       figures={figures}
       action={
         pools.length > 1 ? (
@@ -95,7 +99,7 @@ export function QuotaForecastCard({
       }
     >
       <QuotaChart
-        label={`${name}: ${t('quota_management.weekly_limit')}`}
+        label={`${source ? `${source}, ` : ''}${name}: ${t('quota_management.weekly_limit')}`}
         recorded={pool.history}
         projected={pool.forecast}
         fromMs={days[0]}

@@ -4,8 +4,8 @@ import { FieldDescription, FieldError, FieldGroup } from '@/components/ayane/fie
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
-import { ErrorRulesEditor } from '@/features/providers/sheets/forms/ErrorRulesEditor';
-import { ModelEntriesEditor } from '@/features/providers/sheets/forms/ModelEntriesEditor';
+import { ErrorRulesEditor } from '@/features/providers/dialog/forms/ErrorRulesEditor';
+import { ModelEntriesEditor } from '@/features/providers/dialog/forms/ModelEntriesEditor';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import {
   credentialPolicyError,

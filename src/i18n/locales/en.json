@@ -112,6 +112,7 @@
     "oauth": "Add account",
     "routing": "Routing",
     "quota_management": "Quota",
+    "usage": "Usage",
     "plugins": "Plugins",
     "config_management": "Config",
     "logs": "Logs",
@@ -131,6 +132,7 @@
     "oauth": "OAuth authorization",
     "routing": "Priority tiers and failover",
     "quota_management": "OAuth credential quotas",
+    "usage": "Tokens by account, model & key",
     "plugins": "Install, update & configure",
     "logs": "Request tracing",
     "config_management": "Gateway configuration",
@@ -2466,6 +2468,23 @@
     "used_by": "Used by: {{names}}",
     "delete_title": "Delete external proxy",
     "delete_message": "\"{{name}}\" is removed with its stored keys. API keys that use it lose access at once.",
-    "load_failed": "Could not load the external proxies: {{message}}"
+    "load_failed": "Could not load the external proxies: {{message}}",
+    "accounts_note": "External proxy. API keys only use it when you allow it.",
+    "usage_note": "Tokens are your own use over {{value}} days."
+  },
+  "usage": {
+    "tokens": "Tokens",
+    "source": "Source",
+    "source_own": "This proxy",
+    "range": "Period",
+    "breakdown": "Breakdown",
+    "by_account": "Account",
+    "by_model": "Model",
+    "by_key": "API key",
+    "external": "External",
+    "deleted_key": "Deleted key",
+    "cache_share": "From cache",
+    "external_note": "Counted by {{name}}: everything your API key there was used for, also outside this proxy.",
+    "request_count": "{{value}} requests"
   }
 }

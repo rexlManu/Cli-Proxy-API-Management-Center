@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ayane/input';
 import { OAUTH_PROVIDER_PRESETS } from '@/features/authFiles/constants';
-import { ErrorRulesEditor } from '@/features/providers/sheets/forms/ErrorRulesEditor';
+import { ErrorRulesEditor } from '@/features/providers/dialog/forms/ErrorRulesEditor';
 import type { OAuthChannelRules } from '@/types/visualConfig';
 import { FieldShell } from '../fields/FieldPrimitives';
 

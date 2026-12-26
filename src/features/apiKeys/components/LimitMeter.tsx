@@ -3,7 +3,7 @@ import { Progress, ProgressLabel } from '@/components/ayane/progress';
 import { formatRelativeInstant } from '@/utils/quota/relativeTime';
 import { percent, type KeyLimitLine } from '../model';
 
-/** Share of a limit from which its bar needs attention, as in `QuotaBar`. */
+/** Share of a limit from which its bar needs attention. */
 const HIGH_SHARE = 90;
 
 interface LimitMeterProps {

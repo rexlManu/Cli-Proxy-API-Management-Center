@@ -112,6 +112,7 @@
     "oauth": "Hesap Ekle",
     "routing": "Yönlendirme",
     "quota_management": "Kota Yönetimi",
+    "usage": "Kullanım",
     "plugins": "Eklentiler",
     "config_management": "Yapılandırma Paneli",
     "logs": "Günlük Görüntüleyici",
@@ -131,6 +132,7 @@
     "oauth": "OAuth Yetkilendirmesi",
     "routing": "Öncelik katmanları ve yük devretme",
     "quota_management": "OAuth Kimlik Bilgisi Kotaları",
+    "usage": "Hesap, model ve anahtara göre token",
     "plugins": "Kurulum, güncelleme ve yapılandırma",
     "logs": "İstek İzleme",
     "config_management": "Ağ Geçidi Yapılandırması",
@@ -2466,6 +2468,23 @@
     "used_by": "Kullanan: {{names}}",
     "delete_title": "Harici proxy'yi sil",
     "delete_message": "\"{{name}}\" kayıtlı anahtarlarıyla birlikte silinir. Onu kullanan API anahtarları erişimi hemen kaybeder.",
-    "load_failed": "Harici proxy'ler yüklenemedi: {{message}}"
+    "load_failed": "Harici proxy'ler yüklenemedi: {{message}}",
+    "accounts_note": "Harici proxy. API anahtarları onu yalnızca izin verirseniz kullanır.",
+    "usage_note": "Token sayısı, son {{value}} gündeki kendi kullanımınızdır."
+  },
+  "usage": {
+    "tokens": "Token",
+    "source": "Kaynak",
+    "source_own": "Bu proxy",
+    "range": "Dönem",
+    "breakdown": "Dağılım",
+    "by_account": "Hesap",
+    "by_model": "Model",
+    "by_key": "API anahtarı",
+    "external": "Harici",
+    "deleted_key": "Silinmiş anahtar",
+    "cache_share": "Önbellekten",
+    "external_note": "{{name}} tarafından sayıldı: oradaki API anahtarınızın tüm kullanımı, bu proxy dışındakiler dahil.",
+    "request_count": "{{value}} istek"
   }
 }

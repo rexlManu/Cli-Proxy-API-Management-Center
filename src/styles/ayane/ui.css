@@ -364,7 +364,7 @@
    field keeps the negative tone. Always behind a variant, on the element that
    draws the border: focus-visible:ay-field-focus, has-[input:focus-visible]:ay-field-focus. */
 @utility ay-field-focus {
-  border-color: var(--brand);
+  border-color: var(--brand-hi);
   outline: 2px solid var(--brand-a28);
   outline-offset: 0;
   &:is([aria-invalid='true'], [data-invalid], :has([aria-invalid='true'])) {

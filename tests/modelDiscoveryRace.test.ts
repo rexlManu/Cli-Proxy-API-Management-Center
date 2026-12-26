@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { settleModelDiscovery } from '../src/features/providers/sheets/forms/useModelDiscovery';
+import { settleModelDiscovery } from '../src/features/providers/dialog/forms/useModelDiscovery';
 
 test.each(['success', 'failure'])('old %s cannot finish the new discovery', async (outcome) => {
   let revision = 1;

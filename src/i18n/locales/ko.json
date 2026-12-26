@@ -112,6 +112,7 @@
     "oauth": "계정 추가",
     "routing": "라우팅",
     "quota_management": "할당량 관리",
+    "usage": "사용량",
     "plugins": "플러그인",
     "config_management": "설정 패널",
     "logs": "로그 뷰어",
@@ -131,6 +132,7 @@
     "oauth": "OAuth 권한 부여",
     "routing": "우선순위 계층과 장애 조치",
     "quota_management": "OAuth 자격 증명 할당량",
+    "usage": "계정, 모델, 키별 토큰",
     "plugins": "설치, 업데이트 및 설정",
     "logs": "요청 추적",
     "config_management": "게이트웨이 설정",
@@ -2466,6 +2468,23 @@
     "used_by": "사용: {{names}}",
     "delete_title": "외부 프록시 삭제",
     "delete_message": "\"{{name}}\"과(와) 저장된 키를 삭제합니다. 이를 사용하는 API 키는 즉시 접근할 수 없게 됩니다.",
-    "load_failed": "외부 프록시를 불러오지 못했습니다: {{message}}"
+    "load_failed": "외부 프록시를 불러오지 못했습니다: {{message}}",
+    "accounts_note": "외부 프록시입니다. 허용한 API 키만 사용합니다.",
+    "usage_note": "토큰은 최근 {{value}}일 동안의 내 사용량입니다."
+  },
+  "usage": {
+    "tokens": "토큰",
+    "source": "출처",
+    "source_own": "이 프록시",
+    "range": "기간",
+    "breakdown": "상세 내역",
+    "by_account": "계정",
+    "by_model": "모델",
+    "by_key": "API 키",
+    "external": "외부",
+    "deleted_key": "삭제된 키",
+    "cache_share": "캐시 사용",
+    "external_note": "{{name}}에서 집계: 해당 서버의 내 API 키가 사용된 전체 내역이며, 이 프록시 외부의 사용도 포함됩니다.",
+    "request_count": "요청 {{value}}건"
   }
 }
