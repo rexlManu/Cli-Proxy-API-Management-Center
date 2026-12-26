@@ -27,7 +27,7 @@ interface UseInstalledPluginsOptions {
   onMutated: () => void;
 }
 
-/** The installed plugin list with its toggle, delete and config-sheet flows. */
+/** The installed plugin list with its toggle, delete and config-dialog flows. */
 export function useInstalledPlugins({ connected, onMutated }: UseInstalledPluginsOptions) {
   const { t } = useTranslation();
   const clearConfigCache = useConfigStore((state) => state.clearCache);
@@ -90,8 +90,8 @@ export function useInstalledPlugins({ connected, onMutated }: UseInstalledPlugin
     []
   );
 
-  // The sheet opens on press and shows a skeleton until the config arrives.
-  const openConfigSheet = async (plugin: PluginListEntry) => {
+  // The dialog opens on press and shows a skeleton until the config arrives.
+  const openConfigDialog = async (plugin: PluginListEntry) => {
     if (openingConfigID || mutatingID || deletingID) return;
 
     const requestSeq = configRequestSeq.current + 1;
@@ -126,7 +126,7 @@ export function useInstalledPlugins({ connected, onMutated }: UseInstalledPlugin
     }
   };
 
-  const closeConfigSheet = () => {
+  const closeConfigDialog = () => {
     if (mutatingID || deletingID) return;
     // Closing while the config is still loading cancels that request's effects.
     configRequestSeq.current += 1;
@@ -289,8 +289,8 @@ export function useInstalledPlugins({ connected, onMutated }: UseInstalledPlugin
     pendingToggle,
     actionBusy: Boolean(mutatingID || openingConfigID || deletingID),
     savingConfig: Boolean(editingPlugin && mutatingID === editingPlugin.id),
-    openConfigSheet,
-    closeConfigSheet,
+    openConfigDialog,
+    closeConfigDialog,
     updateDraft,
     togglePlugin,
     deletePlugin,

@@ -1,6 +1,6 @@
 # Design
 
-The panel uses **ayane**, a dark-first design system for dense product UI: preset Violet, style Lit, default density, dark (home) and light. It is an Operate surface. People scan it, act and leave.
+The panel uses **ayane**, a dark-first design system for dense product UI: its own yellow preset, style Lit, default density, dark (home) and light. It is an Operate surface. People scan it, act and leave.
 
 Tokens and recipes live in `src/styles/ayane/`, the vendored components in `src/components/ayane/`, the panel's own shared pieces in `src/components/ui/`. This file says how to use them. `src/features/externalProxies/` is the reference page.
 
@@ -9,7 +9,7 @@ Tokens and recipes live in `src/styles/ayane/`, the vendored components in `src/
 | Layer | Recipe |
 |---|---|
 | Chrome: sidebar, phone top bar | `ay-chrome` |
-| Ground: one violet light and a faint grain | painted once by `body::before`; never set a page background |
+| Ground: one brand light and a faint grain | painted once by `body::before`; never set a page background |
 | Sheet: cards, tables, lists | `Card` (`ay-panel`) |
 | Lit sheet: the one featured sheet | `<Card lit>`, at most one per page |
 | Row inside a sheet or on the ground | `ListRow`, `StatusRow`, `Alert`, hairlines (`divide-line`, `border-line`) |

@@ -76,7 +76,7 @@ export interface ProviderResource {
   flags: ProviderResourceFlags;
   /** 删除/更新使用的 selector */
   selector: ProviderResourceSelector;
-  /** 原始 raw config,Sheet 表单初始化用 */
+  /** 原始 raw config,对话框表单初始化用 */
   raw: unknown;
 }
 
@@ -111,7 +111,7 @@ export interface KimiRaw {
 }
 
 /**
- * 通用 Sheet 表单值。
+ * 通用 对话框表单值。
  * Gemini/Codex/Claude/Vertex/OpenAI 共用基础字段,各自启用 advanced 区。
  */
 export interface ModelEntryInput extends ModelOptionsInput {

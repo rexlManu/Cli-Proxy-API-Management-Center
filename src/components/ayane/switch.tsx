@@ -2,7 +2,7 @@ import { Switch as SwitchPrimitive } from '@base-ui/react/switch';
 import { cn } from 'cn';
 
 /**
- * .ay-switch: an inset well with a key. Violet when on.
+ * .ay-switch: an inset well with a key. Brand when on.
  * Square-shouldered (--r-sm / --r-xs, concentric over the 2px gap), never a pill.
  * Edges are inset rings, not drop or top shadows, so the gap around the
  * key reads the same on all four sides in every theme.

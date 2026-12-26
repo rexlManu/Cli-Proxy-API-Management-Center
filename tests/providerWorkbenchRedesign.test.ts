@@ -13,7 +13,7 @@ import {
 import { ProviderPicker } from '@/features/providers/components/ProviderPicker';
 import { ProviderRow } from '@/features/providers/components/ProviderRow';
 import { PROVIDER_BRAND_ORDER } from '@/features/providers/descriptors';
-import { FormDisclosure } from '@/features/providers/sheets/forms/FormSection';
+import { FormDisclosure } from '@/features/providers/dialog/forms/FormSection';
 import {
   buildProviderEntries,
   collectModels,

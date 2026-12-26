@@ -10,7 +10,7 @@ import {
   setDiscoveryChoices,
   syncDiscoveredModels,
 } from '@/features/providers/discoverySelection';
-import { ModelDiscoveryPanel } from '@/features/providers/sheets/forms/ModelDiscoveryPanel';
+import { ModelDiscoveryPanel } from '@/features/providers/dialog/forms/ModelDiscoveryPanel';
 import type { ModelEntryInput } from '@/features/providers/types';
 import { normalizeModelList } from '@/utils/models';
 

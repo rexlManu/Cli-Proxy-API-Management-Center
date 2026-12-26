@@ -42,7 +42,7 @@ export function ProviderTabs({ types, counts, active, onChange }: ProviderTabsPr
             className={cn(
               'relative inline-flex h-9 shrink-0 items-center gap-2 rounded-xs text-sm font-medium whitespace-nowrap text-fg-3 transition-colors duration-(--t-base) ease-ui hover:text-fg-1 focus-visible:-outline-offset-2 pointer-coarse:min-h-10',
               isActive &&
-                'text-fg-1 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-brand'
+                'text-fg-1 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-brand-hi'
             )}
             aria-pressed={isActive}
             onClick={() => onChange(type)}

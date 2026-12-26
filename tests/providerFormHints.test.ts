@@ -4,9 +4,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createInstance } from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import en from '@/i18n/locales/en.json';
-import { BaseProviderForm } from '@/features/providers/sheets/forms/BaseProviderForm';
-import { KimiProviderForm } from '@/features/providers/sheets/forms/KimiProviderForm';
-import { CheckboxField } from '@/features/providers/sheets/forms/CheckboxField';
+import { BaseProviderForm } from '@/features/providers/dialog/forms/BaseProviderForm';
+import { KimiProviderForm } from '@/features/providers/dialog/forms/KimiProviderForm';
+import { CheckboxField } from '@/features/providers/dialog/forms/CheckboxField';
 import type { NativeProviderFamily } from '@/services/api/providers';
 import type { KimiProtocol } from '@/features/providers/types';
 

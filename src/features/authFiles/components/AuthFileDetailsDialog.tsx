@@ -6,7 +6,7 @@ import { FieldError, FieldGroup } from '@/components/ayane/field';
 import { Spinner } from '@/components/ayane/spinner';
 import { Textarea } from '@/components/ayane/textarea';
 import { Collapsible } from '@/components/ui/Collapsible';
-import { Sheet } from '@/components/ui/Sheet';
+import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
@@ -49,7 +49,7 @@ const SWITCHES = [
   { field: 'usingApi', key: 'using_api', supported: supportsAuthFileUsingApi },
 ] as const;
 
-export type AuthFileDetailsSheetProps = {
+export type AuthFileDetailsDialogProps = {
   /** Heading; falls back to the file name. */
   title?: string;
   description?: string;
@@ -66,12 +66,12 @@ export type AuthFileDetailsSheetProps = {
 };
 
 /** One account: how it is doing, its settings, and the raw file. Asks before it drops edits. */
-export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
+export function AuthFileDetailsDialog(props: AuthFileDetailsDialogProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const hintIdBase = useId();
   const { disableControls, updatedText, dirty, onClose, onCopyText, onSave, onChange } = props;
-  // The last account stays drawn while the sheet slides out.
+  // The last account stays drawn while the dialog fades out.
   const [last, setLast] = useState(props.editor);
   if (props.editor && props.editor !== last) setLast(props.editor);
   const editor = props.editor ?? last;
@@ -140,11 +140,11 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
   }, [fileInfoText]);
 
   return (
-    <Sheet
+    <Modal
       open={Boolean(props.editor)}
       onClose={onClose}
       confirmClose={confirmClose}
-      size="md"
+      width={640}
       closeDisabled={editor?.saving === true}
       title={props.title || editor?.fileName || ''}
       description={props.description}
@@ -342,7 +342,7 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
           )}
         </div>
       )}
-    </Sheet>
+    </Modal>
   );
 }
 

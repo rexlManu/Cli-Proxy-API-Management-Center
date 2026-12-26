@@ -95,7 +95,7 @@ export function SectionNav({
               'relative flex min-h-8 items-center justify-between gap-2 rounded-sm px-3 py-1.5 text-left text-sm font-medium text-fg-3 transition-colors duration-(--t-base)',
               'hover:bg-glint hover:text-fg-1 disabled:pointer-events-none disabled:opacity-45 pointer-coarse:min-h-10',
               isActive &&
-                'bg-surface-2 text-fg-1 before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-xs before:bg-brand hover:bg-surface-2'
+                'bg-surface-2 text-fg-1 before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-xs before:bg-brand-hi hover:bg-surface-2'
             )}
             disabled={disabled}
             onClick={() => onChange(id)}

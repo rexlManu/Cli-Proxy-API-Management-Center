@@ -563,7 +563,7 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
             {lines.map((line) => (
               <path
                 key={line.id}
-                className="fill-none stroke-line-3 transition-[stroke] duration-(--t-base) ease-ui data-active:stroke-brand data-active:stroke-2"
+                className="fill-none stroke-line-3 transition-[stroke] duration-(--t-base) ease-ui data-active:stroke-brand-hi data-active:stroke-2"
                 d={line.path}
                 data-active={(pointedNode && line.nodes.includes(pointedNode)) || undefined}
               />

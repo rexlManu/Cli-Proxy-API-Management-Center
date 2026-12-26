@@ -21,7 +21,7 @@ import {
 } from '@/features/authFiles/constants';
 import { apiClient } from '@/services/api/client';
 import { ActionMenu } from '@/components/ui/ActionMenu';
-import { AuthFileDetailsSheet } from '@/features/authFiles/components/AuthFileDetailsSheet';
+import { AuthFileDetailsDialog } from '@/features/authFiles/components/AuthFileDetailsDialog';
 import { AuthFileModelsModal } from '@/features/authFiles/components/AuthFileModelsModal';
 import { AuthFileOverview } from '@/features/authFiles/components/AuthFileOverview';
 import { AuthFileRefreshResults } from '@/features/authFiles/components/AuthFileRefreshResults';
@@ -595,7 +595,7 @@ export function AuthFilesPage() {
         />
       )}
 
-      <AuthFileDetailsSheet
+      <AuthFileDetailsDialog
         title={openedIdentity?.primary}
         description={
           openedFile &&
@@ -610,7 +610,7 @@ export function AuthFilesPage() {
               cooldownResetting={
                 data.cooldownResetting[String(openedFile.authIndex ?? '')] === true
               }
-              // Two layers would both react to Escape, so the sheet leaves first.
+              // Two layers would both react to Escape, so the dialog leaves first.
               onRecovery={
                 canRecover && !prefixProxyDirty
                   ? () => {

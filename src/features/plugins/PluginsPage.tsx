@@ -20,7 +20,7 @@ import { usePluginStore } from './hooks/usePluginStore';
 import { usePluginsView } from './hooks/usePluginsView';
 import { InstalledPluginsView } from './components/InstalledPluginsView';
 import { PluginStoreView } from './components/PluginStoreView';
-import { PluginConfigSheet } from './components/PluginConfigSheet';
+import { PluginConfigDialog } from './components/PluginConfigDialog';
 import { PluginInstallGateModal } from './components/PluginInstallGateModal';
 import { PluginInstallOptionsModal } from './components/PluginInstallOptionsModal';
 import { PluginViewSwitch } from './components/PluginViewSwitch';
@@ -144,7 +144,7 @@ export function PluginsPage() {
       configureDisabled: Boolean(plugin) && (!connected || installed.actionBusy),
       onConfigure: () => {
         if (plugin) {
-          void installed.openConfigSheet(plugin);
+          void installed.openConfigDialog(plugin);
         } else {
           setView('installed');
         }
@@ -231,7 +231,7 @@ export function PluginsPage() {
               !connected || installed.actionBusy || installingID === plugin.id
             }
             onToggle={installed.togglePlugin}
-            onConfigure={installed.openConfigSheet}
+            onConfigure={installed.openConfigDialog}
             onDelete={installed.deletePlugin}
             onRetry={() => void installed.load()}
             onClearSearch={() => setFilter('')}
@@ -260,11 +260,11 @@ export function PluginsPage() {
         ) : null}
       </Tabs>
 
-      <PluginConfigSheet
+      <PluginConfigDialog
         plugin={installed.editingPlugin}
         draft={installed.draft}
         saving={installed.savingConfig}
-        onClose={installed.closeConfigSheet}
+        onClose={installed.closeConfigDialog}
         onSave={installed.saveConfig}
         onDraftChange={installed.updateDraft}
       />

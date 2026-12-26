@@ -8,7 +8,7 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router-dom';
 import i18n from '@/i18n';
 import en from '@/i18n/locales/en.json';
-import { AuthFileDetailsSheet } from '@/features/authFiles/components/AuthFileDetailsSheet';
+import { AuthFileDetailsDialog } from '@/features/authFiles/components/AuthFileDetailsDialog';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import type { PrefixProxyEditorState } from '@/features/authFiles/hooks/useAuthFilesPrefixProxyEditor';
 import { ExcludedModelsPicker } from '@/components/excludedModels';
@@ -55,9 +55,9 @@ const editor = (providerKey: string): PrefixProxyEditorState => ({
   headersError: null,
 });
 
-const renderSheet = (providerKey: string) =>
+const renderDialog = (providerKey: string) =>
   render(
-    createElement(AuthFileDetailsSheet, {
+    createElement(AuthFileDetailsDialog, {
       disableControls: false,
       editor: editor(providerKey),
       updatedText: '{}',
@@ -77,7 +77,7 @@ const tipAfterLabel = (markup: string, label: string) =>
 const reEscape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const describedBy = (tag: string) => tag.match(/aria-describedby="([^"]+)"/)?.[1];
 
-describe('FieldLabel as used by the details sheet', () => {
+describe('FieldLabel as used by the details dialog', () => {
   test('keeps a real <label> with a hidden description copy', () => {
     const markup = render(
       createElement(FieldLabel, {
@@ -97,10 +97,10 @@ describe('FieldLabel as used by the details sheet', () => {
   });
 });
 
-describe('auth file details sheet hints', () => {
+describe('auth file details dialog hints', () => {
   test('toggle explanations move into InfoTips that still describe each switch', () => {
-    const codex = renderSheet('codex');
-    const xai = renderSheet('xai');
+    const codex = renderDialog('codex');
+    const xai = renderDialog('xai');
     const cases = [
       [codex, copy.disable_cooling_label, copy.disable_cooling_hint],
       [codex, copy.websockets_label, copy.websockets_hint],
@@ -122,12 +122,12 @@ describe('auth file details sheet hints', () => {
   });
 
   test('priority uses the Input InfoTip', () => {
-    const markup = renderSheet('codex');
+    const markup = renderDialog('codex');
     expect(tipAfterLabel(markup, copy.priority_label)).toBeDefined();
   });
 
   test('weight: semantics in an InfoTip, the strategy link stays a visible, reachable note', () => {
-    const markup = renderSheet('codex');
+    const markup = renderDialog('codex');
 
     // The value semantics are tooltip content, kept as a visually hidden description.
     const tip = tipAfterLabel(markup, copy.weight_label);
@@ -160,7 +160,7 @@ describe('auth file details sheet hints', () => {
   );
 
   test('removed copy: note "optional" hint and the headers format hint repeated by the placeholder', () => {
-    const markup = renderSheet('codex');
+    const markup = renderDialog('codex');
     // The placeholders that make them redundant are still there.
     expect(markup).toContain(esc(copy.note_placeholder));
     expect(markup).toContain(esc(copy.headers_placeholder));

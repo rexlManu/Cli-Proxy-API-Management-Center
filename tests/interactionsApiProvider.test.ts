@@ -11,7 +11,7 @@ import {
   xaiToResource,
 } from '../src/features/providers/adapters';
 import { PROVIDER_BRAND_ORDER, PROVIDER_DESCRIPTORS } from '../src/features/providers/descriptors';
-import { MODEL_DISCOVERY_BRANDS } from '../src/features/providers/sheets/forms/useModelDiscovery';
+import { MODEL_DISCOVERY_BRANDS } from '../src/features/providers/dialog/forms/useModelDiscovery';
 import { buildProviderGroups } from '../src/features/providers/useProviderWorkbench';
 import { normalizeConfigResponse } from '../src/services/api/transformers';
 

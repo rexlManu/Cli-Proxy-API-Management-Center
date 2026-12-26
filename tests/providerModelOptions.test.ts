@@ -8,7 +8,7 @@ import {
   buildModelOptions,
   validateModelOptions,
 } from '@/features/providers/modelOptions';
-import { ModelAdvancedFields } from '@/features/providers/sheets/forms/ModelAdvancedFields';
+import { ModelAdvancedFields } from '@/features/providers/dialog/forms/ModelAdvancedFields';
 import type { ModelEntryInput, ProviderBrand } from '@/features/providers/types';
 import type { ModelAlias } from '@/types';
 

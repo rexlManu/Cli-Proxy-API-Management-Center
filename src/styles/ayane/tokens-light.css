@@ -6,8 +6,8 @@
 :root.light {
   color-scheme: light;
 
-  --ink-0: #efeff3;
-  --ink-1: #f5f5f8;
+  --ink-0: #f0f0ee;
+  --ink-1: #f6f6f4;
 
   --surface-1: rgb(255 255 255 / 0.94);
   --surface-2: rgb(16 16 40 / 0.04);
@@ -26,15 +26,15 @@
   --text-3: #6e6e7b;
   --text-4: #a2a2ad;
 
-  --brand-rgb: 123 109 255;
-  --brand: #7b6dff;
-  --brand-hi: #5a4be8;
-  --on-brand: #ffffff;
+  --brand-rgb: 240 200 0;
+  --brand: #f0c800;
+  --brand-hi: #7d6200;
+  --on-brand: #1b1800;
 
   --positive-rgb: 36 108 232;
   --negative-rgb: 214 52 70;
   --gold-rgb: 176 128 32;
-  --warn-rgb: 196 120 20;
+  --warn-rgb: 200 88 8;
 
   --cat-1: #6f6766;
   --cat-2: #95603d;
@@ -87,5 +87,5 @@
 
   --portrait-sm: 0 0 0 0.5px rgb(16 16 40 / 0.1), 0 1px 2px 0 rgb(16 16 40 / 0.12);
 
-  --focus: rgb(var(--brand-rgb) / 0.6);
+  --focus: color-mix(in srgb, var(--brand-hi) 60%, transparent);
 }
