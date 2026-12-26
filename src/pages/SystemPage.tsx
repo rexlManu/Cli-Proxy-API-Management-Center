@@ -62,9 +62,9 @@ const MODEL_CATEGORY_ICONS: Record<string, string | { light: string; dark: strin
 };
 
 const LINKS = [
-  { href: 'https://github.com/kevin0xf/CLIProxyAPI', label: 'system_info.link_main_repo' },
+  { href: 'https://github.com/rexlManu/CLIProxyAPI', label: 'system_info.link_main_repo' },
   {
-    href: 'https://github.com/kevin0xf/Cli-Proxy-API-Management-Center',
+    href: 'https://github.com/rexlManu/Cli-Proxy-API-Management-Center',
     label: 'system_info.link_webui_repo',
   },
   { href: 'https://help.router-for.me/', label: 'system_info.link_docs' },

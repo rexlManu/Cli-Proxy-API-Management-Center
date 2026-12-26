@@ -96,8 +96,8 @@ describe('system page', () => {
     const html = renderPage(SystemPage);
     const links = html.match(/<a href="https:[\s\S]*?<\/a>/g) ?? [];
     expect(links.map((link) => link.match(/href="([^"]*)"/)?.[1])).toEqual([
-      'https://github.com/kevin0xf/CLIProxyAPI',
-      'https://github.com/kevin0xf/Cli-Proxy-API-Management-Center',
+      'https://github.com/rexlManu/CLIProxyAPI',
+      'https://github.com/rexlManu/Cli-Proxy-API-Management-Center',
       'https://help.router-for.me/',
     ]);
     for (const link of links)
