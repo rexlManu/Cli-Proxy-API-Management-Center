@@ -317,8 +317,8 @@ describe('quota group notes', () => {
       models: 'model-a, model-b',
     });
     // Title, then the InfoTip as its sibling; no visible description line under the title.
-    expect(markup).toContain(
-      '<span class="antigravityQuotaGroupTitle">Custom group</span><button type="button" data-info-tip=""'
+    expect(markup).toMatch(
+      /<span class="antigravityQuotaGroupTitle">Custom group<\/span><button type="button"[^>]*data-info-tip=""/
     );
     expect(markup).toContain(
       `aria-label="${i18n.t('common.more_info_about', { label: 'Custom group' })}"`
@@ -338,8 +338,8 @@ describe('quota group notes', () => {
       ],
     };
     const markup = renderToStaticMarkup(createElement(PluginQuotaBody, { quota, classes }));
-    expect(markup).toContain(
-      '<span class="antigravityQuotaGroupTitle">Credits</span><button type="button" data-info-tip=""'
+    expect(markup).toMatch(
+      /<span class="antigravityQuotaGroupTitle">Credits<\/span><button type="button"[^>]*data-info-tip=""/
     );
     expect(markup).toContain('hidden="">Shared by every model</span>');
     expect(markup).not.toContain('antigravityQuotaGroupDescription');

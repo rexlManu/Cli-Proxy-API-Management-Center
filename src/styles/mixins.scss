@@ -11,12 +11,6 @@
   }
 }
 
-@mixin tablet {
-  @media (min-width: #{$breakpoint-mobile + 1}) and (max-width: #{$breakpoint-tablet}) {
-    @content;
-  }
-}
-
 // 文本截断
 @mixin text-ellipsis {
   overflow: hidden;
@@ -49,16 +43,14 @@
   }
 }
 
-// Every page starts with the same title and status line.
+// Page title and status line of pages without PageHeader.
 @mixin page-title {
   margin: 0;
-  // 40px with one line, like a header with buttons, so titles stay in place between pages.
-  padding-block: 3px;
-  font-size: 28px;
-  line-height: 1.2;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--text-primary);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-1);
 }
 
 @mixin page-meta {
@@ -67,7 +59,7 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: 4px 8px;
-  font-size: 13px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
+  color: var(--text-3);
 }

@@ -100,7 +100,7 @@
   margin-top: $spacing-md;
 
   // Native radios follow the theme.
-  :global([data-theme='dark']) & {
+  :global(html:not(.light)) & {
     color-scheme: dark;
   }
 }

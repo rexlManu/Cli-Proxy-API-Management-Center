@@ -4,7 +4,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Collapsible } from '@/components/ui/Collapsible';
 import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { Spinner } from '@/components/ayane/spinner';
 import { Input } from '@/components/ui/Input';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { useNotificationStore } from '@/stores';
@@ -169,7 +169,7 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
           {props.overview}
           {editor.loading ? (
             <div className={styles.loading}>
-              <LoadingSpinner size={14} />
+              <Spinner size="sm" />
               <span>{t('auth_files.prefix_proxy_loading')}</span>
             </div>
           ) : (

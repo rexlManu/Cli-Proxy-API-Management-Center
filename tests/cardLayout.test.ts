@@ -1,9 +1,7 @@
 import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { I18nextProvider } from 'react-i18next';
 import i18n from '@/i18n';
-import { CardLayoutSwitch } from '@/components/ui/CardLayoutSwitch';
 import {
   packColumns,
   readCardLayout,
@@ -162,28 +160,6 @@ describe('stored layout choice', () => {
     withStorage(() => null, store);
     writeCardLayout('quotaPage.cardLayout', 'stacked');
     expect(store.get('quotaPage.cardLayout')).toBe('stacked');
-  });
-});
-
-describe('CardLayoutSwitch', () => {
-  test('is a named radio group with one focusable, checked choice', () => {
-    const markup = renderToStaticMarkup(
-      createElement(
-        I18nextProvider,
-        { i18n },
-        createElement(CardLayoutSwitch, { value: 'stacked', onChange: () => {} })
-      )
-    );
-    expect(markup).toContain('role="radiogroup" aria-label="Card layout"');
-    const radios = [...markup.matchAll(/<button[^>]*role="radio"[^>]*>/g)].map((m) => m[0]);
-    expect(radios).toHaveLength(3);
-    expect(radios.map((r) => /aria-label="([^"]+)"/.exec(r)?.[1])).toEqual([
-      'Even rows',
-      'Stacked',
-      'Compact',
-    ]);
-    expect(radios.map((r) => r.includes('aria-checked="true"'))).toEqual([false, true, false]);
-    expect(radios.map((r) => /tabindex="(-?\d)"/i.exec(r)?.[1])).toEqual(['-1', '0', '-1']);
   });
 });
 

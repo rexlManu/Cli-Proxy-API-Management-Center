@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@/styles/global.scss';
+// index.css fixes the order of the cascade layers, so it comes first.
+import '@/styles/index.css';
+import '@/styles/legacy.scss';
 import { INLINE_LOGO } from '@/assets/logoInline';
 import App from './App.tsx';
 

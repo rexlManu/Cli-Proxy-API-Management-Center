@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
 import { AutocompleteInput } from '@/components/ui/AutocompleteInput';
 import { LoadError } from '@/components/ui/LoadError';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState } from '@/components/ayane/empty-state';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { FloatingSaveBar } from '@/features/config/components/FloatingSaveBar';

@@ -180,7 +180,7 @@ describe('QuotaTimeline chart note', () => {
     await i18n.changeLanguage('en');
     const markup = render('weekly', 168, new Date(2026, 7, 1, 12).getTime());
     const title = i18n.t('quota_management.windows_title');
-    expect(markup).toMatch(/>07\/26 – 08\/08<\/h3><button type="button" data-info-tip=""/);
+    expect(markup).toMatch(/>07\/26 – 08\/08<\/h3><button type="button"[^>]*data-info-tip=""/);
     expect(markup).toContain(`aria-label="${i18n.t('common.more_info_about', { label: title })}"`);
     // The sentence lives only in the InfoTip's hidden description, not in the legend footer.
     const note = i18n.t('quota_management.windows_note_weekly');

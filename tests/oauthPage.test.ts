@@ -230,7 +230,8 @@ describe('OAuth dialog secondary text', () => {
     const note = en.auth_login.antigravity_oauth_hint;
     const noted = await renderEn(dialog('antigravity', waiting, { signInNote: note }));
     const title = en.auth_login.step_open_auth_page;
-    expect(noted.markup).toContain(`${title}</span><button type="button" data-info-tip=""`);
+    const afterTitle = noted.markup.slice(noted.markup.indexOf(`${title}</span>`));
+    expect(afterTitle).toMatch(/^[^<]*<\/span><button type="button"[^>]*data-info-tip=""/);
     expect(noted.markup).toContain(
       `aria-label="${noted.i18n.t('common.more_info_about', { label: title })}"`
     );
@@ -245,7 +246,7 @@ describe('OAuth dialog secondary text', () => {
     expect(markup).toContain(en.auth_login.config_required_title);
     expect(markup).toContain('auth_login.google_ultra_config_required');
     const buttons = markup.match(/<button\b[^>]*>(?:(?!<\/button>).)*<\/button>/g) ?? [];
-    const actions = buttons.filter((button) => !button.includes('modal-close'));
+    const actions = buttons.filter((button) => !button.includes('data-slot="dialog-close"'));
     expect(actions).toHaveLength(1);
     expect(actions[0]).toContain(en.auth_login.go_to_config);
     // Nothing was started: no steps, no status bar, no "start login" button.

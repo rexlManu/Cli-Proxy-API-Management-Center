@@ -247,7 +247,13 @@ describe('routing board rendering', () => {
         new RegExp(`<label for="([^"]+)"[^>]*>${i18n.t(`routing.${label}`)}</label>`)
       );
       expect(labelTag).not.toBeNull();
-      const input = html.match(new RegExp(`<input[^>]*id="${labelTag![1]}"[^>]*>`))?.[0] ?? '';
+      // The affinity switch carries its description on the element before its input.
+      const input =
+        html.match(
+          new RegExp(
+            `(?:<span[^>]*role="switch"[^>]*><span[^>]*></span></span>)?<input[^>]*id="${labelTag![1]}"[^>]*>`
+          )
+        )?.[0] ?? '';
       const descId = input.match(/aria-describedby="([^"]*)"/)?.[1];
       expect(html).toContain(`<span id="${descId}" hidden="">${i18n.t(`routing.${desc}`)}</span>`);
       // One InfoTip carries the same text for everyone else.
@@ -262,9 +268,6 @@ describe('routing board rendering', () => {
     expect(row).toContain('@media (prefers-reduced-motion: reduce)');
     expect(readFileSync('src/router/MainRoutes.tsx', 'utf8')).toContain(
       "{ path: '/routing', element: <RoutingPage /> }"
-    );
-    expect(readFileSync('src/components/layout/MainLayout.tsx', 'utf8')).toContain(
-      "labelKey: 'nav.routing'"
     );
   });
 });

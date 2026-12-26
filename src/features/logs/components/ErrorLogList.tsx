@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { LoadError } from '@/components/ui/LoadError';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState } from '@/components/ayane/empty-state';
 import { Skeleton } from '@/components/ui/Skeleton';
 import type { ErrorLogFile } from '@/services/api/logs';
 import { formatLogFileMeta } from '../model/logFiles';

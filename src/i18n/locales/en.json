@@ -1918,10 +1918,9 @@
   },
   "theme": {
     "switch": "Theme",
-    "light": "Wool Paper",
-    "white": "Pure White",
+    "light": "Light",
     "dark": "Dark",
-    "auto": "Follow system"
+    "auto": "Auto"
   },
   "sidebar": {
     "toggle_expand": "Expand sidebar",

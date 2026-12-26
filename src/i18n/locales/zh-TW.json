@@ -1912,10 +1912,9 @@
   },
   "theme": {
     "switch": "主題",
-    "light": "羊毛紙",
-    "white": "純白",
+    "light": "淺色",
     "dark": "深色",
-    "auto": "跟隨系統"
+    "auto": "自動"
   },
   "sidebar": {
     "toggle_expand": "展開側邊欄",

@@ -69,7 +69,7 @@ describe('Devin OAuth login UI', () => {
       state: 'st',
     });
     const openStep = flow.slice(flow.indexOf(en.auth_login.step_open_auth_page));
-    expect(openStep).toMatch(/^[^<]*<\/span><button type="button" data-info-tip=""/);
+    expect(openStep).toMatch(/^[^<]*<\/span><button type="button"[^>]*data-info-tip=""/);
     expect(flow).toContain(
       `aria-label="${i18n.t('common.more_info_about', { label: en.auth_login.step_open_auth_page })}"`
     );

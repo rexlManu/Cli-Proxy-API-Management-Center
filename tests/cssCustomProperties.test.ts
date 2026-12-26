@@ -1,13 +1,27 @@
 import { describe, expect, test } from 'bun:test';
 
+/** Set by Tailwind and by Base UI on its popups. */
+const PROVIDED = [
+  '--spacing',
+  '--anchor-width',
+  '--available-width',
+  '--available-height',
+  '--accordion-panel-height',
+];
+
 function findUndefinedReads(files: [string, string][]) {
-  const defined = new Set<string>();
+  const defined = new Set<string>(PROVIDED);
   const required = new Map<string, string>();
 
   for (const [path, source] of files) {
     const definitions = /\.s?css$/.test(path)
       ? [/(?<![\w-])(--[\w-]+)\s*:/g]
-      : [/['"](--[\w-]+)['"]\s*:/g, /\.setProperty\(\s*['"`](--[\w-]+)['"`]\s*,/g];
+      : [
+          /['"](--[\w-]+)['"]\s*:/g,
+          // Tailwind: [--card-pad:16px]
+          /\[(--[\w-]+):/g,
+          /\.setProperty\(\s*['"`](--[\w-]+)['"`]\s*,/g,
+        ];
     for (const pattern of definitions) {
       for (const [, name] of source.matchAll(pattern)) defined.add(name);
     }

@@ -217,8 +217,11 @@ describe('provider model options', () => {
 
   test('mutating disables every control; default thinking disables budgets and levels', () => {
     const isInfoTip = (control: string) => control.includes('data-info-tip');
-    const all =
-      render('openaiCompatibility', true).match(/<(?:input|select|button)\b[^>]*>/g) ?? [];
+    // Selects carry their value in a hidden input besides the button people use.
+    const isVisible = (control: string) => !control.includes('type="hidden"');
+    const all = (
+      render('openaiCompatibility', true).match(/<(?:input|select|button)\b[^>]*>/g) ?? []
+    ).filter(isVisible);
     // InfoTips explain, they do not edit: they stay reachable while the form is disabled.
     expect(all.filter(isInfoTip).length).toBeGreaterThan(0);
     for (const tip of all.filter(isInfoTip)) expect(tip).not.toContain('disabled=""');
@@ -227,7 +230,7 @@ describe('provider model options', () => {
     for (const control of controls) expect(control).toContain('disabled=""');
     const defaultThinking = render('gemini', false, false).split('<fieldset')[1];
     const inputs = (defaultThinking.match(/<(?:input|button)\b[^>]*>/g) ?? []).filter(
-      (control) => !isInfoTip(control)
+      (control) => !isInfoTip(control) && isVisible(control)
     );
     expect(inputs.length).toBeGreaterThan(4);
     const mode = inputs.filter((input) => input.includes('aria-haspopup="listbox"'));

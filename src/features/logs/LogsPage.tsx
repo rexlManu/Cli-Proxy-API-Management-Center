@@ -12,12 +12,12 @@ import type { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { LoadError } from '@/components/ui/LoadError';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState } from '@/components/ayane/empty-state';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { lockScroll, unlockScroll } from '@/components/ui/scrollLock';
+import { hasOpenDialog } from '@/components/ui/openDialog';
 import { IconChevronLeft, IconSearch, IconX } from '@/components/ui/icons';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
@@ -395,11 +395,9 @@ export function LogsPage() {
   useEffect(() => {
     if (!fullscreenLogs) return;
 
-    document.body.classList.add('logs-fullscreen-active');
-    lockScroll();
 
     const handleEscape = (event: KeyboardEvent) => {
-      if (!shouldExitLogFullscreen(event, !!document.querySelector('.modal-overlay'))) return;
+      if (!shouldExitLogFullscreen(event, hasOpenDialog())) return;
       setFullscreenLogs(false);
     };
 
@@ -407,8 +405,6 @@ export function LogsPage() {
 
     return () => {
       document.removeEventListener('keydown', handleEscape);
-      document.body.classList.remove('logs-fullscreen-active');
-      unlockScroll();
     };
   }, [fullscreenLogs]);
 

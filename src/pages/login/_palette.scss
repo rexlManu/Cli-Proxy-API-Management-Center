@@ -1,40 +1,12 @@
-// Login colours. The values are the theme's own (src/styles/themes.scss), written out so
-// tests/loginPalette.test.ts can check their contrast and that both files agree.
-// The button uses the darker theme blue: its label needs 7:1 here.
-
-@mixin login-tokens-light {
-  --login-bg: #faf9f3;
-  --login-title: #191915;
-  --login-text: #191915;
-  --login-text-muted: #514f46;
-  --login-text-faint: #666359;
-  --login-error: #c43a2c;
-  --login-submit-bg: #1b3fcf;
-  --login-submit-hover: #1735b0;
-  --login-submit-fg: #ffffff;
-}
-
-@mixin login-tokens-dark {
-  --login-bg: #141412;
-  --login-title: #f4f2e9;
-  --login-text: #f4f2e9;
-  --login-text-muted: #b8b5a9;
-  --login-text-faint: #969387;
-  --login-error: #ee6a58;
-  --login-submit-bg: #1b3fcf;
-  --login-submit-hover: #244ced;
-  --login-submit-fg: #ffffff;
-}
-
-// 在 CSS Module 中使用：按 html[data-theme] 选择配色
+// Login colours, all from the ayane tokens.
 @mixin login-palette {
-  @include login-tokens-light;
-
-  :global(html[data-theme='white']) & {
-    --login-bg: #ffffff;
-  }
-
-  :global(html[data-theme='dark']) & {
-    @include login-tokens-dark;
-  }
+  --login-bg: var(--ink-1);
+  --login-title: var(--text-1);
+  --login-text: var(--text-1);
+  --login-text-muted: var(--text-2);
+  --login-text-faint: var(--text-3);
+  --login-error: var(--negative);
+  --login-submit-bg: var(--brand);
+  --login-submit-hover: var(--primary-solid-hover);
+  --login-submit-fg: var(--on-brand);
 }

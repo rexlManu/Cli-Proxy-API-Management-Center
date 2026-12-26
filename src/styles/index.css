@@ -1,0 +1,46 @@
+/*
+ * The panel's stylesheet. Utilities must win over everything else here, so the layer
+ * order is fixed first. `legacy` holds what pages without ayane still need.
+ */
+@layer theme, base, legacy, components, utilities;
+
+@import 'tailwindcss' source('../');
+@import './ayane/tokens.css';
+@import './ayane/tokens-light.css';
+@import './ayane/ui.css';
+
+@font-face {
+  font-family: 'Archivo';
+  src: url('../assets/fonts/archivo.woff2') format('woff2');
+  font-weight: 400 700;
+  font-stretch: 92% 100%;
+  font-display: swap;
+}
+
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-3) transparent;
+  }
+
+  input,
+  textarea {
+    caret-color: var(--brand-hi);
+  }
+}
+
+/* A page fades in when it mounts or comes back; nothing moves. */
+@utility ay-page-in {
+  transition: opacity var(--t-base) var(--ease);
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+/* Room at a screen edge: 16px, or the notch or home indicator if that is more. */
+@utility pt-safe {
+  padding-top: max(calc(var(--spacing) * 4), env(safe-area-inset-top));
+}
+@utility pb-safe {
+  padding-bottom: max(calc(var(--spacing) * 4), env(safe-area-inset-bottom));
+}

@@ -170,7 +170,7 @@ test.each([
       })
     )
   );
-  expect(html).toMatch(/<button[^>]*disabled=""[^>]*><span>Apply \+0 \/ -0<\/span><\/button>/);
+  expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Apply \+0 \/ -0<\/button>/);
   const checkboxes = [...html.matchAll(/<input[^>]*type="checkbox"[^>]*>/g)];
   for (const [checkbox] of checkboxes) expect(checkbox).toContain('disabled');
 });
@@ -197,5 +197,5 @@ test('panel renders existing names as selected editable checkboxes and disables 
   expect(checkboxes[1][0]).toContain('checked=""');
   expect(checkboxes[1][0]).not.toContain('disabled');
   expect(html).toContain('Selection sync hint');
-  expect(html).toMatch(/<button[^>]*disabled=""[^>]*><span>Apply \+0 \/ -0<\/span><\/button>/);
+  expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Apply \+0 \/ -0<\/button>/);
 });

@@ -1,11 +1,15 @@
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
-import { InfoTip } from './Tooltip';
+import { cn } from 'cn';
+import { FieldDescription, FieldError } from '@/components/ayane/field';
+import { Input as AyaneInput } from '@/components/ayane/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ayane/input-group';
+import { FieldLabel } from './FieldLabel';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   /**
    * Explanation for the field. With a `label`, it is shown through an InfoTip after the label
-   * and kept in the DOM visually hidden so the input stays described (aria-describedby).
+   * and kept in the DOM hidden so the input stays described (aria-describedby).
    * Without a `label` there is nothing to attach the InfoTip to, so it stays visible.
    */
   hint?: ReactNode;
@@ -16,16 +20,18 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
    */
   note?: ReactNode;
   error?: string;
+  /** Icons or small buttons at the end of the well. */
   rightElement?: ReactNode;
 }
 
+/** A labelled text field. Stack several in ayane's `FieldGroup`, which spaces them. */
 export function Input({
   label,
   hint,
   note,
   error,
   rightElement,
-  className = '',
+  className,
   id,
   ...rest
 }: InputProps) {
@@ -34,52 +40,28 @@ export function Input({
   const hintId = hint ? `${inputId}-hint` : undefined;
   const noteId = note ? `${inputId}-note` : undefined;
   const errorId = error ? `${inputId}-error` : undefined;
-  const describedBy =
-    [rest['aria-describedby'], errorId, hintId, noteId].filter(Boolean).join(' ') || undefined;
-  const hintInTooltip = Boolean(hint && label);
+  const control = {
+    id: inputId,
+    ...rest,
+    'aria-invalid': error ? true : rest['aria-invalid'],
+    'aria-describedby':
+      [rest['aria-describedby'], errorId, hintId, noteId].filter(Boolean).join(' ') || undefined,
+  };
 
   return (
-    <div className="form-group">
-      {label &&
-        (hintInTooltip ? (
-          <div className="form-label-row">
-            <label htmlFor={inputId}>{label}</label>
-            <InfoTip content={hint} label={label} descriptionId={hintId} />
-          </div>
-        ) : (
-          <label htmlFor={inputId}>{label}</label>
-        ))}
-      <div style={{ position: 'relative' }}>
-        <input
-          id={inputId}
-          className={`input ${className}`.trim()}
-          aria-invalid={Boolean(error) || rest['aria-invalid']}
-          aria-describedby={describedBy}
-          {...rest}
-        />
-        {rightElement && (
-          <div
-            style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)' }}
-          >
-            {rightElement}
-          </div>
-        )}
-      </div>
-      {hint && (
-        <div id={hintId} className={hintInTooltip ? 'hint visually-hidden-focusable' : 'hint'}>
-          {hint}
-        </div>
+    <div className="form-group flex min-w-0 flex-col gap-1.5">
+      {label ? <FieldLabel label={label} htmlFor={inputId} hint={hint} hintId={hintId} /> : null}
+      {rightElement ? (
+        <InputGroup>
+          <InputGroupInput className={className} {...control} />
+          <InputGroupAddon align="inline-end">{rightElement}</InputGroupAddon>
+        </InputGroup>
+      ) : (
+        <AyaneInput className={cn('input', className)} {...control} />
       )}
-      {note && (
-        <div id={noteId} className="hint">
-          {note}
-        </div>
-      )}
-      {error && (
-        <div id={errorId} className="error-box">
-          {error}
-        </div>
-      )}
+      {hint && !label ? <FieldDescription id={hintId}>{hint}</FieldDescription> : null}
+      {note ? <FieldDescription id={noteId}>{note}</FieldDescription> : null}
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
     </div>
   );
 }

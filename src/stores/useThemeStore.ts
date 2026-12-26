@@ -5,7 +5,6 @@ import type { Theme } from '@/types';
 import { STORAGE_KEY_THEME } from '@/utils/constants';
 
 type ResolvedTheme = 'light' | 'dark';
-type AppliedTheme = ResolvedTheme | 'white';
 
 interface ThemeState {
   theme: Theme;
@@ -14,45 +13,24 @@ interface ThemeState {
   initializeTheme: () => () => void;
 }
 
-const getSystemTheme = (): ResolvedTheme => {
-  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    return 'dark';
-  }
-  return 'light';
+const systemPrefersDark = () => window.matchMedia('(prefers-color-scheme: dark)');
+
+const resolveTheme = (theme: Theme): ResolvedTheme => {
+  if (theme !== 'auto') return theme;
+  return systemPrefersDark().matches ? 'dark' : 'light';
 };
 
-const resolveAutoTheme = (): AppliedTheme => {
-  return getSystemTheme() === 'dark' ? 'dark' : 'white';
+/** Dark is the default; `light` on <html> switches the tokens. */
+const applyTheme = (resolved: ResolvedTheme) =>
+  document.documentElement.classList.toggle('light', resolved === 'light');
+
+/** Stored themes, including the former second light theme, `white`. */
+export const readStoredTheme = (stored: unknown): Theme => {
+  if (stored === 'white') return 'light';
+  return stored === 'light' || stored === 'auto' ? stored : 'dark';
 };
 
-const normalizeResolvedTheme = (theme: AppliedTheme): ResolvedTheme => {
-  return theme === 'dark' ? 'dark' : 'light';
-};
-
-const resolveTheme = (theme: Theme): AppliedTheme => {
-  if (theme === 'auto') {
-    return resolveAutoTheme();
-  }
-  if (theme === 'white') {
-    return 'white';
-  }
-  return theme;
-};
-
-const applyTheme = (resolved: AppliedTheme) => {
-  if (resolved === 'dark') {
-    document.documentElement.setAttribute('data-theme', 'dark');
-    return;
-  }
-
-  if (resolved === 'white') {
-    document.documentElement.setAttribute('data-theme', 'white');
-    return;
-  }
-
-  document.documentElement.removeAttribute('data-theme');
-};
-
+/** index.html applies the stored theme before the first paint; keep its script in step. */
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set, get) => ({
@@ -60,41 +38,27 @@ export const useThemeStore = create<ThemeState>()(
       resolvedTheme: 'dark',
 
       setTheme: (theme) => {
-        const resolved = resolveTheme(theme);
-        applyTheme(resolved);
-        set({
-          theme,
-          resolvedTheme: normalizeResolvedTheme(resolved),
-        });
+        const resolvedTheme = resolveTheme(theme);
+        applyTheme(resolvedTheme);
+        set({ theme, resolvedTheme });
       },
 
       initializeTheme: () => {
-        const { theme, setTheme } = get();
-
-        setTheme(theme);
-
-        if (!window.matchMedia) {
-          return () => {};
-        }
-
-        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-        const listener = () => {
-          const { theme: currentTheme } = get();
-          if (currentTheme === 'auto') {
-            const resolved = resolveAutoTheme();
-            applyTheme(resolved);
-            set({ resolvedTheme: normalizeResolvedTheme(resolved) });
-          }
-        };
-
-        mediaQuery.addEventListener('change', listener);
-
-        return () => mediaQuery.removeEventListener('change', listener);
+        const sync = () => get().setTheme(get().theme);
+        sync();
+        const media = systemPrefersDark();
+        media.addEventListener('change', sync);
+        return () => media.removeEventListener('change', sync);
       },
     }),
     {
       storage: createJSONStorage(() => optionalLocalStorage),
       name: STORAGE_KEY_THEME,
+      partialize: ({ theme }) => ({ theme }),
+      merge: (persisted, current) => ({
+        ...current,
+        theme: readStoredTheme((persisted as Partial<ThemeState> | undefined)?.theme),
+      }),
     }
   )
 );

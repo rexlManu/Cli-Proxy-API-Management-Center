@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { authFilesApi } from '@/services/api';
 import { Button } from '@/components/ui/Button';
 import { LoadError } from '@/components/ui/LoadError';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState } from '@/components/ayane/empty-state';
 import { IconRefreshCw, IconSearch, IconSlidersHorizontal, IconX } from '@/components/ui/icons';
 import { StackedColumns } from '@/components/ui/StackedColumns';
 import {

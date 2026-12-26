@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from 'cn';
 import { InfoTip } from './Tooltip';
 
 export interface FieldLabelProps {
@@ -10,8 +11,7 @@ export interface FieldLabelProps {
   id?: string;
   /**
    * Label element. Defaults to `label` when `htmlFor` is set and `span` otherwise (custom
-   * controls that are named another way). Pass `label` explicitly where a stylesheet targets
-   * label elements (e.g. `.form-group label`).
+   * controls that are named another way).
    */
   as?: 'label' | 'span';
   /** Explanation carried by an InfoTip after the label instead of a line on the page. */
@@ -22,7 +22,7 @@ export interface FieldLabelProps {
    * same copy. Without it the InfoTip carries its own description.
    */
   hintId?: string;
-  /** Class of the row that holds the label and the InfoTip. Defaults to `form-label-row`. */
+  /** Class of the row that holds the label and the InfoTip. */
   className?: string;
   /** Class of the label element. */
   labelClassName?: string;
@@ -40,21 +40,15 @@ export function FieldLabel({
   as,
   hint,
   hintId,
-  className = 'form-label-row',
+  className,
   labelClassName,
 }: FieldLabelProps) {
-  const element = as ?? (htmlFor ? 'label' : 'span');
+  const Label = as ?? (htmlFor ? 'label' : 'span');
   return (
-    <div className={className}>
-      {element === 'label' ? (
-        <label id={id} htmlFor={htmlFor} className={labelClassName}>
-          {label}
-        </label>
-      ) : (
-        <span id={id} className={labelClassName}>
-          {label}
-        </span>
-      )}
+    <div className={cn('form-label-row min-w-0 text-xs font-medium text-fg-2', className)}>
+      <Label id={id} htmlFor={Label === 'label' ? htmlFor : undefined} className={labelClassName}>
+        {label}
+      </Label>
       {hint ? <InfoTip content={hint} label={label} descriptionId={hintId} /> : null}
       {hint && hintId ? (
         <span id={hintId} hidden>

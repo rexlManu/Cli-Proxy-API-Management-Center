@@ -64,17 +64,19 @@ describe('model rules workspace UI', () => {
     expect(markup).toContain('value="source-model"');
     expect(markup).toContain('value="client-model"');
     for (const suffix of ['source', 'alias']) {
-      const id = markup.match(new RegExp(`<input id="([^"]+-${suffix})"`))?.[1];
+      const id = markup.match(new RegExp(`<input[^>]* id="([^"]+-${suffix})"`))?.[1];
       expect(id).toBeDefined();
       expect(markup).toContain(`for="${id}"`);
     }
     expect(markup).toContain('checked=""');
-    expect(markup).not.toContain('aria-invalid');
+    expect(markup).not.toContain('aria-invalid="');
   });
 
   test('disables every control of a row while saving or disconnected', () => {
     // source input, alias input, keep-original switch, delete button
-    expect(renderRow({ disabled: true }).match(/disabled=""/g)).toHaveLength(4);
+    const controls = renderRow({ disabled: true }).match(/<(?:input|button)\b[^>]*>/g) ?? [];
+    expect(controls.length).toBeGreaterThanOrEqual(4);
+    for (const control of controls) expect(control).toContain(' disabled=""');
     expect(renderRow()).not.toContain('disabled=""');
   });
 
@@ -124,7 +126,7 @@ describe('model rules workspace UI', () => {
 
     const failed = renderWorkspace({ status: 'error', errorMessage: 'boom' });
     expect(failed).toContain('boom');
-    expect(failed).toContain('empty-action');
+    expect(failed).toContain('data-slot="empty-state"');
     expect(failed).not.toContain('id="stage-content"');
   });
 

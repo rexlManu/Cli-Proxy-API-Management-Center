@@ -90,7 +90,7 @@ describe('payload replacement editor', () => {
     const html = render([{ ...rule, target: { ...rule.target, role } }]);
     expect(html).toMatch(
       new RegExp(
-        `<button[^>]*aria-haspopup="listbox"[^>]*aria-label="${i18n.t(`${prefix}target_selector`)}"[^>]*><span[^>]*>${role}</span>`
+        `<button[^>]*aria-haspopup="listbox"[^>]*aria-label="${i18n.t(`${prefix}target_selector`)}"[^>]*><span[^>]*><span[^>]*>${role}</span>`
       )
     );
     expect(html).not.toContain('role="alert"');

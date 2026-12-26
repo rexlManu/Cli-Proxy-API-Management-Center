@@ -4,11 +4,11 @@
 
 This is a React 19 + TypeScript + Vite management frontend for CLI Proxy API, not the proxy itself. For management operations, use the v8 Management API under `/v8/management` and the v8 configuration layout; do not add v0 fallbacks or legacy config adapters. The public model list (`/v1/models`) is not a Management API endpoint. Plugin resources and custom HTTP extensions are exceptions: preserve their backend-declared paths. The one sanctioned v0 touchpoint is `src/services/api/legacyBackendProbe.ts`: after a v8 login 404 it only detects an outdated backend to show a clearer error, and must never supply application data or act as a login fallback.
 
-- `src/features/`: feature-owned pages, components, hooks, types, and logic. Current features are `dashboard`, `providers`, `authFiles`, `oauth`, `quota`, `config`, `logs`, `plugins`, and `routing`. Prefer this layout for new feature work.
+- `src/features/`: feature-owned pages, components, hooks, types, and logic. Current features are `dashboard`, `providers`, `externalProxies`, `apiKeys`, `authFiles`, `oauth`, `quota`, `config`, `logs`, `plugins`, and `routing`. Prefer this layout for new feature work.
 - `src/pages/`: remaining route pages outside the feature layout (login, system, and the auth-file OAuth excluded-model/model-alias editors). Follow nearby conventions when modifying these; do not migrate unrelated code.
 - `src/components/`, `src/hooks/`, `src/utils/`: shared UI, hooks, and utilities. Keep feature-specific code within its feature rather than promoting it prematurely.
 - `src/services/api/`: API client, domain endpoints, and backend data normalization. `src/services/storage/`: browser persistence.
-- `src/stores/`: Zustand state. `src/types/`: shared types. `src/styles/`: global styles and theme tokens.
+- `src/stores/`: Zustand state. `src/types/`: shared types. `src/styles/`: `index.css` (entry, cascade layers, font), `ayane/` (design tokens and recipes) and `legacy.scss`.
 - `src/App.tsx`: hash-router setup. `src/router/MainRoutes.tsx`: authenticated route table. `ProtectedRoute` and `MainLayout` guard and wrap the authenticated app.
 - `src/assets/`: bundled assets, including provider icons in `icons/`.
 - `src/i18n/locales/`: `en.json`, `zh-CN.json`, `zh-TW.json`, `ru.json`, `vi.json`, `ko.json`, and `tr.json`, registered in `src/i18n/index.ts`; fallback language is `zh-CN`. Update all seven files when adding or changing translation keys, including accessible labels. Run `bun test tests/localeParity.test.ts` to check keys, interpolation tokens, and plural forms against English.
@@ -50,13 +50,21 @@ Preserve hash routing and single-file deployment. Changes to assets, imports, co
 
 Use 2-space indentation, semicolons, single quotes, ES5 trailing commas, and 100-character line width. Prefer typed React components and `unknown` with narrowing for untrusted data; avoid introducing `any` unless an unavoidable boundary requires it. Use the `@/` alias for `src` imports.
 
-Component files use PascalCase, hooks use `useName`, and API modules use domain names such as `oauth.ts`. SCSS Modules sit beside their page or component as `Name.module.scss`. Vite automatically injects `src/styles/variables.scss` into SCSS; new modules do not need to import it again. Reuse shared components from `src/components/ui/` and existing theme tokens before adding new primitives or hard-coded colors.
+Component files use PascalCase, hooks use `useName`, and API modules use domain names such as `oauth.ts`. Vendored files in `src/components/ayane/` are kebab-case.
 
-Keep user-facing text in i18n. Preserve keyboard interaction, accessible names, focus behavior, and reduced-motion handling when modifying interactive UI. For motion, reuse the timing tokens in `src/styles/themes.scss` (`--ease-out-strong`, `--dur-press`, `--dur-hover`) and the helpers in `src/hooks/motion.ts` (`prefersReducedMotion`, `useRevealOnScroll`, `useRevealGroup`, `useCountUp`) instead of ad hoc durations and easings.
+Read `DESIGN.md` before touching any UI. Styling is Tailwind v4 with the ayane tokens; do not add SCSS.
+
+- `src/components/ayane/`: the design system's components on Base UI, vendored. Use their variants and sizes instead of restyling them, and keep their API unchanged.
+- `src/components/ui/`: the panel's shared pieces built on ayane (`PageHeader`, `QuotaBar`, `Modal`, `Sheet`, `Select`, `Input`, `ActionMenu`, `Tooltip`, `InfoTip`). `src/components/common/ProviderLogo.tsx` draws provider logos.
+- Merge class names with `cn` from the `cn` package. Tokens only: no raw colours, no `dark:` forks, arbitrary values only for min/max sizes and grid templates. ESLint enforces this for the folders in `AYANE_FOLDERS` (`eslint.config.js`); add a folder there once its last SCSS module is gone.
+- `src/styles/legacy.scss`, `variables.scss`, and `mixins.scss` only serve pages that still have an SCSS module. SCSS modules are unlayered and beat every utility, so never mix a module and utilities on one element. Delete these three files, and the hook classes `btn`, `input`, `form-group`, and `form-label-row` in the shared components, with the last module.
+- `light` on `<html>` switches the theme (`useThemeStore`); a script in `index.html` applies it before the first paint, so keep both in step.
+
+Keep user-facing text in i18n. Preserve keyboard interaction, accessible names, focus behavior, and reduced-motion handling when modifying interactive UI. Motion is limited to fades with the tokens `--t-fast`, `--t-base`, `--t-slow`, and `--ease`; `prefersReducedMotion` in `src/hooks/motion.ts` covers scripted motion.
 
 ## Testing & Verification
 
-Tests are centralized under `tests/` as `*.test.ts` and use `bun:test`; shared fixtures live in `tests/fixtures/` and helpers in `tests/helpers/`. Existing suites cover pure logic, React server-side static rendering via `renderToStaticMarkup`, and source/contract checks. There is no configured browser DOM test harness; static markup tests do not verify browser interactions. Test observable behavior rather than matching implementation text. For example, `tests/authFileRefreshActions.test.ts` exercises refresh actions without mounting a component. Extend a nearby suite before adding overlapping coverage.
+Tests are centralized under `tests/` as `*.test.ts` and use `bun:test`; shared fixtures live in `tests/fixtures/` and helpers in `tests/helpers/`. Existing suites cover pure logic, React server-side static rendering via `renderToStaticMarkup`, and source/contract checks. There is no configured browser DOM test harness; static markup tests do not verify browser interactions. `bunfig.toml` preloads `tests/helpers/inlinePortals.ts`, which renders Base UI portals in place, so an open dialog or sheet appears in static markup. Test observable behavior rather than matching implementation text. For example, `tests/authFileRefreshActions.test.ts` exercises refresh actions without mounting a component. Extend a nearby suite before adding overlapping coverage.
 
 For code changes, add or update relevant regression tests, run focused tests while iterating, and run `bun run verify` before handoff. For UI changes, also verify the affected route in a browser and include screenshots or notes. Report commands actually run, failures, and anything not verified; if a backend or browser is unavailable, state the limitation explicitly. Documentation-only changes can be checked with diff/content validation instead of a full build.
 

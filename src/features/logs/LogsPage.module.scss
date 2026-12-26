@@ -338,11 +338,6 @@
   background: var(--bg-secondary);
 }
 
-/* A transformed ancestor would trap the fixed full screen layer. */
-:global(body.logs-fullscreen-active) :global(.page-transition__layer) {
-  transform: none !important;
-}
-
 /* ---------- Error request logs ---------- */
 
 .files {

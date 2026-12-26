@@ -80,7 +80,8 @@ describe('setting row accessibility', () => {
     const id = attr(input, 'id');
     expect(id).toBeTruthy();
     expect(markup).toContain(`for="${id}"`);
-    expect(attr(input, 'aria-describedby')).toBe(`${id}-hint`);
+    const toggle = markup.match(/<span\b[^>]*role="switch"[^>]*>/)?.[0] ?? '';
+    expect(attr(toggle, 'aria-describedby')).toBe(`${id}-hint`);
     expect(markup).toContain(`id="${id}-hint"`);
   });
 

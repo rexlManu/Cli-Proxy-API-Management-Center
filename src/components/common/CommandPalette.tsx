@@ -3,16 +3,24 @@
  * accounts; config settings and models are added here once the user types.
  */
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { IconSearch } from '@/components/ui/icons';
+import {
+  Command,
+  CommandCollection,
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ayane/command';
 import { searchConfigFields } from '@/features/config/searchIndex';
 import { useApiKeyForModels } from '@/hooks/useApiKeysForModels';
 import { useAuthStore, useModelsStore, useNotificationStore } from '@/stores';
 import { copyToClipboard } from '@/utils/clipboard';
-import styles from './CommandPalette.module.scss';
 import {
   filterPaletteItems,
   PALETTE_GROUP_LIMIT,
@@ -26,31 +34,34 @@ interface CommandPaletteProps {
   onClose: () => void;
 }
 
-export function CommandPalette({ open, ...props }: CommandPaletteProps) {
-  // Mounting on open starts every search empty.
-  return open ? <PaletteDialog {...props} /> : null;
+interface PaletteSection {
+  value: PaletteItem['group'];
+  items: PaletteItem[];
 }
 
-function PaletteDialog({ items, onClose }: Omit<CommandPaletteProps, 'open'>) {
+export function CommandPalette({ open, items, onClose }: CommandPaletteProps) {
+  const { t } = useTranslation();
+  return (
+    <CommandDialog
+      open={open}
+      onOpenChange={(next) => !next && onClose()}
+      title={t('palette.title')}
+    >
+      {/* The dialog unmounts its content when closed, so every search starts empty. */}
+      <PaletteSearch items={items} onClose={onClose} />
+    </CommandDialog>
+  );
+}
+
+function PaletteSearch({ items, onClose }: Omit<CommandPaletteProps, 'open'>) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const listId = useId();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
   const apiBase = useAuthStore((state) => state.apiBase);
   const resolveApiKey = useApiKeyForModels();
   const models = useModelsStore((state) => state.models);
   const fetchModels = useModelsStore((state) => state.fetchModels);
   const showNotification = useNotificationStore((state) => state.showNotification);
   const [query, setQuery] = useState('');
-  const [active, setActive] = useState(0);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    dialog?.showModal();
-    // Closing before unmount gives focus back to where it was.
-    return () => dialog?.close();
-  }, []);
 
   useEffect(() => {
     // The store caches the list. A second request would cancel one in flight, so skip then.
@@ -59,7 +70,7 @@ function PaletteDialog({ items, onClose }: Omit<CommandPaletteProps, 'open'>) {
     }
   }, [apiBase, fetchModels, resolveApiKey]);
 
-  const results = useMemo(() => {
+  const sections = useMemo((): PaletteSection[] => {
     // Highest version first, so the group limit cuts old models.
     const newestFirst = [...models].sort((a, b) =>
       b.name.localeCompare(a.name, 'en', { numeric: true })
@@ -77,6 +88,7 @@ function PaletteDialog({ items, onClose }: Omit<CommandPaletteProps, 'open'>) {
           )
         ),
     }));
+    // Settings are ranked by their own search, which also knows synonyms.
     const settings = searchConfigFields(query, t).map((field): PaletteItem => ({
       id: `setting:${field.fieldId}`,
       group: 'settings',
@@ -84,110 +96,52 @@ function PaletteDialog({ items, onClose }: Omit<CommandPaletteProps, 'open'>) {
       detail: field.qualifierKey ? t(field.qualifierKey) : field.yamlKeys?.join('.'),
       run: () => navigate(`/config?field=${encodeURIComponent(field.fieldId)}`),
     }));
-    // Settings are ranked by their own search, which also knows synonyms.
-    const found = filterPaletteItems([...items, ...modelItems], query);
-    const modelStart = found.findIndex((item) => item.group === 'models');
-    const cut = modelStart === -1 ? found.length : modelStart;
-    return [...found.slice(0, cut), ...settings.slice(0, PALETTE_GROUP_LIMIT), ...found.slice(cut)];
+    const found = [
+      ...filterPaletteItems([...items, ...modelItems], query),
+      ...settings.slice(0, PALETTE_GROUP_LIMIT),
+    ];
+    return PALETTE_GROUPS.map((group) => ({
+      value: group,
+      items: found.filter((item) => item.group === group),
+    })).filter((section) => section.items.length > 0);
   }, [items, models, navigate, query, showNotification, t]);
 
-  const activeIndex = Math.min(active, results.length - 1);
-  const optionId = (index: number) => `${listId}-${index}`;
-
-  useEffect(() => {
-    listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
-  }, [activeIndex, results]);
-
-  const run = (item: PaletteItem | undefined) => {
-    if (!item) return;
-    onClose();
-    item.run();
-  };
-
-  const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.nativeEvent.isComposing) return;
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      if (results.length === 0) return;
-      const step = event.key === 'ArrowDown' ? 1 : -1;
-      setActive((activeIndex + step + results.length) % results.length);
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      run(results[activeIndex]);
-    }
-  };
-
   return (
-    <dialog
-      ref={dialogRef}
-      className={styles.dialog}
-      aria-label={t('palette.title')}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className={styles.panel}>
-        <div className={styles.search}>
-          <IconSearch size={17} aria-hidden="true" />
-          <input
-            type="text"
-            role="combobox"
-            aria-expanded="true"
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-activedescendant={results.length > 0 ? optionId(activeIndex) : undefined}
-            aria-label={t('palette.title')}
-            placeholder={t('palette.placeholder')}
-            autoComplete="off"
-            spellCheck={false}
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setActive(0);
-            }}
-            onKeyDown={handleKeyDown}
-          />
-        </div>
-        <div className={styles.list} id={listId} ref={listRef} role="listbox">
-          {PALETTE_GROUPS.map((group) => {
-            const rows = results.flatMap((item, index) =>
-              item.group === group ? [{ item, index }] : []
-            );
-            if (rows.length === 0) return null;
-            return (
-              <div key={group} role="group" aria-label={t(`palette.group_${group}`)}>
-                <div className={styles.group} aria-hidden="true">
-                  {t(`palette.group_${group}`)}
-                </div>
-                {rows.map(({ item, index }) => (
-                  <div
-                    key={item.id}
-                    id={optionId(index)}
-                    role="option"
-                    aria-selected={index === activeIndex}
-                    className={styles.option}
-                    onMouseMove={() => setActive(index)}
-                    onClick={() => run(item)}
-                  >
-                    {item.icon && <span className={styles.icon}>{item.icon}</span>}
-                    <span className={styles.label}>{item.label}</span>
-                    {item.detail && <span className={styles.detail}>{item.detail}</span>}
-                  </div>
-                ))}
-              </div>
-            );
-          })}
-        </div>
-        {results.length === 0 && (
-          <p className={styles.empty} role="status">
-            {t('palette.empty')}
-          </p>
+    <Command items={sections} filter={null} value={query} onValueChange={setQuery}>
+      <CommandInput
+        aria-label={t('palette.title')}
+        placeholder={t('palette.placeholder')}
+        autoComplete="off"
+        spellCheck={false}
+      />
+      <CommandEmpty>{t('palette.empty')}</CommandEmpty>
+      <CommandList>
+        {(section: PaletteSection) => (
+          <CommandGroup key={section.value} items={section.items}>
+            <CommandGroupLabel>{t(`palette.group_${section.value}`)}</CommandGroupLabel>
+            <CommandCollection>
+              {(item: PaletteItem) => (
+                <CommandItem
+                  key={item.id}
+                  value={item}
+                  onClick={() => {
+                    onClose();
+                    item.run();
+                  }}
+                >
+                  {item.icon}
+                  <span className="shrink-0 truncate max-sm:shrink">{item.label}</span>
+                  {item.detail ? (
+                    <span className="ml-auto min-w-0 truncate text-xs text-fg-4">
+                      {item.detail}
+                    </span>
+                  ) : null}
+                </CommandItem>
+              )}
+            </CommandCollection>
+          </CommandGroup>
         )}
-      </div>
-    </dialog>
+      </CommandList>
+    </Command>
   );
 }

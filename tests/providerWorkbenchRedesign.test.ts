@@ -147,13 +147,13 @@ describe('provider row', () => {
     }
     expect(html).toContain('2 keys');
     expect(html).toContain('1 model<');
-    expect(html).toContain('checked=""');
+    expect(html).toContain(' checked=""');
     expect(html.match(/aria-haspopup="menu"/g)).toHaveLength(1);
   });
 
   test('a disabled entry only turns its switch off', () => {
     const html = row(openaiToResource({ ...(router.raw as object), disabled: true } as never, 0));
-    expect(html).not.toContain('checked=""');
+    expect(html).not.toContain(' checked=""');
     expect(html).toContain('2 keys');
   });
 

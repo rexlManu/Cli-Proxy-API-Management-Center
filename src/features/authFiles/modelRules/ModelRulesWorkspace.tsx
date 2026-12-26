@@ -2,7 +2,7 @@ import { ProviderArtwork } from '@/components/common/ProviderArtwork';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState } from '@/components/ayane/empty-state';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { IconChevronLeft, IconFilterAll, IconNetwork, IconPlus } from '@/components/ui/icons';
 import { FloatingSaveBar } from '@/features/config/components/FloatingSaveBar';

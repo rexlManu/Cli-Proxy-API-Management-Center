@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { LoadError } from '@/components/ui/LoadError';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState } from '@/components/ayane/empty-state';
 import type { PluginStoreEntry, PluginStoreResponse } from '@/types';
 import type { StoreLoadError } from '../hooks/usePluginStore';
 import { getStoreEntryKey } from '../pluginStoreEntries';

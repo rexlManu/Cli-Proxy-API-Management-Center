@@ -6,7 +6,7 @@ import { useRowTravel } from '@/components/providers/hooks/useRowTravel';
 import rows from '@/components/providers/RowList.module.scss';
 import { Button } from '@/components/ui/Button';
 import { LoadError } from '@/components/ui/LoadError';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState } from '@/components/ayane/empty-state';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useNotificationStore } from '@/stores';

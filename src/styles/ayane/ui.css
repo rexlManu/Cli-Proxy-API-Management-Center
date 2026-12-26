@@ -1,0 +1,499 @@
+/*
+ * ayane's Tailwind layer.
+ *
+ * - Resets Tailwind's palette, radii and shadows: only tokens exist.
+ * - Maps tokens to utilities (bg-surface-1, text-fg-3, rounded-sm, shadow-lit).
+ * - Defines each layer recipe once (ay-panel, lit-sheet, ay-row, ay-raised).
+ */
+
+/* ------------------------------------------------------------------ */
+/* Variants                                                            */
+/* ------------------------------------------------------------------ */
+
+/* State attributes Base UI sets on its parts. */
+@custom-variant data-active (&:where([data-active]:not([data-active='false'])));
+@custom-variant data-checked (&:where([data-checked]:not([data-checked='false'])));
+@custom-variant data-unchecked (&:where([data-unchecked]:not([data-unchecked='false'])));
+@custom-variant data-disabled (&:where([data-disabled]:not([data-disabled='false'])));
+@custom-variant data-horizontal (&:where([data-orientation='horizontal']));
+@custom-variant data-vertical (&:where([data-orientation='vertical']));
+
+/* ------------------------------------------------------------------ */
+/* Theme: resets                                                       */
+/* ------------------------------------------------------------------ */
+
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-*: initial;
+  --font-weight-*: initial;
+  --tracking-*: initial;
+
+  /* Type scale. Page title 20, panel title 14, body 13, labels 12. Figures 20 / 28 / 40. */
+  --text-2xs: 11px;
+  --text-2xs--line-height: 14px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-md: 15px;
+  --text-md--line-height: 22px;
+  --text-lg: 16px;
+  --text-lg--line-height: 22px;
+  --text-xl: 20px;
+  --text-xl--line-height: 26px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 30px;
+  --text-3xl: 28px;
+  --text-3xl--line-height: 34px;
+  --text-4xl: 32px;
+  --text-4xl--line-height: 38px;
+  --text-5xl: 40px;
+  --text-5xl--line-height: 46px;
+
+  /* Weights: never 800+ */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-title: 650;
+  --font-weight-bold: 700;
+
+  /* Tracking: titles −0.01 to −0.02em, everything else 0 */
+  --tracking-normal: 0em;
+  --tracking-tight: -0.01em;
+  --tracking-tighter: -0.02em;
+
+  --default-transition-duration: 180ms;
+}
+
+/* ------------------------------------------------------------------ */
+/* Theme: token mapping                                                */
+/* ------------------------------------------------------------------ */
+
+@theme inline {
+  --font-sans: var(--font);
+  --font-mono: var(--font-code);
+
+  /* Ink and surfaces */
+  --color-ink-0: var(--ink-0);
+  --color-ink-1: var(--ink-1);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-4: var(--surface-4);
+  --color-solid-1: var(--solid-1);
+  --color-solid-2: var(--solid-2);
+  --color-well: var(--well);
+  --color-inset: var(--inset);
+  --color-glint: var(--glint);
+  --color-scrim: var(--scrim);
+
+  /* Hairlines */
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-line-3: var(--line-3);
+
+  /* Text: text-fg-1 … text-fg-4 */
+  --color-fg-1: var(--text-1);
+  --color-fg-2: var(--text-2);
+  --color-fg-3: var(--text-3);
+  --color-fg-4: var(--text-4);
+
+  /* Meaning */
+  --color-brand: var(--brand);
+  --color-brand-hi: var(--brand-hi);
+  --color-brand-a08: var(--brand-a08);
+  --color-brand-a16: var(--brand-a16);
+  --color-brand-a28: var(--brand-a28);
+  --color-on-brand: var(--on-brand);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-gold: var(--gold-c);
+  --color-warn: var(--warn);
+  --color-focus: var(--focus);
+
+  --color-cat-1: var(--cat-1);
+  --color-cat-2: var(--cat-2);
+  --color-cat-3: var(--cat-3);
+  --color-cat-4: var(--cat-4);
+  --color-cat-5: var(--cat-5);
+  --color-cat-6: var(--cat-6);
+  --color-cat-7: var(--cat-7);
+  --color-cat-8: var(--cat-8);
+  --color-cat-9: var(--cat-9);
+  --color-cat-10: var(--cat-10);
+
+  /* Radii: rounded-xs 3 · rounded-sm 5 · rounded-md 8 · rounded-lg 12. Nothing else. */
+  --radius-xs: var(--r-xs);
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+
+  /* Shadows: one per layer */
+  --shadow-lit: var(--lit);
+  --shadow-row: var(--row);
+  --shadow-btn: var(--btn-shadow);
+  --shadow-btn-primary: var(--btn-primary-shadow);
+  --shadow-key: var(--key-shadow);
+  --shadow-inset: var(--inset-shadow);
+  --shadow-2: var(--shadow-2);
+  --shadow-3: var(--shadow-3);
+  /* Edges drawn as shadows, so they never shift layout */
+  --shadow-edge: inset 0 0 0 1px var(--line-2);
+  --shadow-edge-strong: inset 0 0 0 1px var(--line-3);
+  --shadow-hairline: inset 0 -1px 0 0 var(--line); /* a bottom rule */
+  --shadow-focus-inset: inset 0 0 0 2px var(--focus);
+  --shadow-selected: 0 0 0 2px var(--focus); /* a picked swatch or tile */
+  --shadow-portrait: var(--portrait-sm);
+
+  /* Motion */
+  --ease-ui: var(--ease);
+  --ease-glide: var(--ease-glide);
+  --ease-settle: var(--ease-settle);
+  --default-transition-timing-function: var(--ease);
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--line);
+  }
+
+  html {
+    font-family: var(--font);
+    color: var(--text-2);
+    background-color: var(--ink-1);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* App body: 13px. rem stays 16px so spacing keeps its 4px steps. */
+  body {
+    min-height: 100dvh;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  /* 1. Ground: one light + grain, painted once behind everything. Only <html> has the ink:
+     a background on <body> would cover it. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--light), var(--grain);
+    background-size:
+      100% 100%,
+      180px 180px;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--text-1);
+    font-family: var(--font);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--brand-a28);
+    color: var(--text-1);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  /* iOS zooms inputs under 16px */
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: max(16px, 1em);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Layer recipes. Each layer has one; don't invent new ones.           */
+/* ------------------------------------------------------------------ */
+
+/* Featured sheets set this; it never leaks into children. */
+@property --ay-sheet-light {
+  syntax: '*';
+  inherits: false;
+}
+
+/* 0. Chrome: sidebar, site header, window chrome */
+@utility ay-chrome {
+  background-color: var(--ink-0);
+}
+
+/* The one lit hairline where the page sheet starts. Pair with a side: ay-edge-t / ay-edge-l */
+@utility ay-edge-t {
+  background-image: var(--edge);
+  background-size: 100% 1px;
+  background-repeat: no-repeat;
+  background-position: top;
+}
+@utility ay-edge-l {
+  background-image: var(--edge);
+  background-size: 1px 100%;
+  background-repeat: no-repeat;
+  background-position: left;
+}
+
+/* 1. Ground, for a contained surface (an app window, a preview stage): ink and
+   the one light, no grain. The grain is painted once, on the page (body::before). */
+@utility ay-ground {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--ink-1);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background-image: var(--light);
+    background-size: 100% 100%;
+  }
+}
+
+/* 2. Sheet */
+@utility ay-panel {
+  background:
+    var(--ay-sheet-light, linear-gradient(transparent, transparent)), var(--sheen), var(--surface-1);
+  box-shadow: var(--lit);
+  border-radius: var(--r-md);
+}
+
+/* 2b. Lit sheet: add to ay-panel. One or two per page. */
+@utility lit-sheet {
+  --ay-sheet-light: radial-gradient(
+    ellipse 75% 85% at 100% 0%,
+    var(--sheet-light),
+    transparent 70%
+  );
+}
+
+/* 3. Row */
+@utility ay-row {
+  background-color: var(--surface-1);
+  box-shadow: var(--row);
+  border-radius: var(--r-sm);
+}
+
+/* 4. Raised */
+@utility ay-raised {
+  background-image: var(--btn);
+  box-shadow: var(--btn-shadow);
+}
+@utility ay-raised-primary {
+  background-image: var(--btn-primary);
+  box-shadow: var(--btn-primary-shadow);
+  color: var(--on-brand);
+}
+@utility ay-key {
+  background-image: var(--key);
+  box-shadow: var(--key-shadow);
+}
+
+/* 5. Floating: menus, popovers, tooltips */
+@utility ay-float {
+  background-color: var(--solid-2);
+  box-shadow: var(--shadow-2);
+  border-radius: var(--r-sm);
+}
+/* 5. Floating: dialogs, windows */
+@utility ay-window {
+  background-color: var(--solid-1);
+  box-shadow: var(--shadow-3);
+  border-radius: var(--r-lg);
+}
+
+/* Wells */
+@utility ay-well {
+  background-color: var(--well);
+  box-shadow: var(--inset-shadow);
+}
+@utility ay-inset {
+  background-color: var(--inset);
+  box-shadow: var(--inset-shadow);
+}
+@utility ay-slot {
+  background-color: var(--glint);
+  box-shadow: var(--inset-shadow);
+}
+
+/* Text-field focus: a brand edge and a soft 2px halo, the same on every field
+   (Input, Textarea, InputGroup, NumberField, InputOTP, Combobox). An invalid
+   field keeps the negative tone. Always behind a variant, on the element that
+   draws the border: focus-visible:ay-field-focus, has-[input:focus-visible]:ay-field-focus. */
+@utility ay-field-focus {
+  border-color: var(--brand);
+  outline: 2px solid var(--brand-a28);
+  outline-offset: 0;
+  &:is([aria-invalid='true'], [data-invalid], :has([aria-invalid='true'])) {
+    border-color: var(--negative);
+    outline-color: rgb(var(--negative-rgb) / 0.28);
+  }
+}
+
+/* Hover is a wash, never movement. Paints under the content. */
+@utility ay-wash {
+  position: relative;
+  isolation: isolate;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: var(--glint);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--t-base) var(--ease);
+  }
+  @media (hover: hover) {
+    &:hover::after {
+      opacity: 1;
+    }
+  }
+  &[data-popup-open]::after,
+  &:active::after {
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Type                                                                */
+/* ------------------------------------------------------------------ */
+
+/* Scroll without a visible bar (tab strips, chip rows) */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* SVG strokes that draw in: set pathLength="1" on the shape, add ay-draw,
+   and start from ay-undrawn (e.g. motion-safe:starting:ay-undrawn). */
+@utility ay-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+@utility ay-undrawn {
+  stroke-dashoffset: 1;
+}
+
+/* Space between panels on a page: --gap-panels steps of --spacing */
+@utility gap-panels {
+  gap: calc(var(--spacing) * var(--gap-panels, 4));
+}
+
+/* Figures: engraved, narrow, tabular */
+@utility ay-fig {
+  color: var(--text-1);
+  font-weight: 700;
+  font-stretch: var(--fig);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  -webkit-mask-image: linear-gradient(180deg, #000 52%, rgb(0 0 0 / 0.64));
+  mask-image: linear-gradient(180deg, #000 52%, rgb(0 0 0 / 0.64));
+}
+
+/* Units after a figure */
+@utility ay-unit {
+  color: var(--text-3);
+  font-weight: 500;
+  font-stretch: 100%;
+  font-size: max(12px, 0.5em);
+  letter-spacing: 0;
+  margin-left: 0.2em;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion                                                              */
+/* ------------------------------------------------------------------ */
+
+/* useStableData: an answer slower than 200 ms dims what it replaces. */
+@utility ay-stale {
+  transition: opacity var(--t-fast) var(--ease);
+  &[data-stale] {
+    opacity: 0.85;
+    transition-delay: 200ms;
+  }
+}
+
+/* Entrance, once per view: a chart line draws in from the left. */
+@utility ay-draw-in {
+  animation: ay-reveal 900ms var(--ease-glide) both;
+}
+
+/* Insets are negative so round line caps and overflow are never clipped. */
+@keyframes ay-reveal {
+  from {
+    clip-path: inset(-8px 100% -8px -8px);
+  }
+  to {
+    clip-path: inset(-8px -8px -8px -8px);
+  }
+}
+
+/* An unknown wait: a third of a track slides across it. Transform only, so
+ * it stays on the compositor. Holds still with reduced motion. */
+@utility ay-indeterminate {
+  animation: ay-slide 1.6s var(--ease) infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes ay-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}

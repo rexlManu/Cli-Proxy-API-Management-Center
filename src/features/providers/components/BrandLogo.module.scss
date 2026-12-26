@@ -16,7 +16,7 @@
   }
 }
 
-:global([data-theme='dark']) .logo {
+:global(html:not(.light)) .logo {
   .light {
     display: none;
   }
