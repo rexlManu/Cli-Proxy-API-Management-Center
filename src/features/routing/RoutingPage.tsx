@@ -9,11 +9,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
+import { Button } from '@/components/ayane/button';
+import { Skeleton } from '@/components/ayane/skeleton';
 import { AutocompleteInput } from '@/components/ui/AutocompleteInput';
 import { LoadError } from '@/components/ui/LoadError';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState } from '@/components/ayane/empty-state';
 import { FieldLabel } from '@/components/ui/FieldLabel';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { FloatingSaveBar } from '@/features/config/components/FloatingSaveBar';
 import { summarizeNames } from '@/features/config/uiState';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
@@ -53,7 +55,6 @@ import { ChangeReviewDialog } from './components/ChangeReviewDialog';
 import { PolicyPanel } from './components/PolicyPanel';
 import { TierList } from './components/TierList';
 import { WeightDialog } from './components/WeightDialog';
-import styles from './RoutingPage.module.scss';
 
 // Cooldown chips count down coarsely; one shared timer for the whole board.
 const cooldownClock = createSharedClock({ intervalMs: 5_000 });
@@ -331,10 +332,9 @@ export function RoutingPage() {
   const renderBody = () => {
     if (loading) {
       return (
-        <div className={styles.skeletons} aria-busy="true" aria-label={t('routing.loading')}>
-          {[144, 96].map((height) => (
-            <Skeleton key={height} height={height} />
-          ))}
+        <div className="flex flex-col gap-6" aria-busy="true" aria-label={t('routing.loading')}>
+          <Skeleton className="h-36 rounded-md" />
+          <Skeleton className="h-24 rounded-md" />
         </div>
       );
     }
@@ -353,15 +353,15 @@ export function RoutingPage() {
           title={t('routing.empty_title')}
           description={t('routing.empty_desc')}
           action={
-            <a className="btn btn-primary" href="#/oauth">
+            <Button variant="primary" nativeButton={false} render={<a href="#/oauth" />}>
               {t('routing.empty_action')}
-            </a>
+            </Button>
           }
         />
       );
     }
     return (
-      <div className={styles.layout}>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-panels xl:grid-cols-[minmax(0,1fr)_--spacing(80)]">
         <TierList
           members={members}
           draft={draft}
@@ -382,22 +382,21 @@ export function RoutingPage() {
   const editingMember = weightEdit ? (members.get(weightEdit.key) ?? null) : null;
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <div className={styles.heading}>
-          <h1 className={styles.title}>{t('routing.title')}</h1>
-          <p className={styles.meta}>{t('routing.order_hint')}</p>
+    <div className="flex min-w-0 flex-col gap-panels">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-1 basis-90">
+          <PageHeader title={t('routing.title')} meta={t('routing.order_hint')} />
         </div>
         {board && board.members.length > 0 ? (
-          <div className={styles.model}>
-            <div className={styles.modelLabel}>
+          <div className="flex w-80 flex-col gap-1.5 max-md:w-full">
+            <div className="flex items-center justify-between gap-3">
               <FieldLabel
                 htmlFor="routing-model-preview"
                 label={t('routing.model_label')}
                 hint={t('routing.footnote')}
               />
               {modelProgress ? (
-                <span className={styles.modelProgress} role="status">
+                <span className="text-xs text-fg-3 tabular-nums" role="status">
                   {t('routing.models_loading', {
                     done: modelProgress.done,
                     total: modelProgress.total,
@@ -405,18 +404,23 @@ export function RoutingPage() {
                 </span>
               ) : null}
             </div>
+            {/* The field sits in a FieldLabel row of its own, so it brings no spacing. */}
             <AutocompleteInput
               value={model}
               onChange={setModel}
               options={modelOptions}
               placeholder={t('routing.model_placeholder')}
               id="routing-model-preview"
+              wrapperClassName="mb-0"
             />
           </div>
         ) : null}
-      </header>
+      </div>
 
       {renderBody()}
+
+      {/* Room to scroll the last row above the save bar. */}
+      <div aria-hidden="true" style={{ height: 'var(--config-action-bar-height, 0px)' }} />
 
       <FloatingSaveBar
         visible={isCurrentLayer && !loading && dirty}

@@ -1,0 +1,91 @@
+/*
+ * ayane tokens: light, a translation of tokens.css, imported after it. The theme store
+ * puts `light` on <html>.
+ */
+
+:root.light {
+  color-scheme: light;
+
+  --ink-0: #efeff3;
+  --ink-1: #f5f5f8;
+
+  --surface-1: rgb(255 255 255 / 0.94);
+  --surface-2: rgb(16 16 40 / 0.04);
+  --surface-3: rgb(16 16 40 / 0.07);
+  --surface-4: rgb(16 16 40 / 0.1);
+
+  --solid-1: #ffffff;
+  --solid-2: #ffffff;
+
+  --line: rgb(16 16 40 / 0.07);
+  --line-2: rgb(16 16 40 / 0.13);
+  --line-3: rgb(16 16 40 / 0.22);
+
+  --text-1: #15151d;
+  --text-2: #464652;
+  --text-3: #6e6e7b;
+  --text-4: #a2a2ad;
+
+  --brand-rgb: 123 109 255;
+  --brand: #7b6dff;
+  --brand-hi: #5a4be8;
+  --on-brand: #ffffff;
+
+  --positive-rgb: 36 108 232;
+  --negative-rgb: 214 52 70;
+  --gold-rgb: 176 128 32;
+  --warn-rgb: 196 120 20;
+
+  --cat-1: #6f6766;
+  --cat-2: #95603d;
+  --cat-3: #6b7785;
+  --cat-4: #a77d22;
+  --cat-5: #23877b;
+  --cat-6: #1f8a58;
+  --cat-7: #4462d8;
+  --cat-8: #8a44d8;
+  --cat-9: #c83440;
+  --cat-10: #b48a1e;
+
+  --light: radial-gradient(
+    ellipse 70% 55% at 86% -6%,
+    rgb(var(--brand-rgb) / 0.08),
+    rgb(var(--brand-rgb) / 0.02) 45%,
+    transparent 72%
+  );
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0.06  0 0 0 .028 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --edge: linear-gradient(90deg, var(--line-2), var(--line-2));
+
+  --sheen: linear-gradient(180deg, transparent, transparent);
+  --lit: 0 1px 2px 0 rgb(16 16 40 / 0.06), 0 4px 16px -6px rgb(16 16 40 / 0.1);
+  --sheet-light: rgb(var(--brand-rgb) / 0.06);
+
+  --row: 0 1px 2px 0 rgb(16 16 40 / 0.06), 0 0 0 0.5px rgb(16 16 40 / 0.04);
+
+  --btn: linear-gradient(180deg, #ffffff, #f8f8fb);
+  --btn-shadow:
+    0 0 0 0.5px rgb(16 16 40 / 0.12), 0 1px 2px 0 rgb(16 16 40 / 0.1),
+    inset 0 -1px 0 0 rgb(16 16 40 / 0.04);
+  --btn-primary-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.22), 0 1px 2px 0 rgb(var(--brand-rgb) / 0.3),
+    0 2px 6px -2px rgb(var(--brand-rgb) / 0.3);
+  --key: linear-gradient(180deg, #ffffff, #fbfbfd);
+  --key-shadow: 0 0 0 0.5px rgb(16 16 40 / 0.1), 0 1px 2px 0 rgb(16 16 40 / 0.12);
+
+  --shadow-2:
+    0 0 0 0.5px rgb(16 16 40 / 0.08), 0 2px 6px 0 rgb(16 16 40 / 0.06),
+    0 12px 28px -8px rgb(16 16 40 / 0.16);
+  --shadow-3:
+    0 0 0 0.5px rgb(16 16 40 / 0.08), 0 6px 16px 0 rgb(16 16 40 / 0.08),
+    0 28px 64px -16px rgb(16 16 40 / 0.24);
+  --scrim: rgb(20 20 34 / 0.32);
+
+  --well: rgb(16 16 40 / 0.035);
+  --inset: rgb(16 16 40 / 0.05);
+  --inset-shadow: inset 0 1px 2px 0 rgb(16 16 40 / 0.08);
+  --glint: rgb(16 16 40 / 0.03);
+
+  --portrait-sm: 0 0 0 0.5px rgb(16 16 40 / 0.1), 0 1px 2px 0 rgb(16 16 40 / 0.12);
+
+  --focus: rgb(var(--brand-rgb) / 0.6);
+}

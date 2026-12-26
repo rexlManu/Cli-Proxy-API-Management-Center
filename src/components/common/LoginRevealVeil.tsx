@@ -4,7 +4,6 @@ import {
   getLoginTransitionTimings,
   useLoginTransitionStore,
 } from '@/stores/useLoginTransitionStore';
-import './LoginRevealVeil.scss';
 
 export function LoginRevealVeil() {
   const phase = useLoginTransitionStore((state) => state.phase);
@@ -13,7 +12,7 @@ export function LoginRevealVeil() {
 
   useEffect(() => {
     if (phase !== 'revealing') return;
-    // 兜底：animationend 在后台标签页或被禁用动画时可能不触发
+    // 兜底：transitionend 在后台标签页或被禁用动画时可能不触发
     const { reveal } = getLoginTransitionTimings(prefersReducedMotion());
     const timer = window.setTimeout(finishReveal, reveal + 120);
     return () => window.clearTimeout(timer);
@@ -24,12 +23,13 @@ export function LoginRevealVeil() {
   return <LoginRevealVeilLayer key={revealId} onDone={finishReveal} />;
 }
 
+/** Lies over the panel in the page ground and fades out, so the panel fades in. */
 export function LoginRevealVeilLayer({ onDone }: { onDone: () => void }) {
   return (
     <div
-      className="login-reveal-veil"
+      className="pointer-events-none fixed inset-0 z-55 bg-ink-1 opacity-0 transition-opacity duration-(--t-slow) ease-ui starting:opacity-100"
       aria-hidden="true"
-      onAnimationEnd={(event) => {
+      onTransitionEnd={(event) => {
         if (event.target === event.currentTarget) onDone();
       }}
     />

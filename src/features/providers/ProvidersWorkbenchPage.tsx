@@ -2,12 +2,13 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
 import { useProviderRecentRequests } from '@/components/providers/hooks/useProviderRecentRequests';
-import { useRowTravel } from '@/components/providers/hooks/useRowTravel';
-import rows from '@/components/providers/RowList.module.scss';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ayane/card';
+import { EmptyState } from '@/components/ayane/empty-state';
+import { List } from '@/components/ayane/list-row';
+import { Skeleton } from '@/components/ayane/skeleton';
 import { Button } from '@/components/ui/Button';
 import { LoadError } from '@/components/ui/LoadError';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useNotificationStore } from '@/stores';
 import { getErrorMessage } from '@/utils/helpers';
@@ -50,7 +51,6 @@ export function ProvidersWorkbenchPage() {
     mode: 'pick',
     brand: 'claude',
   });
-  const listRef = useRowTravel<HTMLUListElement>();
 
   const refresh = useCallback(async () => {
     await Promise.allSettled([refetch(), refreshRecentRequests()]);
@@ -147,18 +147,20 @@ export function ProvidersWorkbenchPage() {
   const filtered = filter.trim() !== '' || selectedModels.size > 0;
 
   return (
-    <div className={rows.page} aria-busy={loading || undefined}>
-      <header className={rows.header}>
-        <h1>{t('providersPage.header.title')}</h1>
-        {entries.length > 0 && (
-          <Button
-            onClick={() => setSheet({ open: true, mode: 'pick', brand: sheet.brand })}
-            disabled={disableMutations}
-          >
-            {t('providersPage.actions.addProvider')}
-          </Button>
-        )}
-      </header>
+    <div className="flex flex-col gap-panels" aria-busy={loading || undefined}>
+      <PageHeader
+        title={t('providersPage.header.title')}
+        actions={
+          entries.length > 0 ? (
+            <Button
+              onClick={() => setSheet({ open: true, mode: 'pick', brand: sheet.brand })}
+              disabled={disableMutations}
+            >
+              {t('providersPage.actions.addProvider')}
+            </Button>
+          ) : null
+        }
+      />
 
       {workbench.errorMessage && (
         <LoadError
@@ -167,7 +169,7 @@ export function ProvidersWorkbenchPage() {
         />
       )}
 
-      {loading && <Skeleton height={136} />}
+      {loading && <Skeleton className="h-40 rounded-md" />}
 
       {(entries.length >= TOOLBAR_MIN_ENTRIES || filtered) && (
         <ResourceToolbar
@@ -184,19 +186,21 @@ export function ProvidersWorkbenchPage() {
       )}
 
       {visibleEntries.length > 0 && (
-        <ul className={rows.list} ref={listRef}>
-          {visibleEntries.map((entry) => (
-            <ProviderRow
-              key={entry.id}
-              entry={entry}
-              disableMutations={disableMutations}
-              onEdit={() => openEntry(entry, 'edit')}
-              onDetails={() => openEntry(entry, 'detail')}
-              onDelete={() => handleDelete(entry)}
-              onToggle={(enabled) => void handleToggle(entry, enabled)}
-            />
-          ))}
-        </ul>
+        <Card className="@container gap-0 py-0">
+          <List>
+            {visibleEntries.map((entry) => (
+              <ProviderRow
+                key={entry.id}
+                entry={entry}
+                disableMutations={disableMutations}
+                onEdit={() => openEntry(entry, 'edit')}
+                onDetails={() => openEntry(entry, 'detail')}
+                onDelete={() => handleDelete(entry)}
+                onToggle={(enabled) => void handleToggle(entry, enabled)}
+              />
+            ))}
+          </List>
+        </Card>
       )}
 
       {entries.length > 0 && visibleEntries.length === 0 && (
@@ -212,13 +216,15 @@ export function ProvidersWorkbenchPage() {
 
       {/* First run: the catalogue itself is the next step. */}
       {snapshot && entries.length === 0 && !workbench.isError && (
-        <>
-          <EmptyState
-            title={t('providersPage.picker.onboardingTitle')}
-            description={t('providersPage.picker.onboardingHint')}
-          />
-          <ProviderPicker onPick={(brand) => openForm(brand, false)} />
-        </>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('providersPage.picker.onboardingTitle')}</CardTitle>
+            <CardDescription>{t('providersPage.picker.onboardingHint')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ProviderPicker onPick={(brand) => openForm(brand, false)} />
+          </CardContent>
+        </Card>
       )}
 
       <ProviderSheet

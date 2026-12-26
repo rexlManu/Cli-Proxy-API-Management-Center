@@ -1,9 +1,8 @@
 import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/Button';
 import { makeClientId } from '@/types/visualConfig';
+import { AddButton, RemoveButton } from './BlockParts';
 import { ExpandableInput } from './ExpandableInput';
-import styles from './Blocks.module.scss';
 
 export const StringListEditor = memo(function StringListEditor({
   value,
@@ -42,9 +41,9 @@ export const StringListEditor = memo(function StringListEditor({
   };
 
   return (
-    <div className={styles.stringList}>
+    <div className="flex flex-col gap-2">
       {items.map((item, index) => (
-        <div key={renderItemIds[index] ?? `item-${index}`} className={styles.stringListRow}>
+        <div key={renderItemIds[index] ?? `item-${index}`} className="flex items-start gap-1">
           <ExpandableInput
             placeholder={placeholder}
             ariaLabel={inputAriaLabel ?? placeholder}
@@ -52,16 +51,12 @@ export const StringListEditor = memo(function StringListEditor({
             onChange={(nextValue) => updateItem(index, nextValue)}
             disabled={disabled}
           />
-          <Button variant="ghost" size="sm" onClick={() => removeItem(index)} disabled={disabled}>
-            {t('config_management.visual.common.delete')}
-          </Button>
+          <RemoveButton onClick={() => removeItem(index)} disabled={disabled} />
         </div>
       ))}
-      <div className={styles.actionRow}>
-        <Button variant="secondary" size="sm" onClick={addItem} disabled={disabled}>
-          {t('config_management.visual.common.add')}
-        </Button>
-      </div>
+      <AddButton onClick={addItem} disabled={disabled}>
+        {t('config_management.visual.common.add')}
+      </AddButton>
     </div>
   );
 });

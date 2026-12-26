@@ -80,7 +80,6 @@ describe('dashboard', () => {
       createElement(AttentionList, {
         problems: files,
         accountName: (file) => file.name,
-        resolvedTheme: 'light',
       })
     );
     expect(html).toContain('6 accounts need attention');

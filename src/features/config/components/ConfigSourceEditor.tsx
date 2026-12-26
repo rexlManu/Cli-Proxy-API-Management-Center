@@ -2,8 +2,9 @@ import { useMemo, useLayoutEffect, useRef, type Ref } from 'react';
 import CodeMirror, { type ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import { yaml } from '@codemirror/lang-yaml';
 import { search, searchKeymap, highlightSelectionMatches } from '@codemirror/search';
-import { applySourceChanges } from '../sourceLineEndings';
 import { keymap } from '@codemirror/view';
+import { applySourceChanges } from '../sourceLineEndings';
+import { sourceEditorThemes } from './sourceEditorTheme';
 
 type ConfigSourceEditorProps = {
   value: string;
@@ -41,11 +42,10 @@ export default function ConfigSourceEditor({
         onChange(raw.current);
       }}
       extensions={extensions}
-      theme={theme}
+      theme={sourceEditorThemes[theme]}
       editable={editable}
       placeholder={placeholder}
-      height="100%"
-      style={{ height: '100%' }}
+      height="max(420px, calc(100dvh - 200px))"
       basicSetup={{
         lineNumbers: true,
         highlightActiveLineGutter: true,

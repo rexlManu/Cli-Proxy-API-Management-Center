@@ -1,38 +1,21 @@
-import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
-import { InfoTip } from '@/components/ui/Tooltip';
-import { IconExternalLink, IconLoader2 } from '@/components/ui/icons';
 import type { ProviderFlowState } from '../hooks/useOAuthFlows';
-import { resolveFlowView, splitAuthUrl, type FlowView } from '../flowView';
+import { resolveFlowView, type FlowView } from '../flowView';
 import { maskProxyUrl } from '../loginProxy';
-import { BrandGlyph } from './BrandGlyph';
-import { CopyButton } from './CopyButton';
-import styles from './OAuthFlowDialog.module.scss';
-
-export interface DialogHeading {
-  title: string;
-  /** The account a dialog is about; a plain sign-in has none. */
-  caption?: string;
-  icon: string;
-}
-
-export function DialogTitle({ title, caption, icon }: DialogHeading) {
-  return (
-    <span className={styles.heading}>
-      <BrandGlyph src={icon} size={28} className={styles.headingImage} />
-      <span className={styles.headingText}>
-        <span className={styles.headingTitle}>{title}</span>
-        {caption && (
-          <span className={styles.headingCaption} title={caption}>
-            {caption}
-          </span>
-        )}
-      </span>
-    </span>
-  );
-}
+import {
+  AuthLinkStep,
+  CallbackStep,
+  DeviceCodeStep,
+  DialogTitle,
+  FlowError,
+  FlowStatus,
+  FlowSteps,
+  FlowSuccess,
+  type DialogHeading,
+  type FlowFeedback,
+} from './FlowParts';
 
 export interface OAuthFlowDialogProps {
   open: boolean;
@@ -55,7 +38,8 @@ export interface OAuthFlowDialogProps {
 }
 
 export function OAuthFlowDialog(props: OAuthFlowDialogProps) {
-  const { open, heading, state, onClose } = props;
+  const { t } = useTranslation();
+  const { open, heading, state, text, onClose } = props;
   const view = resolveFlowView(state);
 
   return (
@@ -63,13 +47,24 @@ export function OAuthFlowDialog(props: OAuthFlowDialogProps) {
       open={open}
       onClose={onClose}
       width={500}
-      className={styles.dialog}
       title={<DialogTitle {...heading} />}
-      footer={view === 'flow' ? <FlowStatusBar {...props} /> : undefined}
+      footer={view === 'flow' ? <FlowFooter {...props} /> : undefined}
     >
-      <div className={styles.view} key={view}>
-        {view === 'success' ? <SuccessView {...props} /> : <FlowBody {...props} view={view} />}
-      </div>
+      {view === 'success' ? (
+        <FlowSuccess
+          title={text('oauth_status_success')}
+          actions={
+            <>
+              <Button variant="secondary" onClick={props.onViewAuthFiles}>
+                {t('auth_login.view_auth_files')}
+              </Button>
+              <Button onClick={props.onStart}>{t('auth_login.login_another_account')}</Button>
+            </>
+          }
+        />
+      ) : (
+        <FlowBody {...props} view={view} />
+      )}
     </Modal>
   );
 }
@@ -77,304 +72,143 @@ export function OAuthFlowDialog(props: OAuthFlowDialogProps) {
 function FlowBody(props: OAuthFlowDialogProps & { view: Exclude<FlowView, 'success'> }) {
   const { t } = useTranslation();
   const { view, providerId, state, text, onStart } = props;
-  const isDevin = providerId === 'devin';
 
   if (view === 'setup') {
     const fieldId = state.missingConfigField;
     return (
-      <div className={styles.stack}>
-        <div className={styles.setupCopy}>
-          <div className={styles.resultTitle}>{t('auth_login.config_required_title')}</div>
-          <p className={styles.hint}>{text('config_required')}</p>
+      <div className="flex flex-col items-start gap-4">
+        <div className="flex flex-col gap-1">
+          <div className="text-base font-semibold text-fg-1">
+            {t('auth_login.config_required_title')}
+          </div>
+          <p className="text-fg-3">{text('config_required')}</p>
         </div>
-        <div>
-          <Button type="button" onClick={() => fieldId && props.onConfigure(fieldId)}>
-            {t('auth_login.go_to_config')}
-          </Button>
-        </div>
+        <Button onClick={() => fieldId && props.onConfigure(fieldId)}>
+          {t('auth_login.go_to_config')}
+        </Button>
       </div>
     );
   }
 
   if (view !== 'flow') {
     return (
-      <div className={styles.stack}>
+      <div className="flex flex-col items-start gap-4">
         {view === 'failed' && (
-          <div className={styles.alert} role="alert">
+          <FlowError>
             {text('oauth_status_error')} {state.error || ''}
-          </div>
+          </FlowError>
         )}
-        <div>
-          <Button type="button" onClick={onStart}>
-            {view === 'failed' ? t('auth_login.restart_login') : text('oauth_button')}
-          </Button>
-        </div>
+        <Button onClick={onStart}>
+          {view === 'failed' ? t('auth_login.restart_login') : text('oauth_button')}
+        </Button>
       </div>
     );
   }
 
   return (
-    <div className={styles.stack}>
+    <div className="flex flex-col gap-5">
       {state.proxyUrl && (
-        <p className={styles.proxyNote}>
+        <p className="flex flex-wrap gap-x-2 text-xs text-fg-3">
           <span>{t('auth_login.login_proxy_in_use')}</span>
-          <code className={styles.proxyValue}>{maskProxyUrl(state.proxyUrl)}</code>
+          <code className="min-w-0 font-mono wrap-anywhere text-fg-1">
+            {maskProxyUrl(state.proxyUrl)}
+          </code>
         </p>
       )}
-      {isDevin && state.state && state.status === 'error' && (
-        <div className={styles.alert} role="alert">
-          {t('auth_login.devin_oauth_retry_hint')}
-        </div>
+      {providerId === 'devin' && state.state && state.status === 'error' && (
+        <FlowError>{t('auth_login.devin_oauth_retry_hint')}</FlowError>
       )}
       {state.cancelError && (
-        <div className={styles.alert} role="alert">
+        <FlowError>
           {t('auth_login.devin_oauth_cancel_error')} {state.cancelError}
-        </div>
+        </FlowError>
       )}
-      <ol className={styles.steps}>
-        <OpenStep {...props} />
-        {state.userCode && (
-          <Step title={t('auth_login.step_enter_device_code')}>
-            <div className={styles.codeRow}>
-              <output className={styles.code} aria-label={t('auth_login.device_code_label')}>
-                {state.userCode}
-              </output>
-              <CopyButton
-                value={state.userCode}
-                label={t('auth_login.device_code_copy')}
-                showLabel
-              />
-            </div>
-          </Step>
-        )}
-        {props.supportsCallback && <CallbackStep {...props} />}
-      </ol>
+      <FlowSteps>
+        <AuthLinkStep
+          url={state.url}
+          note={props.signInNote}
+          title={t('auth_login.step_open_auth_page')}
+          openLabel={text('open_link')}
+          copyLabel={text('copy_link')}
+          pendingLabel={t('auth_login.generating_link')}
+        />
+        {state.userCode && <DeviceCodeStep code={state.userCode} />}
+        {props.supportsCallback && <ProviderCallbackStep {...props} />}
+      </FlowSteps>
     </div>
   );
 }
 
-function Step({
-  title,
-  titleFor,
-  note,
-  aside,
-  children,
-}: {
-  title: string;
-  titleFor?: string;
-  /** 只在需要时才读的补充说明：标题后的 InfoTip。 */
-  note?: string;
-  aside?: ReactNode;
-  children: ReactNode;
-}) {
-  const titleElement = titleFor ? (
-    <label className={styles.stepTitle} htmlFor={titleFor}>
-      {title}
-    </label>
-  ) : (
-    <span className={styles.stepTitle}>{title}</span>
-  );
-  return (
-    <li className={styles.step}>
-      <span className={styles.stepIndex} aria-hidden="true" />
-      <div className={styles.stepBody}>
-        <div className={styles.stepHead}>
-          {note ? (
-            // InfoTip 自带前导间距：与标题同处一个行内容器，不吃 stepHead 的 flex gap
-            <span>
-              {titleElement}
-              <InfoTip content={note} label={title} />
-            </span>
-          ) : (
-            titleElement
-          )}
-          {aside}
-        </div>
-        {children}
-      </div>
-    </li>
-  );
-}
-
-function OpenStep({ state, text, signInNote }: OAuthFlowDialogProps) {
-  const { t } = useTranslation();
-  const url = state.url;
-  const parts = url ? splitAuthUrl(url) : null;
-
-  return (
-    <Step title={t('auth_login.step_open_auth_page')} note={signInNote}>
-      <div className={styles.urlField} aria-busy={!url}>
-        {parts ? (
-          <span className={styles.urlText} title={url}>
-            <span className={styles.urlHost}>{parts.host}</span>
-            <span className={styles.urlRest}>{parts.rest}</span>
-          </span>
-        ) : (
-          <span className={styles.urlSkeleton} aria-label={t('auth_login.generating_link')} />
-        )}
-        {url && <CopyButton value={url} label={text('copy_link')} />}
-      </div>
-      <div>
-        <Button
-          type="button"
-          disabled={!url}
-          onClick={() => url && window.open(url, '_blank', 'noopener,noreferrer')}
-        >
-          {text('open_link')}
-          <IconExternalLink size={14} aria-hidden="true" />
-        </Button>
-      </div>
-    </Step>
-  );
-}
-
-function CallbackStep({
+function ProviderCallbackStep({
   providerId,
   state,
   onCallbackChange,
   onCallbackSubmit,
 }: OAuthFlowDialogProps) {
   const { t } = useTranslation();
-  const inputId = useId();
-  const hintId = useId();
-  const feedbackId = useId();
-  const isXai = providerId === 'xai';
   const isDevin = providerId === 'devin';
-  const disabled = !state.url || (isDevin && (state.cancelling || state.status !== 'waiting'));
-  const hintKey = isXai
-    ? 'auth_login.xai_callback_hint'
-    : isDevin
-      ? 'auth_login.devin_callback_hint'
-      : 'auth_login.oauth_callback_hint';
-  const placeholderKey = isXai
-    ? 'auth_login.xai_callback_placeholder'
-    : isDevin
-      ? 'auth_login.devin_callback_placeholder'
-      : 'auth_login.oauth_callback_placeholder';
+  const texts = providerId === 'xai' || isDevin ? providerId : 'oauth';
 
-  const feedback = state.callbackValidation
-    ? { tone: 'error' as const, message: state.callbackValidation }
-    : state.callbackStatus === 'error'
-      ? {
-          tone: 'error' as const,
-          message: `${t('auth_login.oauth_callback_status_error')} ${state.callbackError || ''}`,
-        }
-      : state.callbackStatus === 'success' && state.status === 'waiting'
-        ? { tone: 'success' as const, message: t('auth_login.oauth_callback_status_success') }
-        : null;
+  let feedback: FlowFeedback | undefined;
+  if (state.callbackValidation) {
+    feedback = { tone: 'error', text: state.callbackValidation };
+  } else if (state.callbackStatus === 'error') {
+    feedback = {
+      tone: 'error',
+      text: `${t('auth_login.oauth_callback_status_error')} ${state.callbackError || ''}`,
+    };
+  } else if (state.callbackStatus === 'success' && state.status === 'waiting') {
+    feedback = { tone: 'success', text: t('auth_login.oauth_callback_status_success') };
+  }
 
   return (
-    <Step
-      title={t(isXai ? 'auth_login.xai_callback_label' : 'auth_login.oauth_callback_label')}
-      titleFor={inputId}
-      aside={<span className={styles.optional}>{t('auth_login.optional_step')}</span>}
-    >
-      <p className={styles.stepHint} id={hintId}>
-        {t(hintKey)}
-      </p>
-      <form
-        className={styles.callbackRow}
-        onSubmit={(event) => {
-          event.preventDefault();
-          onCallbackSubmit();
-        }}
-      >
-        <input
-          id={inputId}
-          className={`input ${styles.callbackInput}`}
-          value={state.callbackUrl || ''}
-          onChange={(event) => onCallbackChange(event.target.value)}
-          placeholder={t(placeholderKey)}
-          disabled={disabled}
-          autoComplete="off"
-          spellCheck={false}
-          aria-invalid={feedback?.tone === 'error'}
-          aria-describedby={feedback ? `${feedbackId} ${hintId}` : hintId}
-        />
-        <Button type="submit" variant="secondary" disabled={disabled || state.callbackSubmitting}>
-          {state.callbackSubmitting && (
-            <IconLoader2 size={14} className={styles.spinning} aria-hidden="true" />
-          )}
-          {t('auth_login.oauth_callback_button')}
-        </Button>
-      </form>
-      {feedback && (
-        <p
-          id={feedbackId}
-          className={feedback.tone === 'error' ? styles.feedbackError : styles.feedbackSuccess}
-          role={feedback.tone === 'error' ? 'alert' : 'status'}
-        >
-          {feedback.message}
-        </p>
+    <CallbackStep
+      title={t(
+        providerId === 'xai' ? 'auth_login.xai_callback_label' : 'auth_login.oauth_callback_label'
       )}
-    </Step>
+      hint={t(`auth_login.${texts}_callback_hint`)}
+      aside={t('auth_login.optional_step')}
+      placeholder={t(`auth_login.${texts}_callback_placeholder`)}
+      submitLabel={t('auth_login.oauth_callback_button')}
+      value={state.callbackUrl || ''}
+      disabled={!state.url || (isDevin && (state.cancelling || state.status !== 'waiting'))}
+      submitting={state.callbackSubmitting}
+      feedback={feedback}
+      onChange={onCallbackChange}
+      onSubmit={onCallbackSubmit}
+    />
   );
 }
 
-function FlowStatusBar({ providerId, state, text, onStart, onCancel }: OAuthFlowDialogProps) {
+function FlowFooter({ providerId, state, text, onStart, onCancel }: OAuthFlowDialogProps) {
   const { t } = useTranslation();
-  const isDevin = providerId === 'devin';
   const failed = state.status === 'error';
   const generating = !failed && !state.url;
   // Devin 会话在服务端可能仍挂着：必须先取消才能重开
-  const canCancel = isDevin && Boolean(state.state);
+  const canCancel = providerId === 'devin' && Boolean(state.state);
 
   return (
-    <div className={styles.statusBar} data-tone={failed ? 'error' : 'waiting'}>
-      <p className={styles.statusText} role="status" aria-live="polite">
-        {generating ? (
-          <IconLoader2 size={13} className={styles.spinning} aria-hidden="true" />
-        ) : (
-          <span className={styles.statusDot} aria-hidden="true" />
-        )}
-        <span className={styles.statusLabel}>
-          {generating
-            ? t('auth_login.generating_link')
-            : failed
-              ? `${text('oauth_status_error')} ${state.error || ''}`
-              : text('oauth_status_waiting')}
-        </span>
-      </p>
+    <FlowStatus
+      tone={generating ? 'busy' : failed ? 'error' : 'waiting'}
+      label={
+        generating
+          ? t('auth_login.generating_link')
+          : failed
+            ? `${text('oauth_status_error')} ${state.error || ''}`
+            : text('oauth_status_waiting')
+      }
+    >
       {canCancel ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onCancel}
-          disabled={state.cancelling}
-        >
-          {state.cancelling && (
-            <IconLoader2 size={13} className={styles.spinning} aria-hidden="true" />
-          )}
+        <Button variant="ghost" size="sm" onClick={onCancel} loading={state.cancelling}>
           {t('auth_login.devin_oauth_cancel')}
         </Button>
       ) : failed ? (
-        <Button type="button" variant="ghost" size="sm" onClick={onStart}>
+        <Button variant="ghost" size="sm" onClick={onStart}>
           {t('auth_login.restart_login')}
         </Button>
       ) : (
-        <span className={styles.statusAside}>{t('auth_login.waiting_background_hint')}</span>
+        <span className="text-xs text-fg-3">{t('auth_login.waiting_background_hint')}</span>
       )}
-    </div>
-  );
-}
-
-function SuccessView({ text, onStart, onViewAuthFiles }: OAuthFlowDialogProps) {
-  const { t } = useTranslation();
-  return (
-    <div className={styles.result} role="status">
-      <svg className={styles.successMark} viewBox="0 0 52 52" aria-hidden="true">
-        <path className={styles.successCheck} d="M16 27l7 7 14-15" />
-      </svg>
-      <div className={styles.resultTitle}>{text('oauth_status_success')}</div>
-      <div className={styles.resultActions}>
-        <Button type="button" variant="secondary" onClick={onViewAuthFiles}>
-          {t('auth_login.view_auth_files')}
-        </Button>
-        <Button type="button" onClick={onStart}>
-          {t('auth_login.login_another_account')}
-        </Button>
-      </div>
-    </div>
+    </FlowStatus>
   );
 }

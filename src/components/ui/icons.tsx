@@ -81,22 +81,6 @@ export function IconModelCluster({ size = 20, ...props }: IconProps) {
   );
 }
 
-export function IconFilterAll({ size = 20, ...props }: IconProps) {
-  return (
-    <svg {...baseSvgProps} width={size} height={size} {...props}>
-      <rect x="3.5" y="3.5" width="5" height="5" rx="1.4" />
-      <rect x="15.5" y="3.5" width="5" height="5" rx="1.4" />
-      <rect x="3.5" y="15.5" width="5" height="5" rx="1.4" />
-      <rect x="15.5" y="15.5" width="5" height="5" rx="1.4" />
-      <path d="M8.5 8.5 10.75 10.75" />
-      <path d="M15.5 8.5 13.25 10.75" />
-      <path d="M8.5 15.5 10.75 13.25" />
-      <path d="M15.5 15.5 13.25 13.25" />
-      <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
 export function IconFileText({ size = 20, ...props }: IconProps) {
   return (
     <svg {...baseSvgProps} width={size} height={size} {...props}>
@@ -254,59 +238,6 @@ export function IconCheckCircle2({ size = 20, ...props }: IconProps) {
     <svg {...baseSvgProps} width={size} height={size} {...props}>
       <circle cx="12" cy="12" r="10" />
       <path d="m9 12 2 2 4-4" />
-    </svg>
-  );
-}
-
-export function IconNetwork({ size = 20, ...props }: IconProps) {
-  return (
-    <svg {...baseSvgProps} width={size} height={size} {...props}>
-      <rect x="16" y="16" width="6" height="6" rx="1" />
-      <rect x="2" y="16" width="6" height="6" rx="1" />
-      <rect x="9" y="2" width="6" height="6" rx="1" />
-      <path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" />
-      <path d="M12 12V8" />
-    </svg>
-  );
-}
-
-export function IconLoader2({ size = 20, ...props }: IconProps) {
-  return (
-    <svg {...baseSvgProps} width={size} height={size} {...props}>
-      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-    </svg>
-  );
-}
-
-export function IconRows3({ size = 20, ...props }: IconProps) {
-  return (
-    <svg {...baseSvgProps} width={size} height={size} {...props}>
-      <rect width="18" height="18" x="3" y="3" rx="2" />
-      <path d="M21 9H3" />
-      <path d="M21 15H3" />
-    </svg>
-  );
-}
-
-export function IconLayoutDashboard({ size = 20, ...props }: IconProps) {
-  return (
-    <svg {...baseSvgProps} width={size} height={size} {...props}>
-      <rect width="7" height="9" x="3" y="3" rx="1" />
-      <rect width="7" height="5" x="14" y="3" rx="1" />
-      <rect width="7" height="9" x="14" y="12" rx="1" />
-      <rect width="7" height="5" x="3" y="16" rx="1" />
-    </svg>
-  );
-}
-
-export function IconGrid3x3({ size = 20, ...props }: IconProps) {
-  return (
-    <svg {...baseSvgProps} width={size} height={size} {...props}>
-      <rect width="18" height="18" x="3" y="3" rx="2" />
-      <path d="M3 9h18" />
-      <path d="M3 15h18" />
-      <path d="M9 3v18" />
-      <path d="M15 3v18" />
     </svg>
   );
 }
@@ -504,6 +435,18 @@ export function IconSidebarQuickStart({ size = 20, ...props }: IconProps) {
 export const IconSidebarConfig = IconSlidersHorizontal;
 
 export const IconSidebarPlugins = IconPlug;
+
+function IconNetwork({ size = 20, ...props }: IconProps) {
+  return (
+    <svg {...baseSvgProps} width={size} height={size} {...props}>
+      <rect x="16" y="16" width="6" height="6" rx="1" />
+      <rect x="2" y="16" width="6" height="6" rx="1" />
+      <rect x="9" y="2" width="6" height="6" rx="1" />
+      <path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" />
+      <path d="M12 12V8" />
+    </svg>
+  );
+}
 
 export const IconSidebarProviders = IconNetwork;
 

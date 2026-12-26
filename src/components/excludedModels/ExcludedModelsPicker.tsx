@@ -1,6 +1,9 @@
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconAlertTriangle, IconChevronDown, IconLoader2 } from '@/components/ui/icons';
+import { cn } from 'cn';
+import { Spinner } from '@/components/ayane/spinner';
+import { Textarea } from '@/components/ayane/textarea';
+import { IconAlertTriangle, IconChevronDown } from '@/components/ui/icons';
 import { Button } from '@/components/ui/Button';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import { ExcludedModelChipRow, ExcludedModelRuleChip } from './ExcludedModelRuleChip';
@@ -17,7 +20,6 @@ import {
   summarizeExclusion,
   toggleExcludedRule,
 } from './excludedModelRules';
-import styles from './ExcludedModelsPicker.module.scss';
 
 export type { ExcludedModelCandidate };
 
@@ -46,7 +48,6 @@ export interface ExcludedModelsPickerProps {
   showRuleEditor?: boolean;
 
   labelledBy?: string;
-  className?: string;
 }
 
 export function ExcludedModelsPicker({
@@ -60,7 +61,6 @@ export function ExcludedModelsPicker({
   reservedRuleMessage,
   showRuleEditor = true,
   labelledBy,
-  className,
 }: ExcludedModelsPickerProps) {
   const { t } = useTranslation();
   const baseId = useId();
@@ -164,11 +164,11 @@ export function ExcludedModelsPicker({
   };
 
   return (
-    <div className={`${styles.root} ${className ?? ''}`.trim()}>
+    <div className="flex min-w-0 flex-col gap-2">
       <button
         ref={triggerRef}
         type="button"
-        className={`${styles.trigger} ${open ? styles.triggerOpen : ''}`.trim()}
+        className="relative flex h-9 w-full items-center justify-between gap-2 overflow-hidden rounded-sm border border-line-2 bg-well px-2.5 text-left text-fg-1 shadow-inset transition-colors duration-(--t-base) ease-ui hover:border-line-3 disabled:pointer-events-none disabled:opacity-45 pointer-coarse:h-10"
         onClick={() => setOpen((prev) => !prev)}
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown' && !open) {
@@ -185,16 +185,18 @@ export function ExcludedModelsPicker({
         aria-labelledby={labelledBy}
         disabled={disabled}
       >
-        <span className={styles.triggerText}>
-          {catalogState === 'loading' ? (
-            <IconLoader2 size={13} className={styles.triggerSpinner} aria-hidden="true" />
-          ) : null}
-          {summaryText()}
+        <span className="flex min-w-0 items-center gap-2">
+          {catalogState === 'loading' ? <Spinner size="sm" aria-hidden /> : null}
+          <span className="truncate">{summaryText()}</span>
         </span>
-        <IconChevronDown size={14} className={styles.chevron} aria-hidden="true" />
+        <IconChevronDown
+          size={14}
+          aria-hidden="true"
+          className={cn('shrink-0 text-fg-3', open && 'rotate-180')}
+        />
         {hasCatalog ? (
           <span
-            className={styles.meter}
+            className="absolute inset-x-0 bottom-0 h-0.5"
             role="img"
             aria-label={t('excluded_models.meter_aria', {
               excluded: stats.excluded,
@@ -202,18 +204,15 @@ export function ExcludedModelsPicker({
             })}
           >
             <span
-              className={styles.meterFill}
+              className="block h-full bg-fg-3 transition-[width] duration-(--t-slow) ease-ui"
               style={{ width: `${stats.total ? (stats.excluded / stats.total) * 100 : 0}%` }}
             />
           </span>
         ) : null}
       </button>
 
-      <div
-        id={panelId}
-        className={`${styles.disclosure} ${open ? styles.disclosureOpen : ''}`.trim()}
-      >
-        <div className={styles.disclosureInner} inert={!open}>
+      {open ? (
+        <div id={panelId}>
           {catalogState === 'ready' || candidates.length > 0 ? (
             <ExcludedModelsPanel
               rules={rules}
@@ -224,11 +223,10 @@ export function ExcludedModelsPicker({
               onClear={handleClear}
               disabled={disabled}
               listboxId={listboxId}
-              autoFocus={open}
               onDismiss={dismissPanel}
             />
           ) : (
-            <div className={styles.catalogNotice}>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1 text-fg-3">
               <span>
                 {catalogState === 'loading'
                   ? t('excluded_models.catalog_loading')
@@ -237,14 +235,14 @@ export function ExcludedModelsPicker({
                     : t('excluded_models.catalog_unavailable')}
               </span>
               {onRetryCatalog && catalogState !== 'loading' ? (
-                <Button type="button" variant="ghost" size="sm" onClick={onRetryCatalog}>
+                <Button variant="secondary" size="sm" onClick={onRetryCatalog}>
                   {t('common.try_again')}
                 </Button>
               ) : null}
             </div>
           )}
         </div>
-      </div>
+      ) : null}
 
       {exactRules.length > 0 || derivedModels.length > 0 || unknownRules.length > 0 ? (
         <ExcludedModelChipRow>
@@ -268,7 +266,7 @@ export function ExcludedModelsPicker({
             />
           ))}
           {derivedModels.length > DERIVED_CHIP_LIMIT ? (
-            <span className={styles.chipsMore}>
+            <span className="self-center text-xs text-fg-3">
               {t('excluded_models.chips_more', { n: derivedModels.length - DERIVED_CHIP_LIMIT })}
             </span>
           ) : null}
@@ -287,44 +285,43 @@ export function ExcludedModelsPicker({
       ) : null}
 
       {showRuleEditor ? (
-        <div className={styles.ruleEditor}>
+        <div className="mt-1 flex flex-col gap-1.5">
           {/* 通配语义（* 与大小写）收进提示；textarea 仍由说明副本描述。 */}
           <FieldLabel
             htmlFor={`${baseId}-rules`}
             label={t('excluded_models.rules_label')}
             hint={t('excluded_models.rules_hint')}
             hintId={`${baseId}-rules-hint`}
-            className={styles.ruleLabelRow}
-            labelClassName={styles.ruleLabel}
           />
-          <textarea
-            id={`${baseId}-rules`}
-            className="input"
-            aria-describedby={`${baseId}-rules-hint`}
-            value={editing?.text ?? formatExcludedRulesText(customRules)}
-            onBlur={() => setRuleDraft(null)}
-            placeholder={t('excluded_models.rules_placeholder')}
-            rows={3}
-            disabled={disabled}
-            spellCheck={false}
-            onChange={(event) => handleRuleEditorChange(event.target.value)}
-          />
+          <div className="font-mono">
+            <Textarea
+              id={`${baseId}-rules`}
+              aria-describedby={`${baseId}-rules-hint`}
+              value={editing?.text ?? formatExcludedRulesText(customRules)}
+              onBlur={() => setRuleDraft(null)}
+              placeholder={t('excluded_models.rules_placeholder')}
+              rows={3}
+              disabled={disabled}
+              spellCheck={false}
+              onChange={(event) => handleRuleEditorChange(event.target.value)}
+            />
+          </div>
 
           {reservedHit ? (
-            <p className={styles.ruleWarning}>
-              <IconAlertTriangle size={12} aria-hidden="true" />
+            <p className="flex items-center gap-1.5 text-xs text-warn">
+              <IconAlertTriangle size={12} aria-hidden="true" className="shrink-0" />
               {reservedRuleMessage ?? t('excluded_models.rules_reserved')}
             </p>
           ) : null}
 
-          {hasCatalog ? (
-            <ul className={styles.ruleMatches}>
+          {ruleSummaries.length > 0 ? (
+            <ul className="flex flex-col gap-1 text-xs text-fg-3">
               {ruleSummaries.map((summary) => (
                 <li
                   key={summary.rule.toLowerCase()}
-                  className={summary.matchCount === 0 ? styles.ruleMatchNone : undefined}
+                  className={cn('flex flex-wrap gap-x-2', summary.matchCount === 0 && 'text-warn')}
                 >
-                  <code>{summary.rule}</code>
+                  <code className="font-mono wrap-anywhere text-fg-2">{summary.rule}</code>
                   {summary.matchCount === 0
                     ? t('excluded_models.rules_match_none')
                     : t('excluded_models.rules_match_count', { n: summary.matchCount })}

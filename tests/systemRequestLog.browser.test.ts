@@ -46,7 +46,7 @@ test.skipIf(!origin || !playwright)(
       const openSettings = async () => {
         const version = page.getByRole('button', { name: /Management UI Version/ });
         for (let i = 0; i < 7; i++) await version.click();
-        return page.getByRole('dialog').getByRole('checkbox');
+        return page.getByRole('dialog').getByRole('switch');
       };
       await page.goto(`${origin}/#/system`);
       await login();

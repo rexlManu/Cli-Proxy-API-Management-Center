@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
+import { FieldLegend, FieldSet } from '@/components/ayane/field';
+import { Toggle } from '@/components/ayane/toggle';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import type { useLogFilters } from '../hooks/useLogFilters';
 import { HTTP_METHODS, STATUS_GROUPS } from '../model/logTypes';
-import styles from '../LogsPage.module.scss';
 
 export interface LogFiltersDialogProps {
   open: boolean;
@@ -80,23 +81,27 @@ export function LogFiltersDialog({ open, filters, onClose }: LogFiltersDialogPro
         </>
       }
     >
-      <div className={styles.filterGroups}>
-        {shown.length === 0 ? <p className={styles.note}>{t('logs.filter_path_empty')}</p> : null}
+      <div className="flex flex-col gap-5">
+        {shown.length === 0 ? (
+          <p className="text-sm text-fg-3">{t('logs.filter_path_empty')}</p>
+        ) : null}
         {shown.map((group) => (
-          <fieldset key={group.label} className={styles.filterGroup}>
-            <legend>{group.label}</legend>
-            {group.choices.map((choice) => (
-              <button
-                key={choice.key}
-                type="button"
-                className={styles.filterChoice}
-                aria-pressed={choice.active}
-                onClick={choice.toggle}
-              >
-                {choice.label} <span>{choice.count}</span>
-              </button>
-            ))}
-          </fieldset>
+          <FieldSet key={group.label} className="min-w-0 gap-0">
+            <FieldLegend variant="label">{group.label}</FieldLegend>
+            <div className="flex flex-wrap gap-2">
+              {group.choices.map((choice) => (
+                <Toggle
+                  key={choice.key}
+                  variant="raised"
+                  className="h-auto min-h-7.5 max-w-full py-1 text-left wrap-anywhere whitespace-normal"
+                  pressed={choice.active}
+                  onPressedChange={choice.toggle}
+                >
+                  {choice.label} <span className="text-fg-3 tabular-nums">{choice.count}</span>
+                </Toggle>
+              ))}
+            </div>
+          </FieldSet>
         ))}
       </div>
     </Modal>

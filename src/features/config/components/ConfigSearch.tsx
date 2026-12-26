@@ -1,9 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Input } from '@/components/ui/Input';
+import { cn } from 'cn';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ayane/input-group';
 import { IconSearch } from '@/components/ui/icons';
 import { searchConfigFields, type ConfigFieldSearchEntry } from '../searchIndex';
-import styles from './ConfigSearch.module.scss';
 
 export type ConfigSearchProps = {
   disabled?: boolean;
@@ -65,72 +65,71 @@ export function ConfigSearch({ disabled = false, onJump }: ConfigSearchProps) {
   }, [effectiveActiveIndex, isResultsOpen]);
 
   return (
-    <div className={styles.searchBox} ref={searchBoxRef}>
-      <Input
-        className={styles.searchControl}
-        placeholder={t('config_management.visual.search.placeholder')}
-        aria-label={t('config_management.visual.search.placeholder')}
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={isResultsOpen}
-        aria-controls={isResultsOpen ? searchListboxId : undefined}
-        aria-activedescendant={
-          isResultsOpen && effectiveActiveIndex >= 0
-            ? `${searchListboxId}-opt-${effectiveActiveIndex}`
-            : undefined
-        }
-        value={searchQuery}
-        disabled={disabled}
-        onChange={(e) => {
-          setSearchQuery(e.target.value);
-          setSearchOpen(true);
-          setActiveResultIndex(0);
-        }}
-        onFocus={() => setSearchOpen(true)}
-        onKeyDown={(e) => {
-          // Ignore keys fired while an IME is composing (e.g. picking a Chinese
-          // candidate) — otherwise candidate selection triggers navigation/jump.
-          if (e.nativeEvent.isComposing) return;
-          if (e.key === 'Escape') {
-            setSearchOpen(false);
-            return;
+    <div className="relative min-w-0" ref={searchBoxRef}>
+      <InputGroup role="presentation">
+        <InputGroupAddon>
+          <IconSearch size={16} aria-hidden="true" />
+        </InputGroupAddon>
+        <InputGroupInput
+          placeholder={t('config_management.visual.search.placeholder')}
+          aria-label={t('config_management.visual.search.placeholder')}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={isResultsOpen}
+          aria-controls={isResultsOpen ? searchListboxId : undefined}
+          aria-activedescendant={
+            isResultsOpen && effectiveActiveIndex >= 0
+              ? `${searchListboxId}-opt-${effectiveActiveIndex}`
+              : undefined
           }
-          if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            if (!isResultsOpen) {
-              setSearchOpen(true);
+          value={searchQuery}
+          disabled={disabled}
+          onChange={(e) => {
+            setSearchQuery(e.target.value);
+            setSearchOpen(true);
+            setActiveResultIndex(0);
+          }}
+          onFocus={() => setSearchOpen(true)}
+          onKeyDown={(e) => {
+            // Ignore keys fired while an IME is composing (e.g. picking a Chinese
+            // candidate) — otherwise candidate selection triggers navigation/jump.
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === 'Escape') {
+              setSearchOpen(false);
               return;
             }
-            if (searchResults.length === 0) return;
-            setActiveResultIndex((effectiveActiveIndex + 1) % searchResults.length);
-            return;
-          }
-          if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            if (!isResultsOpen) {
-              setSearchOpen(true);
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              if (!isResultsOpen) {
+                setSearchOpen(true);
+                return;
+              }
+              if (searchResults.length === 0) return;
+              setActiveResultIndex((effectiveActiveIndex + 1) % searchResults.length);
               return;
             }
-            if (searchResults.length === 0) return;
-            setActiveResultIndex(
-              effectiveActiveIndex <= 0 ? searchResults.length - 1 : effectiveActiveIndex - 1
-            );
-            return;
-          }
-          if (e.key === 'Enter' && isResultsOpen && searchResults.length > 0) {
-            e.preventDefault();
-            handleResultJump(searchResults[effectiveActiveIndex] ?? searchResults[0]);
-          }
-        }}
-        rightElement={
-          <span className={styles.searchIcon} aria-hidden="true">
-            <IconSearch size={16} />
-          </span>
-        }
-      />
+            if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              if (!isResultsOpen) {
+                setSearchOpen(true);
+                return;
+              }
+              if (searchResults.length === 0) return;
+              setActiveResultIndex(
+                effectiveActiveIndex <= 0 ? searchResults.length - 1 : effectiveActiveIndex - 1
+              );
+              return;
+            }
+            if (e.key === 'Enter' && isResultsOpen && searchResults.length > 0) {
+              e.preventDefault();
+              handleResultJump(searchResults[effectiveActiveIndex] ?? searchResults[0]);
+            }
+          }}
+        />
+      </InputGroup>
       {isResultsOpen ? (
         <div
-          className={styles.searchResults}
+          className="absolute inset-x-0 top-full z-20 mt-1 max-h-[min(400px,60dvh)] overflow-y-auto ay-float p-1"
           role="listbox"
           id={searchListboxId}
           aria-label={t('config_management.visual.search.placeholder')}
@@ -146,25 +145,26 @@ export function ConfigSearch({ disabled = false, onJump }: ConfigSearchProps) {
                 data-result-index={index}
                 tabIndex={-1}
                 aria-selected={index === effectiveActiveIndex}
-                className={`${styles.searchResultItem} ${
-                  index === effectiveActiveIndex ? styles.searchResultItemActive : ''
-                }`}
+                className={cn(
+                  'flex min-h-8 w-full items-baseline justify-between gap-3 rounded-xs px-2 py-1.5 text-left text-sm text-fg-2 pointer-coarse:min-h-10 pointer-coarse:items-center',
+                  index === effectiveActiveIndex && 'bg-surface-2 text-fg-1'
+                )}
                 onMouseEnter={() => setActiveResultIndex(index)}
                 onClick={() => handleResultJump(entry)}
               >
-                <span className={styles.searchResultLabel}>
+                <span className="min-w-0 wrap-anywhere">
                   {t(entry.labelKey)}
                   {entry.qualifierKey ? (
-                    <span className={styles.searchResultQualifier}>{t(entry.qualifierKey)}</span>
+                    <span className="ml-2 text-xs text-fg-3">{t(entry.qualifierKey)}</span>
                   ) : null}
                 </span>
-                <span className={styles.searchResultSection}>
+                <span className="shrink-0 text-xs text-fg-3">
                   {t(`config_management.visual.sections.${entry.sectionId}.title`)}
                 </span>
               </button>
             ))
           ) : (
-            <div className={styles.searchEmpty}>
+            <div className="px-2 py-1.5 text-sm text-fg-3">
               {t('config_management.visual.search.no_results')}
             </div>
           )}

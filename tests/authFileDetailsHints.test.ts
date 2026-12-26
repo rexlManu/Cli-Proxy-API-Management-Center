@@ -78,7 +78,7 @@ const reEscape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const describedBy = (tag: string) => tag.match(/aria-describedby="([^"]+)"/)?.[1];
 
 describe('FieldLabel as used by the details sheet', () => {
-  test('keeps a real <label> (styled by .form-group label) with a hidden description copy', () => {
+  test('keeps a real <label> with a hidden description copy', () => {
     const markup = render(
       createElement(FieldLabel, {
         as: 'label',
@@ -88,7 +88,7 @@ describe('FieldLabel as used by the details sheet', () => {
         hintId: 'h',
       })
     );
-    expect(markup).toMatch(/^<div class="form-label-row"><label id="m">Mode<\/label>/);
+    expect(markup).toMatch(/^<div class="[^"]*"><label id="m">Mode<\/label>/);
     const tip = tipAfterLabel(markup, 'Mode');
     expect(tip).toContain('aria-label="More information about Mode"');
     expect(describedBy(tip!)).toBe('h');
@@ -113,7 +113,7 @@ describe('auth file details sheet hints', () => {
       const hintId = describedBy(tip!)!;
       expect(markup).toContain(`<span id="${hintId}" hidden="">${esc(hint)}</span>`);
       const toggle = markup.match(
-        new RegExp(`<input[^>]*aria-label="${reEscape(esc(label))}"[^>]*>`)
+        new RegExp(`<span[^>]*role="switch"[^>]*aria-label="${reEscape(esc(label))}"[^>]*>`)
       )?.[0];
       expect(toggle).toContain(`aria-describedby="${hintId}"`);
       // Only the hidden copy carries the text; no visible hint line remains.
@@ -133,13 +133,11 @@ describe('auth file details sheet hints', () => {
     const tip = tipAfterLabel(markup, copy.weight_label);
     expect(tip).toBeDefined();
     const hintId = describedBy(tip!)!;
-    expect(markup).toContain(
-      `<div id="${hintId}" class="hint visually-hidden-focusable">${esc(copy.weight_hint)}</div>`
-    );
+    expect(markup).toContain(`<span id="${hintId}" hidden="">${esc(copy.weight_hint)}</span>`);
 
     // The link sentence is its own visible line, not hidden and not inside the tooltip.
     const linkText = copy.weight_strategy_note.match(/<settingsLink>(.*)<\/settingsLink>/)![1];
-    const note = markup.match(/<div id="([^"]+-note)" class="hint">([\s\S]*?)<\/div>/);
+    const note = markup.match(/<p\b[^>]*id="([^"]+-note)"[^>]*>([\s\S]*?)<\/p>/);
     expect(note).not.toBeNull();
     expect(note![2]).toContain(esc(linkText));
     expect(note![2]).toMatch(/<a [^>]*href="#?\/config\?field=routingStrategy"/);

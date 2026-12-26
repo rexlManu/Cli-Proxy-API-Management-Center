@@ -1,15 +1,16 @@
 import { ProviderArtwork } from '@/components/common/ProviderArtwork';
 import type { DragEvent, KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cn } from 'cn';
+import { ProviderLogo } from '@/components/common/ProviderLogo';
 import { IconGripVertical, IconLock } from '@/components/ui/icons';
 import { PROVIDER_LOGOS } from '@/features/providers/brandLogos';
 import type { ProviderBrand } from '@/features/providers/types';
-import { getAuthFileIcon, getTypeLabel } from '@/features/authFiles/constants';
+import { getTypeLabel } from '@/features/authFiles/constants';
 import { ActionMenu, type ActionMenuItem } from '@/components/ui/ActionMenu';
 import type { ResolvedTheme } from '@/types';
 import type { RouteMember, RoutingMember, RoutingStrategy } from '@/types/routing';
 import { formatRoutingDuration } from '../format';
-import styles from './MemberRow.module.scss';
 
 const FAMILY_BRANDS: Record<string, ProviderBrand> = {
   gemini: 'gemini',
@@ -22,9 +23,9 @@ const FAMILY_BRANDS: Record<string, ProviderBrand> = {
   'openai-compatibility': 'openaiCompatibility',
 };
 
-function memberIcon(member: RoutingMember, theme: ResolvedTheme): string | null {
-  if (member.kind === 'credential') return getAuthFileIcon(member.family, theme);
-  const logo = PROVIDER_LOGOS[FAMILY_BRANDS[member.family]];
+/** The logo of an API key's provider; accounts use `ProviderLogo`. */
+function keyLogo(family: string, theme: ResolvedTheme): string | null {
+  const logo = PROVIDER_LOGOS[FAMILY_BRANDS[family]];
   if (!logo) return null;
   return theme === 'dark' && logo.darkSrc ? logo.darkSrc : logo.src;
 }
@@ -65,7 +66,6 @@ export function MemberRow({
   onEditWeights,
 }: MemberRowProps) {
   const { t } = useTranslation();
-  const icon = memberIcon(member, theme);
   const state = route?.state;
 
   const handleHandleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -116,10 +116,6 @@ export function MemberRow({
     state !== 'excluded';
   const muted = state === 'disabled' || state === 'ineligible';
 
-  const className = [styles.row, muted ? styles.muted : '', dragging ? styles.dragging : '']
-    .filter(Boolean)
-    .join(' ');
-
   const menuItems: ActionMenuItem[] = member.locked
     ? [{ note: t('routing.locked') }]
     : [
@@ -149,7 +145,11 @@ export function MemberRow({
 
   return (
     <div
-      className={className}
+      className={cn(
+        'group/row flex min-h-12 items-center gap-3 px-4 py-1 transition-opacity duration-(--t-base) ease-ui motion-reduce:transition-none max-md:min-h-15',
+        !member.locked && 'cursor-grab active:cursor-grabbing',
+        dragging && 'opacity-40'
+      )}
       draggable={!member.locked}
       onDragStart={handleDragStart}
       onDragEnd={onDragEnd}
@@ -157,9 +157,10 @@ export function MemberRow({
       data-member-key={member.key}
       data-state={state}
     >
+      {/* Touch cannot start a native drag, so phones drop the handle and use the menu. */}
       {member.locked ? (
         <span
-          className={styles.lock}
+          className="grid h-9 w-6 shrink-0 place-items-center text-fg-3 max-md:hidden"
           role="img"
           aria-label={t('routing.locked')}
           title={t('routing.locked')}
@@ -169,7 +170,7 @@ export function MemberRow({
       ) : (
         <button
           type="button"
-          className={styles.handle}
+          className="grid h-9 w-6 shrink-0 cursor-grab active:cursor-grabbing place-items-center rounded-xs text-fg-3 group-hover/row:text-fg-1 focus-visible:text-fg-1 focus-visible:outline-2 focus-visible:outline-focus max-md:hidden"
           aria-label={t('routing.drag_handle', { name: member.name })}
           onKeyDown={handleHandleKeyDown}
         >
@@ -177,35 +178,58 @@ export function MemberRow({
         </button>
       )}
 
-      <span className={styles.icon} aria-hidden="true">
-        <ProviderArtwork
-          provider={member.kind === 'credential' ? member.family : undefined}
-          src={icon}
-        >
-          <span>{member.name.charAt(0).toUpperCase()}</span>
-        </ProviderArtwork>
+      {/* The text stays readable; the logo and the state word carry "not in use". */}
+      <span
+        className={cn('grid size-6 shrink-0 place-items-center', muted && 'opacity-50')}
+        aria-hidden="true"
+      >
+        {member.kind === 'credential' ? (
+          <ProviderLogo provider={member.family} />
+        ) : (
+          <ProviderArtwork src={keyLogo(member.family, theme)} className="size-5 object-contain">
+            <span className="text-xs font-semibold text-fg-2">
+              {member.name.charAt(0).toUpperCase()}
+            </span>
+          </ProviderArtwork>
+        )}
       </span>
 
-      <span className={styles.who}>
-        <span className={styles.name}>{member.name}</span>
-        <span className={styles.kind}>
-          {kindLabel}
-          {showWeight ? ` · ${t('routing.weight_badge', { weight: singleWeight })}` : null}
+      <span className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:gap-3">
+        <span className="flex min-w-0 flex-1 flex-col md:flex-row md:flex-wrap md:items-baseline md:gap-x-2.5">
+          <span
+            className={cn(
+              'max-w-full truncate text-sm font-medium',
+              muted ? 'text-fg-3' : 'text-fg-1'
+            )}
+          >
+            {member.name}
+          </span>
+          <span className="truncate text-xs text-fg-3">
+            {kindLabel}
+            {showWeight ? ` · ${t('routing.weight_badge', { weight: singleWeight })}` : null}
+          </span>
         </span>
+        {note ? (
+          <span
+            className={cn(
+              'text-xs whitespace-nowrap',
+              state === 'cooling' || state === 'blocked' ? 'text-warn' : 'text-fg-3'
+            )}
+          >
+            {note}
+          </span>
+        ) : null}
       </span>
-      {note ? (
-        <span className={state === 'cooling' || state === 'blocked' ? styles.warning : styles.note}>
-          {note}
-        </span>
-      ) : null}
       {showShare && route?.share != null ? (
-        <span className={styles.share}>{t('routing.share', { share: route.share })}</span>
+        <span className="min-w-[5ch] shrink-0 text-right text-sm font-medium text-fg-1 tabular-nums">
+          {t('routing.share', { share: route.share })}
+        </span>
       ) : null}
 
       <ActionMenu
         label={t('routing.member_actions', { name: member.name })}
         items={menuItems}
-        className={styles.menu}
+        className="shrink-0"
       />
     </div>
   );

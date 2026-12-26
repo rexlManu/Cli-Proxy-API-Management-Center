@@ -1,18 +1,19 @@
+import { useLayoutEffect, useRef, type PropsWithChildren, type ReactNode } from 'react';
+import { XIcon } from 'lucide-react';
+import { cn } from 'cn';
+import { Button } from '@/components/ayane/button';
+import { CloseLabel } from '@/components/ayane/dialog';
 import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type PropsWithChildren,
-} from 'react';
-import { createPortal } from 'react-dom';
-import { useTranslation } from 'react-i18next';
-import { IconX } from '../icons';
-import { FOCUSABLE_SELECTOR, lockScroll, unlockScroll } from '../scrollLock';
-import styles from './Sheet.module.scss';
+  Sheet as AyaneSheet,
+  SheetBody,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ayane/sheet';
+import { useClosingFade } from '../useClosingFade';
 
 export type SheetSize = 'md' | 'lg' | 'xl';
 
@@ -24,26 +25,26 @@ interface SheetProps {
   title?: ReactNode;
   description?: ReactNode;
   footer?: ReactNode;
+  /** Blocks every way to close it, for example while a request runs. */
   closeDisabled?: boolean;
   className?: string;
   ariaLabel?: string;
-  /** Reset body scroll and initial focus when navigating within an open sheet. */
+  /** Reset body scroll and focus when navigating within an open sheet. */
   viewKey?: string;
   /**
-   * If provided, called before starting the close animation when the user
-   * triggers a close (Escape, overlay click, or close button). Return false
-   * (or a Promise that resolves to false) to keep the sheet open.
+   * Called when the user closes the sheet (Escape, the scrim, the close button). Return false,
+   * or a Promise of false, to keep it open.
    */
   confirmClose?: () => boolean | Promise<boolean>;
 }
 
-const CLOSE_ANIMATION_DURATION = 280;
-const SIZE_CLASS: Record<SheetSize, string> = {
-  md: styles.sizeMd,
-  lg: styles.sizeLg,
-  xl: styles.sizeXl,
+const SIZES: Record<SheetSize, string> = {
+  md: 'data-[side=right]:w-[min(560px,100vw)]',
+  lg: 'data-[side=right]:w-[min(720px,100vw)]',
+  xl: 'data-[side=right]:w-[min(960px,100vw)]',
 };
 
+/** A panel docked to the right edge, for the details or the editor of one item. */
 export function Sheet({
   open,
   onClose,
@@ -59,206 +60,62 @@ export function Sheet({
   confirmClose,
   children,
 }: PropsWithChildren<SheetProps>) {
-  const { t } = useTranslation();
-  const titleId = useId();
-  const descId = useId();
-  const [isVisible, setIsVisible] = useState(false);
-  const [isClosing, setIsClosing] = useState(false);
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const sheetRef = useRef<HTMLDivElement | null>(null);
-  const bodyRef = useRef<HTMLDivElement | null>(null);
-  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
-
-  const getFocusableElements = useCallback(() => {
-    if (!sheetRef.current) return [] as HTMLElement[];
-    return Array.from(sheetRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-      (el) => !el.hasAttribute('disabled') && el.tabIndex !== -1
-    );
-  }, []);
-
-  const startClose = useCallback(
-    (notifyParent: boolean) => {
-      if (closeTimerRef.current !== null) return;
-      setIsClosing(true);
-      closeTimerRef.current = window.setTimeout(() => {
-        setIsVisible(false);
-        setIsClosing(false);
-        closeTimerRef.current = null;
-        if (notifyParent) {
-          onClose();
-        }
-      }, CLOSE_ANIMATION_DURATION);
-    },
-    [onClose]
-  );
-
-  useEffect(() => {
-    let cancelled = false;
-
-    if (open) {
-      if (closeTimerRef.current !== null) {
-        window.clearTimeout(closeTimerRef.current);
-        closeTimerRef.current = null;
-      }
-      queueMicrotask(() => {
-        if (cancelled) return;
-        setIsVisible(true);
-        setIsClosing(false);
-      });
-    } else if (isVisible) {
-      queueMicrotask(() => {
-        if (cancelled) return;
-        startClose(false);
-      });
-    }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [open, isVisible, startClose]);
-
-  const handleClose = useCallback(async () => {
-    if (confirmClose) {
-      try {
-        const ok = await confirmClose();
-        if (ok === false) return;
-      } catch {
-        return;
-      }
-    }
-    startClose(true);
-  }, [confirmClose, startClose]);
-
-  useEffect(() => {
-    return () => {
-      if (closeTimerRef.current !== null) {
-        window.clearTimeout(closeTimerRef.current);
-      }
-    };
-  }, []);
-
-  const shouldLockScroll = open || isVisible;
-
-  useEffect(() => {
-    if (!shouldLockScroll) return;
-    lockScroll();
-    return () => unlockScroll();
-  }, [shouldLockScroll]);
+  const fade = useClosingFade(open, onClose);
+  const popupRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const shownView = useRef(viewKey);
 
   useLayoutEffect(() => {
-    if (open && !previouslyFocusedRef.current && document.activeElement instanceof HTMLElement) {
-      previouslyFocusedRef.current = document.activeElement;
-    }
-  }, [open]);
-
-  useLayoutEffect(() => {
+    if (shownView.current === viewKey) return;
+    shownView.current = viewKey;
     if (!open) return;
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
-    const first = getFocusableElements()[0];
-    (first ?? sheetRef.current)?.focus({ preventScroll: true });
-  }, [getFocusableElements, open, viewKey]);
+    popupRef.current?.focus({ preventScroll: true });
+  }, [open, viewKey]);
 
-  useEffect(() => {
-    if (open || isVisible) return;
-    previouslyFocusedRef.current?.focus({ preventScroll: true });
-    previouslyFocusedRef.current = null;
-  }, [isVisible, open]);
+  const requestClose = async () => {
+    try {
+      if ((await confirmClose?.()) === false) return;
+    } catch {
+      return;
+    }
+    fade.dismiss();
+  };
 
-  useEffect(() => {
-    if (!open) return;
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (closeDisabled) return;
-        event.preventDefault();
-        handleClose();
-        return;
-      }
-      if (event.key !== 'Tab') return;
-      const focusables = getFocusableElements();
-      if (focusables.length === 0) {
-        event.preventDefault();
-        sheetRef.current?.focus();
-        return;
-      }
-      const firstEl = focusables[0];
-      const lastEl = focusables[focusables.length - 1];
-      const active = document.activeElement as HTMLElement | null;
-      if (event.shiftKey) {
-        if (active === firstEl || active === sheetRef.current) {
-          event.preventDefault();
-          lastEl.focus();
-        }
-        return;
-      }
-      if (active === lastEl) {
-        event.preventDefault();
-        firstEl.focus();
-      }
-    };
-    document.addEventListener('keydown', handleKey);
-    return () => document.removeEventListener('keydown', handleKey);
-  }, [closeDisabled, getFocusableElements, handleClose, open]);
-
-  if (!open && !isVisible) return null;
-
-  const stateClass = isClosing ? styles.exiting : styles.entering;
-  const overlayCls = `${styles.overlay} ${stateClass}`.trim();
-  const contentCls = [styles.content, SIZE_CLASS[size], stateClass, className]
-    .filter(Boolean)
-    .join(' ');
-
-  const content = (
-    <div
-      className={overlayCls}
-      role="presentation"
-      onMouseDown={(e) => {
-        if (closeDisabled) return;
-        if (e.target === e.currentTarget) handleClose();
+  return (
+    <AyaneSheet
+      open={fade.visible}
+      onOpenChange={(next) => {
+        if (!next && !closeDisabled) void requestClose();
       }}
+      onOpenChangeComplete={fade.onOpenChangeComplete}
     >
-      <div
-        ref={sheetRef}
-        className={contentCls}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={title ? titleId : undefined}
-        aria-describedby={description ? descId : undefined}
-        aria-label={!title && ariaLabel ? ariaLabel : undefined}
-        tabIndex={-1}
-        onMouseDown={(e) => e.stopPropagation()}
+      <SheetContent
+        ref={popupRef}
+        showCloseButton={false}
+        aria-label={title ? undefined : ariaLabel}
+        className={cn(SIZES[size], className)}
       >
-        <button
-          type="button"
-          className={styles.closeBtn}
-          onClick={closeDisabled ? undefined : handleClose}
+        {/* First in the DOM, so opening a sheet never lands on a risky choice. */}
+        <SheetClose
           disabled={closeDisabled}
-          aria-label={t('common.close')}
+          render={<Button variant="ghost" size="icon-sm" className="absolute top-3 right-3" />}
         >
-          <IconX size={18} />
-        </button>
-        {(eyebrow || title || description) && (
-          <div className={styles.header}>
-            {eyebrow ? <div className={styles.eyebrow}>{eyebrow}</div> : null}
-            {title ? (
-              <h2 id={titleId} className={styles.title}>
-                {title}
-              </h2>
-            ) : null}
-            {description ? (
-              <p id={descId} className={styles.description}>
-                {description}
-              </p>
-            ) : null}
-          </div>
-        )}
-        <div ref={bodyRef} className={styles.body}>
+          <XIcon />
+          <CloseLabel />
+        </SheetClose>
+        {eyebrow || title || description ? (
+          <SheetHeader>
+            {eyebrow ? <div className="text-xs text-fg-3">{eyebrow}</div> : null}
+            {title ? <SheetTitle>{title}</SheetTitle> : null}
+            {description ? <SheetDescription>{description}</SheetDescription> : null}
+          </SheetHeader>
+        ) : null}
+        <SheetBody ref={bodyRef} className="overscroll-contain pb-5">
           {children}
-        </div>
-        {footer ? <div className={styles.footer}>{footer}</div> : null}
-      </div>
-    </div>
+        </SheetBody>
+        {footer ? <SheetFooter>{footer}</SheetFooter> : null}
+      </SheetContent>
+    </AyaneSheet>
   );
-
-  if (typeof document === 'undefined') return content;
-  return createPortal(content, document.body);
 }

@@ -1,16 +1,13 @@
 import type { ReactNode } from 'react';
+import { cn } from 'cn';
 import { IconX } from '@/components/ui/icons';
-import styles from './ExcludedModelRuleChip.module.scss';
 
 /**
- * 排除项 chip —— 按**来源**区分三种形态，取代两处近乎重复的手写标记
- * （`AuthFileDetailsSheet.module.scss` 的 `.excludedModelChip` 与
- * `AuthFilesOAuthExcludedEditPage.module.scss` 的 `.customRuleChip`）。
- *
- * - `exact`    实线 primary 染色：用户显式勾选的模型，可直接移除。
- * - `wildcard` 虚线：由通配符规则派生出的模型。没有 ✕——要移除得去改那条规则，
- *              直接给个 ✕ 会承诺一件它做不到的事。
- * - `unknown`  虚线弱化：精确规则但目录里没有（如已下线的模型 id），可移除。
+ * One excluded model or rule, told apart by where it comes from:
+ * - `exact`: picked by the user, can be removed.
+ * - `wildcard` (dashed): follows from a wildcard rule. Derived models have no remove button,
+ *   because only a change of the rule brings them back.
+ * - `unknown` (dashed, quiet): an exact rule for a model the catalog no longer has.
  */
 export type ExcludedModelChipVariant = 'exact' | 'wildcard' | 'unknown';
 
@@ -28,7 +25,7 @@ export interface ExcludedModelRuleChipProps {
 
 /** chip 的换行容器。单独导出，免得每个消费方各写一遍 flex-wrap。 */
 export function ExcludedModelChipRow({ children }: { children: ReactNode }) {
-  return <div className={styles.chipRow}>{children}</div>;
+  return <div className="flex min-w-0 flex-wrap gap-1.5">{children}</div>;
 }
 
 export function ExcludedModelRuleChip({
@@ -42,15 +39,20 @@ export function ExcludedModelRuleChip({
 }: ExcludedModelRuleChipProps) {
   return (
     <span
-      className={`${styles.chip} ${styles[variant]}`}
+      className={cn(
+        'inline-flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-xs border px-2 text-xs pointer-coarse:h-8',
+        variant === 'exact' ? 'border-transparent bg-surface-3' : 'border-dashed border-line-3',
+        variant === 'unknown' ? 'text-fg-3' : 'text-fg-1',
+        onRemove && 'pr-0.5'
+      )}
       title={title ?? (detail ? `${label} — ${detail}` : label)}
     >
-      <span className={styles.label}>{label}</span>
-      {detail ? <span className={styles.detail}>{detail}</span> : null}
+      <span className="truncate font-mono">{label}</span>
+      {detail ? <span className="shrink-0 text-fg-3">{detail}</span> : null}
       {onRemove ? (
         <button
           type="button"
-          className={styles.remove}
+          className="relative grid size-5 shrink-0 place-items-center rounded-xs text-fg-3 after:absolute after:inset-0 hover:bg-surface-3 hover:text-fg-1 disabled:pointer-events-none disabled:opacity-45 pointer-coarse:after:-inset-2.5"
           onClick={onRemove}
           disabled={disabled}
           aria-label={removeAriaLabel ?? label}

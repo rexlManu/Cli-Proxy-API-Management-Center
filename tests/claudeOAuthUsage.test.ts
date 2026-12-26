@@ -7,10 +7,9 @@ import { normalizeClaudeUsageSnapshot } from '@/services/api/claudeUsage';
 import { apiCallApi, getApiCallErrorMessage, type ApiCallResult } from '@/services/api/apiCall';
 import { apiClient } from '@/services/api/client';
 import { CLAUDE_CONFIG, hasClaudeUsageData } from '@/features/quota/providers/claude/data';
-import { ClaudeQuotaBody } from '@/features/quota/providers/claude/ClaudeQuotaBody';
+import { QuotaDetails } from '@/features/quota/components/QuotaDetails';
 import { buildTimelineLane } from '@/features/quota/quotaTimelineModel';
 import { nextRecoveryMs } from '@/features/quota/resetSchedule';
-import { QUOTA_CLASS_KEYS, bindQuotaClasses } from '@/features/quota/types';
 import {
   captureQuotaCacheGeneration,
   commitIfQuotaCacheCurrent,
@@ -29,10 +28,6 @@ import fixture from './fixtures/claude-oauth-usage.json';
 const translations = i18n.cloneInstance({ lng: 'en' });
 const observedAt = '2026-10-10T00:00:00Z';
 const file = { name: 'claude-fixture.json', type: 'claude', authIndex: 'synthetic-index' };
-const classes = bindQuotaClasses(
-  Object.fromEntries(QUOTA_CLASS_KEYS.map((key) => [key, key])),
-  'claude-usage-test'
-);
 const result = (statusCode: number, body: unknown): ApiCallResult => ({
   statusCode,
   header: {},
@@ -52,7 +47,7 @@ const render = (state: ClaudeQuotaState) =>
     createElement(
       I18nextProvider,
       { i18n: translations },
-      createElement(ClaudeQuotaBody, { quota: state, classes })
+      createElement(QuotaDetails, { type: 'claude', quota: state })
     )
   );
 
@@ -414,20 +409,17 @@ describe('Claude usage snapshot rendering and retention', () => {
     expect(markup).not.toContain('No quota data available');
   });
 
-  test('extra usage and balances share the window-row typography', () => {
+  test('extra usage and balances are drawn like the windows', () => {
     const markup = render({ ...quota, planType: 'plan_max' });
-    // State belongs with the label; the right-hand telemetry is numeric.
-    expect(markup).toContain(
-      '<div class="claudeExtraUsageTitle"><span class="quotaModel">Extra Usage</span><span class="claudeExtraUsageStatus">Enabled</span></div><div class="quotaMeta"><span class="quotaPercent">25% used</span>'
+    // State belongs with the label; the right-hand figure is numeric.
+    expect(markup).toMatch(
+      /Extra Usage<\/span><span[^>]*>Enabled<\/span><\/span><span data-slot="quota-value"[^>]*>25% used</
     );
-    expect(markup).toContain(
-      '<span class="quotaModel" title="iguana_necktie">iguana_necktie</span><div class="quotaMeta"><span class="quotaPercent">$94.96 remaining</span>'
+    expect(markup).toMatch(
+      />iguana_necktie<\/span><\/span><span data-slot="quota-value"[^>]*>\$94\.96 remaining</
     );
-    expect(markup).toContain('<span class="quotaReset">Resets: Not provided</span>');
-    expect(markup).not.toContain('codexResetCreditLabel');
-    expect(markup).toContain(
-      '<span class="codexPlanItem" data-quota-plan=""><span class="codexPlanLabel">Plan</span>'
-    );
+    expect(markup).toContain('>Resets: Not provided<');
+    expect(markup).toMatch(/data-quota-plan=""[^>]*><dt[^>]*>Plan</);
   });
 
   test.each([
@@ -442,12 +434,9 @@ describe('Claude usage snapshot rendering and retention', () => {
         dollarWindows: [],
         extraUsage: { ...snapshot.extraUsage!, isEnabled, utilization: null },
       });
-      expect(markup).toContain(
-        `<div class="claudeExtraUsageTitle"><span class="quotaModel">Extra Usage</span><span class="claudeExtraUsageStatus">${label}</span></div>`
-      );
-      expect(markup).not.toContain('class="quotaMeta"');
-      expect(markup).not.toContain('class="quotaPercent"');
-      expect(markup).not.toContain('class="quotaResetRelative"');
+      expect(markup).toMatch(new RegExp(`Extra Usage</span><span[^>]*>${label}</span></span>`));
+      expect(markup).not.toContain('data-slot="quota-value"');
+      expect(markup).not.toContain('data-slot="quota-reset"');
     }
   );
 
@@ -456,7 +445,8 @@ describe('Claude usage snapshot rendering and retention', () => {
       createElement(
         I18nextProvider,
         { i18n: translations },
-        createElement(ClaudeQuotaBody, {
+        createElement(QuotaDetails, {
+          type: 'claude',
           quota: {
             ...quota,
             planType: 'plan_max',
@@ -471,12 +461,11 @@ describe('Claude usage snapshot rendering and retention', () => {
               },
             ],
           },
-          classes,
           afterLimits: createElement('div', { 'data-slot': 'after' }),
         })
       )
     );
-    const plan = markup.indexOf('class="codexPlan"');
+    const plan = markup.indexOf('data-slot="quota-facts"');
     const limit = markup.indexOf('5-hour limit');
     const after = markup.indexOf('data-slot="after"');
     expect(plan).toBeGreaterThanOrEqual(0);
@@ -520,7 +509,7 @@ describe('Claude usage snapshot rendering and retention', () => {
         },
       });
       expect(markup.match(/Not enabled/g)).toHaveLength(1);
-      expect(markup).not.toContain('class="quotaMeta"');
+      expect(markup).not.toContain('data-slot="quota-value"');
     }
   );
 
@@ -540,8 +529,8 @@ describe('Claude usage snapshot rendering and retention', () => {
       });
       expect(markup.match(/Not enabled/g)).toHaveLength(1);
       expect(markup).not.toContain('Reason: user_disabled');
-      expect(markup).toContain('<span class="claudeExtraUsageStatus">Not enabled</span>');
-      expect(markup).not.toContain('class="quotaMeta"');
+      expect(markup).toMatch(/Extra Usage<\/span><span[^>]*>Not enabled</);
+      expect(markup).not.toContain('data-slot="quota-value"');
     }
   );
 
@@ -561,7 +550,7 @@ describe('Claude usage snapshot rendering and retention', () => {
       });
       expect(markup.match(/Not enabled/g)).toHaveLength(1);
       expect(markup).not.toContain('Reason: user_disabled');
-      expect(markup).not.toContain('class="quotaMeta"');
+      expect(markup).not.toContain('data-slot="quota-value"');
     }
   );
 

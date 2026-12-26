@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Badge } from '@/components/ayane/badge';
+import { Skeleton } from '@/components/ayane/skeleton';
 import { Button } from '@/components/ui/Button';
-import { Skeleton } from '@/components/ui/Skeleton';
 import type { PluginStoreEntry } from '@/types';
 import {
   buildRepositoryURL,
@@ -10,9 +11,7 @@ import {
 } from '../pluginResources';
 import { formatInstallType, formatPluginVersion, getStoreEntryTitle } from '../pluginStoreEntries';
 import { getStoreEntryDisplay } from '../pluginStoreMetadata';
-import { PluginLogo } from './PluginRow';
-import rowStyles from './PluginRow.module.scss';
-import styles from './StorePluginRow.module.scss';
+import { PluginLogo } from './PluginLogo';
 
 export type StoreRowAction =
   | { kind: 'install' }
@@ -28,6 +27,10 @@ interface StorePluginRowProps {
   disabled: boolean;
   onInstall: () => void;
 }
+
+const ROW =
+  'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2.5 px-4 py-3 md:grid-cols-[auto_minmax(0,1fr)_auto]';
+const LINK = 'text-brand-hi underline-offset-4 hover:underline pointer-coarse:py-2.5';
 
 /** Name, what it does and one action; everything else waits behind "Show more". */
 export function StorePluginRow({
@@ -77,40 +80,46 @@ export function StorePluginRow({
     details.length > 0 || Boolean(repositoryURL || homepageURL) || display.description.length > 160;
 
   return (
-    <article className={`${rowStyles.row} ${styles.row}`}>
-      <div className={rowStyles.logo} aria-hidden="true">
-        <PluginLogo key={logo} src={logo} />
-      </div>
+    <div role="listitem" className={ROW}>
+      <PluginLogo key={logo} src={logo} />
 
-      <div className={rowStyles.text}>
-        <h2 className={rowStyles.name}>{title}</h2>
-        <p className={rowStyles.meta}>
-          {meta.length > 0 ? <span>{meta.join(' · ')}</span> : null}
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <h2 className="min-w-0 text-base font-semibold wrap-anywhere text-fg-1">{title}</h2>
           {!isOfficialPlugin(entry) ? (
-            <span className={rowStyles.warning}>{t('plugin_store.badge_untrusted')}</span>
+            <Badge variant="warn">{t('plugin_store.badge_untrusted')}</Badge>
           ) : null}
-          {missingAuth ? (
-            <span className={rowStyles.warning}>{t('plugin_store.auth_required')}</span>
-          ) : null}
-        </p>
+          {missingAuth ? <Badge variant="warn">{t('plugin_store.auth_required')}</Badge> : null}
+        </div>
+        {meta.length > 0 ? (
+          <p className="text-xs wrap-anywhere text-fg-3 tabular-nums">{meta.join(' · ')}</p>
+        ) : null}
         {display.description ? (
-          <p className={expanded ? styles.description : `${styles.description} ${styles.clamped}`}>
+          <p
+            className={
+              expanded
+                ? 'max-w-[80ch] wrap-anywhere text-fg-2'
+                : 'line-clamp-2 max-w-[80ch] wrap-anywhere text-fg-2'
+            }
+          >
             {display.description}
           </p>
         ) : null}
         {expanded ? (
-          <div id={detailsId} className={styles.details}>
-            {missingAuth ? <p>{t('plugin_store.auth_required_hint')}</p> : null}
-            {details.length > 0 ? <p>{details.join(' · ')}</p> : null}
+          <div id={detailsId} className="flex max-w-[80ch] flex-col gap-1 text-xs text-fg-3">
+            {missingAuth ? (
+              <p className="text-warn">{t('plugin_store.auth_required_hint')}</p>
+            ) : null}
+            {details.length > 0 ? <p className="wrap-anywhere">{details.join(' · ')}</p> : null}
             {repositoryURL || homepageURL ? (
-              <p className={styles.links}>
+              <p className="flex flex-wrap gap-x-4 gap-y-1">
                 {repositoryURL ? (
-                  <a href={repositoryURL} target="_blank" rel="noreferrer">
+                  <a className={LINK} href={repositoryURL} target="_blank" rel="noreferrer">
                     {t('plugin_store.open_repository')}
                   </a>
                 ) : null}
                 {homepageURL ? (
-                  <a href={homepageURL} target="_blank" rel="noreferrer">
+                  <a className={LINK} href={homepageURL} target="_blank" rel="noreferrer">
                     {t('plugin_store.open_homepage')}
                   </a>
                 ) : null}
@@ -121,7 +130,7 @@ export function StorePluginRow({
         {hasMore ? (
           <button
             type="button"
-            className={styles.toggle}
+            className="self-start text-xs text-brand-hi underline-offset-4 hover:underline pointer-coarse:min-h-10"
             aria-expanded={expanded}
             aria-controls={expanded ? detailsId : undefined}
             onClick={() => setExpanded(!expanded)}
@@ -133,18 +142,14 @@ export function StorePluginRow({
         ) : null}
       </div>
 
-      <div className={rowStyles.actions}>
+      <div className="flex justify-end max-md:col-start-2 max-md:justify-start">
         {action.kind === 'installed' ? (
-          <Button
-            variant="secondary"
-            onClick={action.onConfigure}
-            disabled={action.configureDisabled}
-          >
+          <Button variant="ghost" onClick={action.onConfigure} disabled={action.configureDisabled}>
             {t('plugin_management.edit_config')}
           </Button>
         ) : (
           <Button
-            variant={action.kind === 'update' ? 'primary' : 'secondary'}
+            variant="secondary"
             loading={installing}
             disabled={disabled || missingAuth}
             title={missingAuth ? t('plugin_store.auth_required_hint') : undefined}
@@ -156,18 +161,18 @@ export function StorePluginRow({
           </Button>
         )}
       </div>
-    </article>
+    </div>
   );
 }
 
 export function StorePluginRowSkeleton() {
   return (
-    <div className={`${rowStyles.row} ${styles.row}`} aria-hidden="true">
-      <Skeleton width={40} height={40} />
-      <div className={rowStyles.text}>
-        <Skeleton width="28%" height={14} />
-        <Skeleton width="40%" height={12} />
-        <Skeleton width="72%" height={12} />
+    <div className={ROW} aria-hidden="true">
+      <Skeleton className="size-9" />
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <Skeleton className="h-3.5 w-1/4" />
+        <Skeleton className="h-3 w-2/5" />
+        <Skeleton className="h-3 w-3/4" />
       </div>
     </div>
   );

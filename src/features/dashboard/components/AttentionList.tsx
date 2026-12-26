@@ -3,11 +3,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { getAuthFileIcon, getAuthFileStatusMessage } from '@/features/authFiles/constants';
+import { Button } from '@/components/ayane/button';
+import { StatusFeed, StatusRow, StatusRowBody } from '@/components/ayane/status-row';
+import { ProviderLogo } from '@/components/common/ProviderLogo';
+import { IconChevronDown } from '@/components/ui/icons';
+import { getAuthFileStatusMessage } from '@/features/authFiles/constants';
 import { fileNeedsRecoverySignIn, recoverySignInLabel } from '@/features/authFiles/recoveryValue';
-import type { ResolvedTheme } from '@/types';
 import type { AuthFileItem } from '@/types/authFile';
-import styles from './AttentionList.module.scss';
+import { readUpstreamError } from '@/utils/upstreamError';
 
 /** More rows would push the quota off the first screen. */
 const VISIBLE_ROWS = 4;
@@ -15,23 +18,22 @@ const VISIBLE_ROWS = 4;
 type AttentionListProps = {
   problems: readonly AuthFileItem[];
   accountName: (file: AuthFileItem) => string;
-  resolvedTheme: ResolvedTheme;
 };
 
-export function AttentionList({ problems, accountName, resolvedTheme }: AttentionListProps) {
+export function AttentionList({ problems, accountName }: AttentionListProps) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <section className={styles.panel} aria-labelledby="dashboard-attention">
-      <header className={styles.head}>
-        <h2 id="dashboard-attention">
+    <section className="flex flex-col gap-2" aria-labelledby="dashboard-attention">
+      <header className="flex min-h-6.5 items-center justify-between gap-3">
+        <h2 id="dashboard-attention" className="text-base font-semibold text-fg-1">
           {t('dashboard.attention_title', { count: problems.length })}
         </h2>
         {problems.length > VISIBLE_ROWS && (
-          <button
-            type="button"
-            className={styles.toggle}
+          <Button
+            variant="ghost"
+            size="sm"
             aria-expanded={expanded}
             aria-controls="dashboard-attention-list"
             onClick={() => setExpanded(!expanded)}
@@ -39,31 +41,41 @@ export function AttentionList({ problems, accountName, resolvedTheme }: Attentio
             {expanded
               ? t('common.collapse')
               : t('dashboard.attention_more', { count: problems.length - VISIBLE_ROWS })}
-          </button>
+          </Button>
         )}
       </header>
-      <ul id="dashboard-attention-list" className={styles.list}>
+      <StatusFeed id="dashboard-attention-list">
         {(expanded ? problems : problems.slice(0, VISIBLE_ROWS)).map((file) => {
-          const icon = getAuthFileIcon(String(file.type ?? file.provider ?? ''), resolvedTheme);
-          const reason = fileNeedsRecoverySignIn(file)
+          const signIn = fileNeedsRecoverySignIn(file);
+          const reason = signIn
             ? recoverySignInLabel(t, file.recovery)
-            : getAuthFileStatusMessage(file) || t('dashboard.health_unavailable');
+            : readUpstreamError(getAuthFileStatusMessage(file)) ||
+              t('dashboard.health_unavailable');
           return (
-            <li key={file.name}>
-              <Link
-                to={`/auth-files?search=${encodeURIComponent(file.name)}`}
-                className={styles.row}
-              >
-                {icon && <img src={icon} alt="" width={18} height={18} />}
-                <span className={styles.name}>{accountName(file)}</span>
-                <span className={styles.reason} title={reason}>
+            <StatusRow
+              key={file.name}
+              size="sm"
+              tone={signIn ? 'negative' : 'warn'}
+              className="max-sm:flex-nowrap"
+              render={<Link to={`/auth-files?search=${encodeURIComponent(file.name)}`} />}
+            >
+              <ProviderLogo provider={String(file.type ?? file.provider ?? '')} />
+              <StatusRowBody className="flex-col items-start gap-0.5 md:flex-row md:items-center md:gap-4">
+                <span className="max-w-full shrink-0 truncate text-sm font-semibold text-fg-1 md:max-w-1/2">
+                  {accountName(file)}
+                </span>
+                <span
+                  className="line-clamp-2 min-w-0 text-sm wrap-anywhere text-fg-2"
+                  title={reason}
+                >
                   {reason}
                 </span>
-              </Link>
-            </li>
+              </StatusRowBody>
+              <IconChevronDown size={16} className="shrink-0 -rotate-90 text-fg-3" />
+            </StatusRow>
           );
         })}
-      </ul>
+      </StatusFeed>
     </section>
   );
 }

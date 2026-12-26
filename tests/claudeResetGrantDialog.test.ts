@@ -46,9 +46,9 @@ beforeAll(async () => {
 test('radio cards begin unselected and show kind, count, expiry and Fable semantics', () => {
   const markup = render();
   expect(markup.match(/type="radio"/g)).toHaveLength(2);
-  expect(markup).not.toContain('checked=""');
+  expect(markup).not.toContain(' checked=""');
   expect(markup).not.toContain('<button');
-  expect(markup).toContain('<legend>Choose a reset grant</legend>');
+  expect(markup).toContain('>Choose a reset grant</legend>');
   expect(markup).toContain('Weekly reset');
   expect(markup).toContain('2 / 3 resets remaining');
   expect(markup).toContain('Expiry unknown');
@@ -57,12 +57,12 @@ test('radio cards begin unselected and show kind, count, expiry and Fable semant
   // Only the Fable grant spends differently from its label; ordinary grants carry no note.
   expect(markup.match(/Other weekly usage stays unchanged\./g)).toHaveLength(1);
   expect(markup).not.toContain('Uses exactly this reset grant.');
-  expect(markup.match(/disabled=""/g)).toHaveLength(1);
+  expect(markup.match(/<input[^>]* disabled=""/g)).toHaveLength(1);
 });
 
 test('explicit choice checks only one radio and pending retry can select only original grant', () => {
   const markup = render('fable', (id) => id === 'fable');
-  expect(markup.match(/checked=""/g)).toHaveLength(1);
-  expect(markup).toMatch(/checked=""[^>]*value="fable"/);
-  expect(markup.match(/disabled=""/g)).toHaveLength(1);
+  expect(markup.match(/ checked=""/g)).toHaveLength(1);
+  expect(markup).toMatch(/ checked=""[^>]*value="fable"/);
+  expect(markup.match(/<input[^>]* disabled=""/g)).toHaveLength(1);
 });

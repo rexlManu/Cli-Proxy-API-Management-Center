@@ -1,8 +1,7 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
-import { IconExternalLink, IconLoader2 } from '@/components/ui/icons';
 import iconCodex from '@/assets/icons/codex.svg';
 import { captureSiwcBindingApi, oauthApi, type SiwcBindResponse } from '@/services/api/oauth';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -10,11 +9,16 @@ import type { AuthFileItem } from '@/types';
 import { notifyAuthFilesChanged } from '@/features/authFiles/authFilesEvents';
 import { deriveAuthFileIdentity } from '@/features/authFiles/identity';
 import { createOAuthAttempts, type OAuthAttempt } from '../oauthAttempts';
-import { splitAuthUrl } from '../flowView';
 import { createSiwcStart, isSiwcCallbackValid } from '../siwcBinding';
-import { CopyButton } from './CopyButton';
-import { DialogTitle } from './OAuthFlowDialog';
-import dialogStyles from './OAuthFlowDialog.module.scss';
+import {
+  AuthLinkStep,
+  CallbackStep,
+  DialogTitle,
+  FlowError,
+  FlowStatus,
+  FlowSteps,
+  FlowSuccess,
+} from './FlowParts';
 
 type Phase = 'starting' | 'wait' | 'ok' | 'error' | 'unsupported' | 'expired';
 type Feedback = 'submitted' | 'invalid_callback' | 'callback_failed';
@@ -172,223 +176,68 @@ export function SiwcBindDialog({ open, file, onClose }: SiwcBindDialogProps) {
       open={open}
       onClose={close}
       width={500}
-      className={dialogStyles.dialog}
       title={<DialogTitle title={t('siwc.title')} caption={account} icon={iconCodex} />}
       footer={
         view === 'flow' ? (
-          <FlowStatusBar
-            generating={phase === 'starting'}
-            onCancel={close}
+          <FlowStatus
+            tone={phase === 'starting' ? 'busy' : 'waiting'}
             label={t(phase === 'starting' ? 'siwc.starting' : 'siwc.wait')}
-            cancelLabel={t('siwc.cancel')}
-          />
+          >
+            <Button variant="ghost" size="sm" onClick={close}>
+              {t('siwc.cancel')}
+            </Button>
+          </FlowStatus>
         ) : undefined
       }
     >
-      <div className={dialogStyles.view} key={view}>
-        {view === 'flow' && (
-          <div className={dialogStyles.stack}>
-            <ol className={dialogStyles.steps}>
-              <OpenStep url={session?.url} />
-              <CallbackStep
-                disabled={!session || phase !== 'wait'}
-                value={callback}
-                submitting={submitting}
-                feedback={feedback}
-                onChange={(value) => {
-                  setCallback(value);
-                  if (feedback && feedback !== 'submitted') setFeedback('');
-                }}
-                onSubmit={() => void submit()}
-              />
-            </ol>
-          </div>
-        )}
-
-        {view === 'failed' && (
-          <div className={dialogStyles.stack}>
-            <div className={dialogStyles.alert} role="alert">
-              {t(`siwc.${phase}`)}
-            </div>
-            {phase !== 'unsupported' && (
-              <div>
-                <Button type="button" onClick={restart}>
-                  {t('siwc.retry')}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {view === 'success' && (
-          <div className={dialogStyles.result} role="status">
-            <svg className={dialogStyles.successMark} viewBox="0 0 52 52" aria-hidden="true">
-              <path className={dialogStyles.successCheck} d="M16 27l7 7 14-15" />
-            </svg>
-            <div className={dialogStyles.resultTitle}>{t('siwc.ok')}</div>
-            <div className={dialogStyles.resultActions}>
-              <Button type="button" onClick={close}>
-                {t('siwc.done')}
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
-    </Modal>
-  );
-}
-
-function Step({
-  title,
-  titleFor,
-  children,
-}: {
-  title: string;
-  titleFor?: string;
-  children: ReactNode;
-}) {
-  return (
-    <li className={dialogStyles.step}>
-      <span className={dialogStyles.stepIndex} aria-hidden="true" />
-      <div className={dialogStyles.stepBody}>
-        <div className={dialogStyles.stepHead}>
-          {titleFor ? (
-            <label className={dialogStyles.stepTitle} htmlFor={titleFor}>
-              {title}
-            </label>
-          ) : (
-            <span className={dialogStyles.stepTitle}>{title}</span>
-          )}
-        </div>
-        {children}
-      </div>
-    </li>
-  );
-}
-
-function OpenStep({ url }: { url?: string }) {
-  const { t } = useTranslation();
-  const parts = url ? splitAuthUrl(url) : null;
-  return (
-    <Step title={t('siwc.step_open')}>
-      <div className={dialogStyles.urlField} aria-busy={!url}>
-        {parts ? (
-          <span className={dialogStyles.urlText} title={url}>
-            <span className={dialogStyles.urlHost}>{parts.host}</span>
-            <span className={dialogStyles.urlRest}>{parts.rest}</span>
-          </span>
-        ) : (
-          <span className={dialogStyles.urlSkeleton} aria-label={t('siwc.starting')} />
-        )}
-        {url && <CopyButton value={url} label={t('siwc.copy')} />}
-      </div>
-      <div>
-        <Button
-          type="button"
-          disabled={!url}
-          onClick={() => url && window.open(url, '_blank', 'noopener,noreferrer')}
-        >
-          {t('siwc.open')}
-          <IconExternalLink size={14} aria-hidden="true" />
-        </Button>
-      </div>
-    </Step>
-  );
-}
-
-function CallbackStep({
-  disabled,
-  value,
-  submitting,
-  feedback,
-  onChange,
-  onSubmit,
-}: {
-  disabled: boolean;
-  value: string;
-  submitting: boolean;
-  feedback: Feedback | '';
-  onChange: (value: string) => void;
-  onSubmit: () => void;
-}) {
-  const { t } = useTranslation();
-  const inputId = useId();
-  const hintId = useId();
-  const feedbackId = useId();
-  const isError = feedback === 'invalid_callback' || feedback === 'callback_failed';
-
-  return (
-    <Step title={t('siwc.callback')} titleFor={inputId}>
-      <p className={dialogStyles.stepHint} id={hintId}>
-        {t('siwc.hint')}
-      </p>
-      <form
-        className={dialogStyles.callbackRow}
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSubmit();
-        }}
-      >
-        <input
-          id={inputId}
-          className={`input ${dialogStyles.callbackInput}`}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder={CALLBACK_PLACEHOLDER}
-          disabled={disabled}
-          autoComplete="off"
-          spellCheck={false}
-          aria-invalid={isError}
-          aria-describedby={feedback ? `${feedbackId} ${hintId}` : hintId}
-        />
-        <Button
-          type="submit"
-          variant="secondary"
-          disabled={disabled || submitting || !value.trim()}
-        >
-          {submitting && (
-            <IconLoader2 size={14} className={dialogStyles.spinning} aria-hidden="true" />
-          )}
-          {t('siwc.submit')}
-        </Button>
-      </form>
-      {feedback && (
-        <p
-          id={feedbackId}
-          className={isError ? dialogStyles.feedbackError : dialogStyles.feedbackSuccess}
-          role={isError ? 'alert' : 'status'}
-        >
-          {t(`siwc.${feedback}`)}
-        </p>
+      {view === 'flow' && (
+        <FlowSteps>
+          <AuthLinkStep
+            url={session?.url}
+            title={t('siwc.step_open')}
+            openLabel={t('siwc.open')}
+            copyLabel={t('siwc.copy')}
+            pendingLabel={t('siwc.starting')}
+          />
+          <CallbackStep
+            title={t('siwc.callback')}
+            hint={t('siwc.hint')}
+            placeholder={CALLBACK_PLACEHOLDER}
+            submitLabel={t('siwc.submit')}
+            value={callback}
+            disabled={!session || phase !== 'wait'}
+            submitDisabled={!callback.trim()}
+            submitting={submitting}
+            feedback={
+              feedback
+                ? {
+                    tone: feedback === 'submitted' ? 'success' : 'error',
+                    text: t(`siwc.${feedback}`),
+                  }
+                : undefined
+            }
+            onChange={(value) => {
+              setCallback(value);
+              if (feedback && feedback !== 'submitted') setFeedback('');
+            }}
+            onSubmit={() => void submit()}
+          />
+        </FlowSteps>
       )}
-    </Step>
-  );
-}
 
-function FlowStatusBar({
-  generating,
-  label,
-  cancelLabel,
-  onCancel,
-}: {
-  generating: boolean;
-  label: string;
-  cancelLabel: string;
-  onCancel: () => void;
-}) {
-  return (
-    <div className={dialogStyles.statusBar} data-tone="waiting">
-      <p className={dialogStyles.statusText} role="status" aria-live="polite">
-        {generating ? (
-          <IconLoader2 size={13} className={dialogStyles.spinning} aria-hidden="true" />
-        ) : (
-          <span className={dialogStyles.statusDot} aria-hidden="true" />
-        )}
-        <span className={dialogStyles.statusLabel}>{label}</span>
-      </p>
-      <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-        {cancelLabel}
-      </Button>
-    </div>
+      {view === 'failed' && (
+        <div className="flex flex-col items-start gap-4">
+          <FlowError>{t(`siwc.${phase}`)}</FlowError>
+          {phase !== 'unsupported' && <Button onClick={restart}>{t('siwc.retry')}</Button>}
+        </div>
+      )}
+
+      {view === 'success' && (
+        <FlowSuccess
+          title={t('siwc.ok')}
+          actions={<Button onClick={close}>{t('siwc.done')}</Button>}
+        />
+      )}
+    </Modal>
   );
 }

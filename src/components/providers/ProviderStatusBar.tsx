@@ -1,13 +1,18 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { StatusBarData, StatusBlockDetail } from '@/utils/recentRequests';
-
-const defaultStyles: Record<string, string> = {};
+import { cn } from 'cn';
+import type { StatusBarData } from '@/utils/recentRequests';
 
 /** Healthy is the normal state and stays ink. Only failures get a status colour. */
-function blockColor(rate: number): string {
-  if (rate >= 0.9) return 'var(--text-secondary)';
-  return rate >= 0.5 ? 'var(--warning-color)' : 'var(--error-color)';
+function blockTone(rate: number): string {
+  if (rate === -1) return 'bg-surface-3';
+  if (rate >= 0.9) return 'bg-fg-3';
+  return rate >= 0.5 ? 'bg-warn' : 'bg-negative';
+}
+
+function rateTone(rate: number): string {
+  if (rate >= 90) return 'text-fg-1';
+  return rate >= 50 ? 'text-warn' : 'text-negative';
 }
 
 function formatTime(timestamp: number): string {
@@ -22,118 +27,70 @@ function formatSuccessRate(rate: number): string {
   return `${rounded.endsWith('.0') ? rounded.slice(0, -2) : rounded}%`;
 }
 
-type StylesModule = Record<string, string>;
-
-interface ProviderStatusBarProps {
-  statusData: StatusBarData;
-  styles?: StylesModule;
-}
-
-export function ProviderStatusBar({ statusData, styles: stylesProp }: ProviderStatusBarProps) {
+/**
+ * Recent requests as a strip of time blocks with the success rate. Pointing at or tapping a
+ * block shows its numbers in the line below.
+ */
+export function ProviderStatusBar({ statusData }: { statusData: StatusBarData }) {
   const { t } = useTranslation();
-  const s = (stylesProp || defaultStyles) as StylesModule;
-  const [activeTooltip, setActiveTooltip] = useState<number | null>(null);
-  const blocksRef = useRef<HTMLDivElement>(null);
-
+  const [active, setActive] = useState<number | null>(null);
+  const detail = active === null ? undefined : statusData.blockDetails[active];
   const hasData = statusData.totalSuccess + statusData.totalFailure > 0;
-  const rateClass = !hasData
-    ? ''
-    : statusData.successRate >= 90
-      ? s.statusRateHigh
-      : statusData.successRate >= 50
-        ? s.statusRateMedium
-        : s.statusRateLow;
-
-  // 点击外部关闭 tooltip（移动端）
-  useEffect(() => {
-    if (activeTooltip === null) return;
-    const handler = (e: PointerEvent) => {
-      if (blocksRef.current && !blocksRef.current.contains(e.target as Node)) {
-        setActiveTooltip(null);
-      }
-    };
-    document.addEventListener('pointerdown', handler);
-    return () => document.removeEventListener('pointerdown', handler);
-  }, [activeTooltip]);
-
-  const handlePointerEnter = useCallback((e: React.PointerEvent, idx: number) => {
-    if (e.pointerType === 'mouse') {
-      setActiveTooltip(idx);
-    }
-  }, []);
-
-  const handlePointerLeave = useCallback((e: React.PointerEvent) => {
-    if (e.pointerType === 'mouse') {
-      setActiveTooltip(null);
-    }
-  }, []);
-
-  const handlePointerDown = useCallback((e: React.PointerEvent, idx: number) => {
-    if (e.pointerType === 'touch') {
-      e.preventDefault();
-      setActiveTooltip((prev) => (prev === idx ? null : idx));
-    }
-  }, []);
-
-  const getTooltipPositionClass = (idx: number, total: number): string => {
-    if (idx <= 2) return s.statusTooltipLeft;
-    if (idx >= total - 3) return s.statusTooltipRight;
-    return '';
-  };
-
-  const renderTooltip = (detail: StatusBlockDetail, idx: number) => {
-    const total = detail.success + detail.failure;
-    const posClass = getTooltipPositionClass(idx, statusData.blockDetails.length);
-    const timeRange = `${formatTime(detail.startTime)} – ${formatTime(detail.endTime)}`;
-
-    return (
-      <div className={`${s.statusTooltip} ${posClass}`}>
-        <span className={s.tooltipTime}>{timeRange}</span>
-        {total > 0 ? (
-          <span className={s.tooltipStats}>
-            <span className={s.tooltipSuccess}>
-              {t('status_bar.success_short')} {detail.success}
-            </span>
-            <span className={s.tooltipFailure}>
-              {t('status_bar.failure_short')} {detail.failure}
-            </span>
-            <span className={s.tooltipRate}>({(detail.rate * 100).toFixed(1)}%)</span>
-          </span>
-        ) : (
-          <span className={s.tooltipStats}>{t('status_bar.no_requests')}</span>
-        )}
-      </div>
-    );
-  };
 
   return (
-    <div className={s.statusBar}>
-      <div className={s.statusBlocks} ref={blocksRef}>
-        {statusData.blockDetails.map((detail, idx) => {
-          const isIdle = detail.rate === -1;
-          const blockStyle = isIdle ? undefined : { backgroundColor: blockColor(detail.rate) };
-          const isActive = activeTooltip === idx;
-
-          return (
-            <div
-              key={idx}
-              className={`${s.statusBlockWrapper} ${isActive ? s.statusBlockActive : ''}`}
-              onPointerEnter={(e) => handlePointerEnter(e, idx)}
-              onPointerLeave={handlePointerLeave}
-              onPointerDown={(e) => handlePointerDown(e, idx)}
+    <div className="flex flex-col gap-1.5 text-xs tabular-nums">
+      <div className="flex items-center gap-3">
+        <div
+          className="flex min-w-0 flex-1"
+          onPointerLeave={(event) => {
+            // A tap leaves at once. Its numbers stay until the next one.
+            if (event.pointerType === 'mouse') setActive(null);
+          }}
+        >
+          {statusData.blockDetails.map((block, index) => (
+            <span
+              key={index}
+              className="flex min-w-0 flex-1 px-px py-1"
+              onPointerEnter={() => setActive(index)}
             >
-              <div
-                className={`${s.statusBlock} ${isIdle ? s.statusBlockIdle : ''}`}
-                style={blockStyle}
+              <span
+                className={cn(
+                  'h-4 flex-1 rounded-xs',
+                  blockTone(block.rate),
+                  index === active && 'opacity-60'
+                )}
               />
-              {isActive && renderTooltip(detail, idx)}
-            </div>
-          );
-        })}
+            </span>
+          ))}
+        </div>
+        <span
+          className={cn('font-medium', hasData ? rateTone(statusData.successRate) : 'text-fg-3')}
+        >
+          {hasData ? formatSuccessRate(statusData.successRate) : '–'}
+        </span>
       </div>
-      <span className={`${s.statusRate} ${rateClass ?? ''}`}>
-        {hasData ? formatSuccessRate(statusData.successRate) : '--'}
-      </span>
+      <p className="flex min-h-4 flex-wrap gap-x-2 text-fg-3">
+        {detail ? (
+          <>
+            <span>
+              {formatTime(detail.startTime)} – {formatTime(detail.endTime)}
+            </span>
+            {detail.success + detail.failure > 0 ? (
+              <>
+                <span className="text-fg-1">
+                  {t('status_bar.success_short')} {detail.success}
+                </span>
+                <span className={detail.failure > 0 ? 'text-negative' : undefined}>
+                  {t('status_bar.failure_short')} {detail.failure}
+                </span>
+                <span>({(detail.rate * 100).toFixed(1)}%)</span>
+              </>
+            ) : (
+              <span>{t('status_bar.no_requests')}</span>
+            )}
+          </>
+        ) : null}
+      </p>
     </div>
   );
 }

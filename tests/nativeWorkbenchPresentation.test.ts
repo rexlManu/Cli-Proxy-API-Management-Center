@@ -90,8 +90,8 @@ describe('native workbench', () => {
       expect(textOf(row)).not.toContain('model');
     }
     // An empty connection has nothing to switch.
-    expect(rows[1]).toMatch(/<input[^>]*type="checkbox"[^>]*disabled=""/);
-    expect(rows[0]).not.toMatch(/<input[^>]*type="checkbox"[^>]*disabled=""/);
+    expect(rows[1]).toMatch(/<span[^>]*role="switch"[^>]*aria-disabled="true"/);
+    expect(rows[0]).not.toMatch(/<span[^>]*role="switch"[^>]*aria-disabled="true"/);
     for (const secret of [
       'fixture-pass',
       'fixture-token',
@@ -106,7 +106,7 @@ describe('native workbench', () => {
   test('editing and switching lock while a change is being saved', () => {
     const html = renderRow(entries[0], true);
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>West<\/button>/);
-    expect(html).toMatch(/<input[^>]*type="checkbox"[^>]*disabled=""/);
+    expect(html).toMatch(/<span[^>]*role="switch"[^>]*aria-disabled="true"/);
   });
 });
 

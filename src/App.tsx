@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Outlet, RouterProvider, createHashRouter } from 'react-router-dom';
+import { TooltipProvider } from '@/components/ayane/tooltip';
 import { LoginPage } from '@/pages/LoginPage';
 import { NotificationContainer } from '@/components/common/NotificationContainer';
 import { ConfirmationModal } from '@/components/common/ConfirmationModal';
@@ -12,12 +13,12 @@ function RootShell() {
   // Discard notification exit animations together with their session.
   const sessionRevision = useNotificationStore((state) => state.sessionRevision);
   return (
-    <>
+    <TooltipProvider>
       <NotificationContainer key={sessionRevision} />
       <ConfirmationModal />
       <Outlet />
       <LoginRevealVeil />
-    </>
+    </TooltipProvider>
   );
 }
 

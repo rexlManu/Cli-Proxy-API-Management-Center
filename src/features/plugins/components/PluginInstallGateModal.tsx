@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Alert, AlertTitle } from '@/components/ayane/alert';
+import { Field, FieldGroup, FieldLabel } from '@/components/ayane/field';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
@@ -13,9 +15,7 @@ import {
   isDefaultPluginStoreSource,
   resolvePluginAssetURL,
 } from '../pluginResources';
-import { PluginLogo } from './PluginRow';
-import rowStyles from './PluginRow.module.scss';
-import styles from './PluginInstallGateModal.module.scss';
+import { PluginLogo } from './PluginLogo';
 
 interface PluginInstallGateModalProps {
   open: boolean;
@@ -78,14 +78,12 @@ export function PluginInstallGateModal({
   };
 
   const identity = (
-    <div className={styles.identity}>
-      <div className={rowStyles.logo} aria-hidden="true">
-        <PluginLogo key={logo} src={logo} />
-      </div>
-      <div className={rowStyles.text}>
+    <div className="flex items-center gap-3">
+      <PluginLogo key={logo} src={logo} />
+      <div className="flex min-w-0 flex-col gap-0.5">
         {repositoryURL ? (
           <a
-            className={styles.repository}
+            className="font-mono text-sm wrap-anywhere text-brand-hi underline-offset-4 hover:underline pointer-coarse:py-2.5"
             href={repositoryURL}
             target="_blank"
             rel="noreferrer"
@@ -94,10 +92,10 @@ export function PluginInstallGateModal({
             {repoLabel}
           </a>
         ) : (
-          <span className={styles.repository}>{repoLabel}</span>
+          <span className="font-mono text-sm wrap-anywhere text-fg-1">{repoLabel}</span>
         )}
         {sourceText ? (
-          <span className={styles.source}>
+          <span className="text-xs wrap-anywhere text-fg-3">
             {t('plugin_store.source_name', { source: sourceText })}
           </span>
         ) : null}
@@ -119,8 +117,10 @@ export function PluginInstallGateModal({
     body = (
       <>
         {identity}
-        <p className={styles.warning}>{t('plugin_store.gate_untrusted_alert')}</p>
-        <ul className={styles.effects}>
+        <Alert variant="warn" role="note">
+          <AlertTitle>{t('plugin_store.gate_untrusted_alert')}</AlertTitle>
+        </Alert>
+        <ul className="flex list-disc flex-col gap-2 pl-4.5 text-fg-2">
           <li>{t('plugin_store.gate_effect_runs_code')}</li>
           <li>{t('plugin_store.gate_effect_no_review')}</li>
           <li>{t('plugin_store.gate_effect_restart')}</li>
@@ -136,20 +136,23 @@ export function PluginInstallGateModal({
     body = (
       <>
         {identity}
-        <div>
-          <label className={styles.confirmPrompt} htmlFor="plugin-gate-confirm">
-            {t('plugin_store.gate_step3_prompt', { token })}
-          </label>
-          <Input
-            id="plugin-gate-confirm"
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-            disabled={installing}
-            aria-label={t('plugin_store.gate_step3_prompt', { token })}
-          />
-        </div>
+        <FieldGroup>
+          <Field>
+            <FieldLabel htmlFor="plugin-gate-confirm" className="wrap-anywhere">
+              {t('plugin_store.gate_step3_prompt', { token })}
+            </FieldLabel>
+            <Input
+              id="plugin-gate-confirm"
+              autoFocus
+              value={typed}
+              onChange={(event) => setTyped(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              disabled={installing}
+              aria-label={t('plugin_store.gate_step3_prompt', { token })}
+            />
+          </Field>
+        </FieldGroup>
       </>
     );
     footer = (
@@ -174,7 +177,7 @@ export function PluginInstallGateModal({
       closeDisabled={installing}
       footer={footer}
     >
-      <div className={styles.body}>{body}</div>
+      <div className="flex flex-col gap-4">{body}</div>
     </Modal>
   );
 }

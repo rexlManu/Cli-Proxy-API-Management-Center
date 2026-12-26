@@ -1871,10 +1871,9 @@
   },
   "theme": {
     "switch": "Giao diện",
-    "light": "Giấy len",
-    "white": "Trắng tinh",
+    "light": "Sáng",
     "dark": "Tối",
-    "auto": "Theo hệ thống"
+    "auto": "Tự động"
   },
   "sidebar": {
     "toggle_expand": "Mở rộng thanh bên",

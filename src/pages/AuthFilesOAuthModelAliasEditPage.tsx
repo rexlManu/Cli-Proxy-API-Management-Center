@@ -1,15 +1,16 @@
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ayane/card';
+import { EmptyState } from '@/components/ayane/empty-state';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ayane/input-group';
+import { SegmentedControl } from '@/components/ayane/toggle-group';
 import { Button } from '@/components/ui/Button';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { Input } from '@/components/ui/Input';
 import { IconChevronUp, IconSearch } from '@/components/ui/icons';
 import { InfoTip } from '@/components/ui/Tooltip';
 import { ModelMappingDiagram, type ModelMappingDiagramRef } from '@/components/modelAlias';
-import { useAuthStore, useNotificationStore, useThemeStore } from '@/stores';
+import { useAuthStore, useNotificationStore } from '@/stores';
 import { authFilesApi } from '@/services/api';
 import {
-  getAuthFileIcon,
   getTypeLabel,
   normalizeProviderKey,
   type AuthFileModelItem,
@@ -18,7 +19,6 @@ import { AliasLedger, type AliasLedgerGroup } from '@/features/authFiles/modelRu
 import {
   ModelRulesWorkspace,
   ProviderRail,
-  Segmented,
 } from '@/features/authFiles/modelRules/ModelRulesWorkspace';
 import {
   addAliasLink,
@@ -52,7 +52,6 @@ import {
   useModelRulesRoute,
 } from '@/features/authFiles/modelRules/useModelRulesRoute';
 import { generateId } from '@/utils/helpers';
-import styles from '@/features/authFiles/modelRules/ModelRules.module.scss';
 
 type AliasView = 'ledger' | 'graph';
 
@@ -66,7 +65,6 @@ export function AuthFilesOAuthModelAliasEditPage() {
   const { t } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
-  const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
   const diagramRef = useRef<ModelMappingDiagramRef | null>(null);
   const graphTitleId = useId();
 
@@ -137,10 +135,9 @@ export function AuthFilesOAuthModelAliasEditPage() {
           dirtyProviders,
           selected,
         },
-        t,
-        resolvedTheme
+        t
       ),
-    [baseline, counts, data.excluded, data.files, dirtyProviders, resolvedTheme, selected, t]
+    [baseline, counts, data.excluded, data.files, dirtyProviders, selected, t]
   );
 
   /** 清单里出现的 provider：聚焦时只有它自己，否则是所有有行的 provider（顺序跟随导轨）。 */
@@ -190,7 +187,6 @@ export function AuthFilesOAuthModelAliasEditPage() {
           {
             provider,
             label: getTypeLabel(t, provider),
-            icon: getAuthFileIcon(provider, resolvedTheme),
             entries,
             visibleEntries,
             issues: Object.fromEntries(
@@ -212,7 +208,6 @@ export function AuthFilesOAuthModelAliasEditPage() {
       draft,
       groupProviders,
       normalizedQuery,
-      resolvedTheme,
       saveAttempted,
       selected,
       t,
@@ -298,10 +293,10 @@ export function AuthFilesOAuthModelAliasEditPage() {
       onSwitchKind={route.switchKind}
       headerExtra={
         (hasMappings || view === 'graph') && (
-          <Segmented<AliasView>
-            label={t('model_rules.view_label')}
+          <SegmentedControl<AliasView>
+            aria-label={t('model_rules.view_label')}
             value={view}
-            onChange={route.setView}
+            onValueChange={route.setView}
             options={[
               { value: 'ledger', label: t('oauth_model_alias.view_mode_list') },
               { value: 'graph', label: t('oauth_model_alias.view_mode_diagram') },
@@ -328,57 +323,53 @@ export function AuthFilesOAuthModelAliasEditPage() {
     >
       {view === 'graph' ? (
         hasMappings ? (
-          <section className={styles.graph} aria-labelledby={graphTitleId}>
-            <header className={styles.graphBar}>
+          <Card aria-labelledby={graphTitleId}>
+            <CardHeader>
               {/* 拖拽建链、右键菜单无法从界面看出：说明收进标题后的提示。 */}
-              <div className={styles.graphHeading}>
-                <h2 id={graphTitleId} className={styles.graphTitle}>
-                  {t('oauth_model_alias.chart_title')}
-                </h2>
+              <div className="flex items-center">
+                <CardTitle id={graphTitleId}>{t('oauth_model_alias.chart_title')}</CardTitle>
                 <InfoTip
                   content={t('model_rules.graph_hint')}
                   label={t('oauth_model_alias.chart_title')}
                 />
               </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => diagramRef.current?.collapseAll()}
-              >
-                <IconChevronUp size={14} aria-hidden="true" />
-                {t('oauth_model_alias.diagram_collapse')}
-              </Button>
-            </header>
-            <ModelMappingDiagram
-              ref={diagramRef}
-              modelAlias={graphAlias}
-              allProviderModels={graphModels}
-              onUpdate={
-                disabled
-                  ? undefined
-                  : (provider, name, alias) =>
-                      setDraft((current) =>
-                        addAliasLink(current, provider, name, alias, generateId)
-                      )
-              }
-              onDeleteLink={(provider, name, alias) =>
-                setDraft((current) => removeAliasLink(current, provider, name, alias))
-              }
-              onToggleFork={(provider, name, alias, fork) =>
-                setDraft((current) => setAliasLinkFork(current, provider, name, alias, fork))
-              }
-              onRenameAlias={(oldAlias, newAlias) =>
-                setDraft((current) => renameAlias(current, oldAlias, newAlias))
-              }
-              onDeleteAlias={(alias) => setDraft((current) => deleteAlias(current, alias))}
-              onEditProvider={selectProvider}
-              onDeleteProvider={(provider) =>
-                setDraft((current) => clearAliasProvider(current, provider))
-              }
-              className={styles.graphCanvas}
-            />
-          </section>
+              <CardAction>
+                <Button variant="ghost" size="sm" onClick={() => diagramRef.current?.collapseAll()}>
+                  <IconChevronUp aria-hidden="true" />
+                  {t('oauth_model_alias.diagram_collapse')}
+                </Button>
+              </CardAction>
+            </CardHeader>
+            <CardContent>
+              <ModelMappingDiagram
+                ref={diagramRef}
+                modelAlias={graphAlias}
+                allProviderModels={graphModels}
+                onUpdate={
+                  disabled
+                    ? undefined
+                    : (provider, name, alias) =>
+                        setDraft((current) =>
+                          addAliasLink(current, provider, name, alias, generateId)
+                        )
+                }
+                onDeleteLink={(provider, name, alias) =>
+                  setDraft((current) => removeAliasLink(current, provider, name, alias))
+                }
+                onToggleFork={(provider, name, alias, fork) =>
+                  setDraft((current) => setAliasLinkFork(current, provider, name, alias, fork))
+                }
+                onRenameAlias={(oldAlias, newAlias) =>
+                  setDraft((current) => renameAlias(current, oldAlias, newAlias))
+                }
+                onDeleteAlias={(alias) => setDraft((current) => deleteAlias(current, alias))}
+                onEditProvider={selectProvider}
+                onDeleteProvider={(provider) =>
+                  setDraft((current) => clearAliasProvider(current, provider))
+                }
+              />
+            </CardContent>
+          </Card>
         ) : (
           <EmptyState
             title={t('oauth_model_alias.list_empty_all')}
@@ -388,8 +379,11 @@ export function AuthFilesOAuthModelAliasEditPage() {
       ) : (
         <>
           {hasMappings ? (
-            <div className={styles.search}>
-              <Input
+            <InputGroup className="md:max-w-80">
+              <InputGroupAddon>
+                <IconSearch aria-hidden="true" />
+              </InputGroupAddon>
+              <InputGroupInput
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
@@ -397,9 +391,8 @@ export function AuthFilesOAuthModelAliasEditPage() {
                 aria-label={t('model_rules.search_alias_placeholder')}
                 autoComplete="off"
                 spellCheck={false}
-                rightElement={<IconSearch size={16} aria-hidden="true" />}
               />
-            </div>
+            </InputGroup>
           ) : null}
           {groups.length > 0 ? (
             <AliasLedger

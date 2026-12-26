@@ -1,13 +1,13 @@
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/Button';
+import { cn } from 'cn';
 import { Select } from '@/components/ui/Select';
 import type { PayloadFilterRule, PayloadModelEntry } from '@/types/visualConfig';
 import { makeClientId } from '@/types/visualConfig';
+import { AddButton, RemoveButton, Rule, RuleHeader, RulePart, ENTRY_ROW } from './BlockParts';
 import { ExpandableInput } from './ExpandableInput';
 import { StringListEditor } from './StringListEditor';
 import { buildProtocolOptions } from './shared';
-import styles from './Blocks.module.scss';
 
 export const PayloadFilterRulesEditor = memo(function PayloadFilterRulesEditor({
   value,
@@ -51,29 +51,20 @@ export const PayloadFilterRulesEditor = memo(function PayloadFilterRulesEditor({
   };
 
   return (
-    <div className={styles.blockStack}>
+    <div className="flex flex-col gap-2">
       {rules.map((rule, ruleIndex) => (
-        <div key={rule.id} className={styles.ruleCard}>
-          <div className={styles.ruleCardHeader}>
-            <div className={styles.ruleCardTitle}>
-              {t('config_management.visual.payload_rules.rule')} {ruleIndex + 1}
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => removeRule(ruleIndex)}
-              disabled={disabled}
-            >
-              {t('config_management.visual.common.delete')}
-            </Button>
-          </div>
+        <Rule key={rule.id}>
+          <RuleHeader
+            title={`${t('config_management.visual.payload_rules.rule')} ${ruleIndex + 1}`}
+            tools={<RemoveButton onClick={() => removeRule(ruleIndex)} disabled={disabled} />}
+          />
 
-          <div className={styles.blockStack}>
-            <div className={styles.blockLabel}>
-              {t('config_management.visual.payload_rules.models')}
-            </div>
+          <RulePart label={t('config_management.visual.payload_rules.models')}>
             {rule.models.map((model, modelIndex) => (
-              <div key={model.id} className={styles.payloadFilterModelRow}>
+              <div
+                key={model.id}
+                className={cn(ENTRY_ROW, '@2xl:grid-cols-[minmax(0,1fr)_180px_auto]')}
+              >
                 <ExpandableInput
                   placeholder={t('config_management.visual.payload_rules.model_name')}
                   ariaLabel={t('config_management.visual.payload_rules.model_name')}
@@ -92,33 +83,18 @@ export const PayloadFilterRulesEditor = memo(function PayloadFilterRulesEditor({
                     })
                   }
                 />
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={styles.payloadRowActionButton}
+                <RemoveButton
                   onClick={() => removeModel(ruleIndex, modelIndex)}
                   disabled={disabled}
-                >
-                  {t('config_management.visual.common.delete')}
-                </Button>
+                />
               </div>
             ))}
-            <div className={styles.actionRow}>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => addModel(ruleIndex)}
-                disabled={disabled}
-              >
-                {t('config_management.visual.payload_rules.add_model')}
-              </Button>
-            </div>
-          </div>
+            <AddButton onClick={() => addModel(ruleIndex)} disabled={disabled}>
+              {t('config_management.visual.payload_rules.add_model')}
+            </AddButton>
+          </RulePart>
 
-          <div className={styles.blockStack}>
-            <div className={styles.blockLabel}>
-              {t('config_management.visual.payload_rules.remove_params')}
-            </div>
+          <RulePart label={t('config_management.visual.payload_rules.remove_params')}>
             <StringListEditor
               value={rule.params}
               disabled={disabled}
@@ -126,19 +102,17 @@ export const PayloadFilterRulesEditor = memo(function PayloadFilterRulesEditor({
               inputAriaLabel={t('config_management.visual.payload_rules.json_path_filter')}
               onChange={(params) => updateRule(ruleIndex, { params })}
             />
-          </div>
-        </div>
+          </RulePart>
+        </Rule>
       ))}
 
       {rules.length === 0 && (
-        <p className={styles.emptyState}>{t('config_management.visual.payload_rules.no_rules')}</p>
+        <p className="text-sm text-fg-3">{t('config_management.visual.payload_rules.no_rules')}</p>
       )}
 
-      <div className={styles.actionRow}>
-        <Button variant="secondary" size="sm" onClick={addRule} disabled={disabled}>
-          {t('config_management.visual.payload_rules.add_rule')}
-        </Button>
-      </div>
+      <AddButton onClick={addRule} disabled={disabled}>
+        {t('config_management.visual.payload_rules.add_rule')}
+      </AddButton>
     </div>
   );
 });

@@ -16,7 +16,6 @@ const entries: QuotaFileEntry[] = [
 const baseProps = {
   entries,
   displayNameFor: (name: string) => name,
-  resolvedTheme: 'light' as const,
   now: new Date(2026, 6, 29, 12).getTime(),
 };
 
@@ -44,7 +43,7 @@ describe('QuotaTimeline rendering', () => {
     // shortcut back to Today (aria-label/title), but its visible label now
     // reflects the period selected with the previous/next arrows.
     expect(markup).toMatch(
-      /<button type="button" aria-label="[^"]+" title="[^"]+">08\/02<\/button>/
+      /<button type="button"[^>]* aria-label="[^"]+" title="[^"]+"[^>]*>08\/02<\/button>/
     );
   });
 
@@ -102,7 +101,6 @@ describe('QuotaTimeline rendering', () => {
           },
         ],
         displayNameFor: (name: string) => name,
-        resolvedTheme: 'light',
         now: new Date('2099-07-31T04:40:00Z').getTime(),
         initialMode: 'session',
         quotaFor: () => ({ status: 'success', rows }),
@@ -123,7 +121,6 @@ describe('QuotaTimeline rendering', () => {
           },
         ],
         displayNameFor: (name: string) => name,
-        resolvedTheme: 'light',
         now: new Date(2026, 6, 29, 12).getTime(),
         quotaFor: () => ({
           status: 'success',
@@ -147,8 +144,7 @@ describe('QuotaTimeline rendering', () => {
       })
     );
 
-    expect(markup).toContain('role="img"');
-    expect(markup).toContain('08/03 12:00');
+    expect(markup).toMatch(/<button[^>]*aria-label="[^"]*08\/03 12:00/);
   });
 
   test('stays hidden before any credential exposes a usable quota window', () => {
@@ -180,7 +176,7 @@ describe('QuotaTimeline chart note', () => {
     await i18n.changeLanguage('en');
     const markup = render('weekly', 168, new Date(2026, 7, 1, 12).getTime());
     const title = i18n.t('quota_management.windows_title');
-    expect(markup).toMatch(/>07\/26 – 08\/08<\/h3><button type="button" data-info-tip=""/);
+    expect(markup).toMatch(/>07\/26 – 08\/08<\/h3><button type="button"[^>]*data-info-tip=""/);
     expect(markup).toContain(`aria-label="${i18n.t('common.more_info_about', { label: title })}"`);
     // The sentence lives only in the InfoTip's hidden description, not in the legend footer.
     const note = i18n.t('quota_management.windows_note_weekly');

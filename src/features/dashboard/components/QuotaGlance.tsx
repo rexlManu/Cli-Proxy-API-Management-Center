@@ -3,8 +3,20 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Skeleton } from '@/components/ui/Skeleton';
-import { getAuthFileIcon, getTypeLabel } from '@/features/authFiles/constants';
+import { cn } from 'cn';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ayane/card';
+import { Progress } from '@/components/ayane/progress';
+import { Skeleton } from '@/components/ayane/skeleton';
+import {
+  Stat,
+  StatDescription,
+  StatGroup,
+  StatLabel,
+  StatUnit,
+  StatValue,
+} from '@/components/ayane/stat';
+import { ProviderLogo } from '@/components/common/ProviderLogo';
+import { getTypeLabel } from '@/features/authFiles/constants';
 import { classifyQuotaFiles } from '@/features/quota/logic';
 import { useQuotaHistory } from '@/features/quota/hooks/useQuotaHistory';
 import { accountWeights, buildQuotaPool, FORECAST_PROVIDERS } from '@/features/quota/quotaForecast';
@@ -13,19 +25,20 @@ import { useNow } from '@/hooks/useNow';
 import { useQuotaStore } from '@/stores';
 import { normalizeAuthIndex } from '@/utils/authIndex';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
-import type { ResolvedTheme } from '@/types';
 import type { AuthFileItem } from '@/types/authFile';
-import { formatQuotaReset, toneForRemaining } from '../utils';
-import { Meter } from './Meter';
-import styles from './QuotaGlance.module.scss';
+import { formatQuotaReset, toneForRemaining, type MeterTone } from '../utils';
+
+const VALUE_TONES: Partial<Record<MeterTone, string>> = {
+  warning: 'text-warn',
+  critical: 'text-negative',
+};
 
 type QuotaGlanceProps = {
   files: readonly AuthFileItem[];
   accountName: (file: AuthFileItem) => string;
-  resolvedTheme: ResolvedTheme;
 };
 
-export function QuotaGlance({ files, accountName, resolvedTheme }: QuotaGlanceProps) {
+export function QuotaGlance({ files, accountName }: QuotaGlanceProps) {
   const { t, i18n } = useTranslation();
   const now = useNow();
   const { samples, status } = useQuotaHistory();
@@ -58,14 +71,18 @@ export function QuotaGlance({ files, accountName, resolvedTheme }: QuotaGlancePr
   const loading = status === 'loading';
   if (!loading && providers.every(({ pool }) => pool === null)) {
     return (
-      <section className={styles.panel} aria-labelledby="dashboard-quota">
-        <h2 id="dashboard-quota">{t('quota_management.weekly_limit')}</h2>
-        <p className={styles.muted} role="status">
-          {t(
-            status === 'error' ? 'quota_management.history_error' : 'quota_management.history_empty'
-          )}
-        </p>
-      </section>
+      <Card aria-labelledby="dashboard-quota">
+        <CardHeader>
+          <CardTitle id="dashboard-quota">{t('quota_management.weekly_limit')}</CardTitle>
+          <CardDescription role="status">
+            {t(
+              status === 'error'
+                ? 'quota_management.history_error'
+                : 'quota_management.history_empty'
+            )}
+          </CardDescription>
+        </CardHeader>
+      </Card>
     );
   }
 
@@ -77,85 +94,111 @@ export function QuotaGlance({ files, accountName, resolvedTheme }: QuotaGlancePr
   });
 
   return (
-    <section
-      className={styles.grid}
+    <div
+      className={cn(
+        'grid gap-panels',
+        providers.length > 1 && 'lg:grid-cols-2',
+        providers.length > 2 && '2xl:grid-cols-3'
+      )}
+      role="group"
       aria-label={t('quota_management.weekly_limit')}
       aria-busy={loading}
     >
-      {providers.map(({ provider, pool, accounts }) => {
-        const icon = getAuthFileIcon(provider, resolvedTheme);
-        return (
-          <article key={provider} className={styles.panel}>
-            <h2>
-              {icon && <img src={icon} alt="" width={18} height={18} />}
-              <Link to="/quota">{getTypeLabel(t, provider)}</Link>
-              <span className={styles.muted}>{t('quota_management.weekly_limit')}</span>
-            </h2>
-            <div className={styles.summary}>
-              {pool ? (
-                <>
-                  <p>
-                    <strong>{Math.round(pool.remaining)}%</strong>{' '}
+      {providers.map(({ provider, pool, accounts }) => (
+        <Card key={provider} className="min-w-0 gap-3 pb-0">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ProviderLogo provider={provider} />
+              <Link to="/quota" className="inline-flex items-center pointer-coarse:min-h-10">
+                {getTypeLabel(t, provider)}
+              </Link>
+              <span className="text-xs font-normal text-fg-3">
+                {t('quota_management.weekly_limit')}
+              </span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {pool ? (
+              <StatGroup>
+                <Stat>
+                  <StatValue>
+                    {Math.round(pool.remaining)}
+                    <StatUnit>%</StatUnit>
+                  </StatValue>
+                  <StatDescription className="text-fg-3">
                     {t('dashboard.quota_left', { total: pool.capacity })}
-                  </p>
-                  {pool.runsOutMs !== null ? (
-                    <p className={styles.runsOut}>
-                      {t('quota_management.forecast_runs_out')} {dayTime.format(pool.runsOutMs)}
-                    </p>
-                  ) : (
-                    pool.burn !== null && (
-                      <p>
-                        {t('quota_management.forecast_burn')}{' '}
-                        <b>
-                          {t('quota_management.forecast_burn_value', {
+                  </StatDescription>
+                </Stat>
+                {(pool.burn !== null || pool.runsOutMs !== null) && (
+                  <Stat size="sm">
+                    <StatLabel>{t('quota_management.forecast_burn')}</StatLabel>
+                    <StatValue>
+                      {pool.burn === null
+                        ? '–'
+                        : t('quota_management.forecast_burn_value', {
                             value: pool.burn.toFixed(1),
                           })}
-                        </b>
-                      </p>
-                    )
-                  )}
-                </>
-              ) : loading ? (
-                <Skeleton width={160} height={28} />
-              ) : (
-                <p>{t('dashboard.quota_no_reading')}</p>
-              )}
-            </div>
-            <ul className={styles.accounts}>
+                    </StatValue>
+                    {pool.runsOutMs !== null && (
+                      <StatDescription className="text-warn">
+                        {t('quota_management.forecast_runs_out')} {dayTime.format(pool.runsOutMs)}
+                      </StatDescription>
+                    )}
+                  </Stat>
+                )}
+              </StatGroup>
+            ) : loading ? (
+              <Skeleton className="h-12 w-40" />
+            ) : (
+              <p className="text-sm text-fg-3">{t('dashboard.quota_no_reading')}</p>
+            )}
+          </CardContent>
+          <CardContent className="border-t border-line px-0">
+            <ul className="@container divide-y divide-line">
               {accounts.map(({ file, last, capacity }) => {
                 const name = accountName(file);
                 const share = last ? (last.remaining / capacity) * 100 : 0;
+                const tone = toneForRemaining(share);
                 return (
-                  <li key={file.name}>
-                    <span className={styles.name} title={name}>
+                  <li
+                    key={file.name}
+                    className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 @md:flex-nowrap"
+                  >
+                    <span className="min-w-0 flex-1 truncate text-sm text-fg-1" title={name}>
                       {name}
                     </span>
                     {last ? (
                       <>
-                        <Meter
-                          value={share}
-                          tone={toneForRemaining(share)}
-                          ariaLabel={`${name}: ${t('quota_management.weekly_limit')}`}
+                        <Progress
+                          value={Math.max(0, Math.min(100, share))}
+                          tone={tone === 'critical' ? 'negative' : 'neutral'}
+                          aria-label={`${name}: ${t('quota_management.weekly_limit')}`}
+                          className="order-last w-full @md:order-none @md:w-1/4"
                         />
-                        <span className={styles.value}>{Math.round(last.remaining)}%</span>
-                        <span className={styles.reset}>
+                        <span
+                          className={cn(
+                            'w-10 shrink-0 text-right text-sm font-semibold text-fg-1 tabular-nums',
+                            VALUE_TONES[tone]
+                          )}
+                        >
+                          {Math.round(last.remaining)}%
+                        </span>
+                        <span className="shrink-0 text-right text-xs text-fg-3 tabular-nums @md:w-28">
                           {formatQuotaReset(t, last.resetAtMs - now)}
                         </span>
                       </>
                     ) : loading ? (
-                      <Skeleton className={styles.wide} height={8} />
+                      <Skeleton className="h-2 w-1/3" />
                     ) : (
-                      <span className={`${styles.wide} ${styles.muted}`}>
-                        {t('dashboard.quota_no_reading')}
-                      </span>
+                      <span className="text-xs text-fg-3">{t('dashboard.quota_no_reading')}</span>
                     )}
                   </li>
                 );
               })}
             </ul>
-          </article>
-        );
-      })}
-    </section>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
   );
 }

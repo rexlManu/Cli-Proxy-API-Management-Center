@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
+import { Card } from '@/components/ayane/card';
+import { EmptyState } from '@/components/ayane/empty-state';
+import { List, ListRow } from '@/components/ayane/list-row';
 import { Button } from '@/components/ui/Button';
 import { LoadError } from '@/components/ui/LoadError';
-import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import type { ErrorLogFile } from '@/services/api/logs';
 import { formatLogFileMeta } from '../model/logFiles';
-import styles from '../LogsPage.module.scss';
 
 export interface ErrorLogListProps {
   files: readonly ErrorLogFile[];
@@ -36,13 +37,13 @@ export function ErrorLogList({
   }
   if (loading && files.length === 0) {
     return (
-      <div className={styles.fileList} role="status" aria-label={t('common.loading')}>
+      <Card role="status" aria-label={t('common.loading')}>
         {[0, 1, 2].map((index) => (
-          <div key={index} className={styles.fileRow}>
+          <div key={index} className="px-4">
             <Skeleton width="42%" height={14} />
           </div>
         ))}
-      </div>
+      </Card>
     );
   }
   if (files.length === 0) {
@@ -56,21 +57,23 @@ export function ErrorLogList({
     );
   }
   return (
-    <ul className={styles.fileList}>
-      {files.map((file) => (
-        <li key={file.name} className={styles.fileRow}>
-          <div className={styles.fileCopy}>
-            <span className={styles.fileName}>{file.name}</span>
-            <span className={styles.fileMeta}>{formatLogFileMeta(file)}</span>
-          </div>
-          <Button variant="ghost" disabled={disabled} onClick={() => onDownload(file.name)}>
-            {t('logs.error_logs_download')}
-          </Button>
-          <Button variant="secondary" disabled={disabled} onClick={() => onOpen(file)}>
-            {t('logs.error_logs_open')}
-          </Button>
-        </li>
-      ))}
-    </ul>
+    <Card className="py-0">
+      <List>
+        {files.map((file) => (
+          <ListRow key={file.name} size="lg" className="flex-wrap gap-y-2">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5 max-md:basis-full">
+              <span className="font-mono text-sm wrap-anywhere text-fg-1">{file.name}</span>
+              <span className="text-xs text-fg-3 tabular-nums">{formatLogFileMeta(file)}</span>
+            </div>
+            <Button variant="ghost" disabled={disabled} onClick={() => onDownload(file.name)}>
+              {t('logs.error_logs_download')}
+            </Button>
+            <Button variant="secondary" disabled={disabled} onClick={() => onOpen(file)}>
+              {t('logs.error_logs_open')}
+            </Button>
+          </ListRow>
+        ))}
+      </List>
+    </Card>
   );
 }

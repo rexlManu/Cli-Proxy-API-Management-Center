@@ -3,7 +3,6 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import type { RoutingChange, RoutingMember } from '@/types/routing';
 import { SETTING_LABEL_KEYS, formatSettingValue, formatWeightValue } from '../format';
-import styles from '../RoutingPage.module.scss';
 
 export interface ChangeReviewDialogProps {
   open: boolean;
@@ -65,10 +64,12 @@ export function ChangeReviewDialog({
         </>
       }
     >
-      <p className={styles.dialogHint}>{t('routing.review_hint')}</p>
-      <ul className={styles.changeList}>
+      <p className="text-sm text-fg-3">{t('routing.review_hint')}</p>
+      <ul className="flex max-h-[50vh] flex-col divide-y divide-line overflow-y-auto text-sm">
         {changes.map((change, index) => (
-          <li key={index}>{describe(change)}</li>
+          <li key={index} className="py-2 wrap-anywhere text-fg-1">
+            {describe(change)}
+          </li>
         ))}
       </ul>
     </Modal>

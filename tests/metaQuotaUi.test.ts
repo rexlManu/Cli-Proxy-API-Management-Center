@@ -4,11 +4,10 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '@/i18n';
 import type { AuthFileItem, MetaQuotaState } from '@/types';
-import { MetaQuotaBody } from '@/features/quota/providers/meta/MetaQuotaBody';
+import { QuotaDetails } from '@/features/quota/components/QuotaDetails';
 import { META_CONFIG } from '@/features/quota/providers/meta/data';
 import { parseMetaQuotaPayload } from '@/services/api/metaQuota';
 import { metaQuotaResponse } from './fixtures/metaQuota';
-import { QUOTA_CLASS_KEYS, bindQuotaClasses } from '@/features/quota/types';
 import { classifyQuotaFiles, buildTabCounts } from '@/features/quota/logic';
 import { QUOTA_PROVIDER_TYPES } from '@/features/authFiles/constants';
 import {
@@ -18,10 +17,6 @@ import {
 } from '@/stores/useQuotaStore';
 
 const file: AuthFileItem = { name: 'meta-fixture.json', type: 'meta', authIndex: 'fixture-index' };
-const classes = bindQuotaClasses(
-  Object.fromEntries(QUOTA_CLASS_KEYS.map((key) => [key, key])),
-  'test'
-);
 const snapshot = (): MetaQuotaState => ({
   status: 'success',
   data: {
@@ -76,7 +71,7 @@ describe('Muse quota UI integration', () => {
 
   test('converts used percent into remaining meters and displays plan and windows', () => {
     const markup = renderToStaticMarkup(
-      createElement(MetaQuotaBody, { quota: snapshot(), classes })
+      createElement(QuotaDetails, { type: 'meta', quota: snapshot() })
     );
     expect(markup).toContain('Muse fixture plan');
     expect(markup).not.toContain(i18n.t('meta_quota.active'));
@@ -86,24 +81,24 @@ describe('Muse quota UI integration', () => {
     expect(markup.match(/role="meter"/g)).toHaveLength(2);
     expect(markup).toContain('aria-valuenow="100"');
     expect(markup).toContain('aria-valuenow="99"');
-    expect(markup).toContain('scaleX(1)');
-    expect(markup).toContain('scaleX(0.99)');
+    expect(markup).toContain('width:100%');
+    expect(markup).toContain('width:99%');
   });
 
   test.each([true, false])('hides subscription status %s without an empty plan row', (active) => {
     const quota = snapshot();
     quota.data!.isSubscriptionActive = active;
     quota.data!.planName = undefined;
-    const markup = renderToStaticMarkup(createElement(MetaQuotaBody, { quota, classes }));
+    const markup = renderToStaticMarkup(createElement(QuotaDetails, { type: 'meta', quota }));
     expect(markup).not.toContain(i18n.t('meta_quota.active'));
     expect(markup).not.toContain(i18n.t('meta_quota.inactive'));
-    expect(markup).not.toContain('class="codexPlan"');
+    expect(markup).not.toContain('data-slot="quota-facts"');
   });
 
   test('keeps minutes for a window that is not a whole number of hours', () => {
     const quota = snapshot();
     quota.data!.windows[0].durationMinutes = 90;
-    const markup = renderToStaticMarkup(createElement(MetaQuotaBody, { quota, classes }));
+    const markup = renderToStaticMarkup(createElement(QuotaDetails, { type: 'meta', quota }));
     expect(markup).toContain(i18n.t('meta_quota.window_duration', { minutes: 90 }));
   });
 
@@ -111,7 +106,7 @@ describe('Muse quota UI integration', () => {
     const quota = snapshot();
     quota.data!.windows[0].usedPercent = null;
     quota.data!.windows[1].usedPercent = 100;
-    const markup = renderToStaticMarkup(createElement(MetaQuotaBody, { quota, classes }));
+    const markup = renderToStaticMarkup(createElement(QuotaDetails, { type: 'meta', quota }));
     expect(markup).toContain(i18n.t('meta_quota.unknown'));
     expect(markup.match(/role="meter"/g)).toHaveLength(1);
     expect(markup).toContain('aria-valuenow="0"');
@@ -120,7 +115,7 @@ describe('Muse quota UI integration', () => {
   test('renders the key endpoint response as 98% window and 100% weekly remaining', () => {
     const data = parseMetaQuotaPayload(metaQuotaResponse)!;
     const markup = renderToStaticMarkup(
-      createElement(MetaQuotaBody, { quota: META_CONFIG.buildSuccessState(data), classes })
+      createElement(QuotaDetails, { type: 'meta', quota: META_CONFIG.buildSuccessState(data) })
     );
     expect(markup).toContain('Muse Code Everyday Usage');
     expect(markup).toContain('aria-valuenow="98"');
@@ -134,7 +129,7 @@ describe('Muse quota UI integration', () => {
     const data = parseMetaQuotaPayload({ api_key: 'LLM|fixture-only' })!;
     const quota = META_CONFIG.buildSuccessState(data);
     expect(quota.status).toBe('success');
-    const markup = renderToStaticMarkup(createElement(MetaQuotaBody, { quota, classes }));
+    const markup = renderToStaticMarkup(createElement(QuotaDetails, { type: 'meta', quota }));
     expect(markup).toContain(i18n.t('meta_quota.empty_data'));
     expect(markup).toContain(i18n.t('meta_quota.window'));
     expect(markup).toContain(i18n.t('meta_quota.weekly'));

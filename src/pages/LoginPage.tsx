@@ -1,27 +1,23 @@
-import { useEffect, useMemo, useRef, useState, useCallback, type FocusEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Select } from '@/components/ui/Select';
-import { useAuthStore, useLanguageStore } from '@/stores';
+import { BrandMark } from '@/components/common/BrandMark';
+import { Card, CardContent, CardHeader } from '@/components/ayane/card';
+import { Spinner } from '@/components/ayane/spinner';
+import { useAuthStore } from '@/stores';
 import {
   getLoginTransitionTimings,
   useLoginTransitionStore,
 } from '@/stores/useLoginTransitionStore';
 import { prefersReducedMotion } from '@/hooks/motion';
 import { detectApiBaseFromLocation, normalizeApiBase } from '@/utils/connection';
-import { LANGUAGE_LABEL_KEYS, LANGUAGE_ORDER } from '@/utils/constants';
-import { isSupportedLanguage } from '@/utils/language';
 import type { ApiError } from '@/types';
 import { LegacyBackendError } from '@/services/api/legacyBackendProbe';
 import { LoginForm } from './login/LoginForm';
-import { PixelCat, type CatGaze } from './login/PixelCat';
+import { LoginPreferences } from './login/LoginPreferences';
 import { resolveLoginRedirect } from '@/router/loginRedirect';
-import styles from './LoginPage.module.scss';
 
 export type LoginPhase = 'idle' | 'connecting' | 'success' | 'exiting';
-
-/** 语言下拉层最小宽度：最长的语言名（繁體中文（台灣））单行显示 */
-const LANGUAGE_DROPDOWN_MIN_WIDTH = 180;
 
 /**
  * 将 API 错误转换为本地化的用户友好消息
@@ -93,8 +89,6 @@ export function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const language = useLanguageStore((state) => state.language);
-  const setLanguage = useLanguageStore((state) => state.setLanguage);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const login = useAuthStore((state) => state.login);
   const restoreSession = useAuthStore((state) => state.restoreSession);
@@ -118,9 +112,6 @@ export function LoginPage() {
   );
   const [autoLoginSuccess, setAutoLoginSuccess] = useState(false);
   const [error, setError] = useState('');
-  // Opening the panel with a saved session is routine, so the cat is already there.
-  const [assembleCat] = useState(!autoLoading);
-  const [gaze, setGaze] = useState<CatGaze>(null);
 
   const startReveal = useLoginTransitionStore((state) => state.startReveal);
   const exitTimersRef = useRef<number[]>([]);
@@ -147,23 +138,6 @@ export function LoginPage() {
       }, hold + timings.exit);
     },
     [navigate, startReveal]
-  );
-  const languageOptions = useMemo(
-    () =>
-      LANGUAGE_ORDER.map((lang) => ({
-        value: lang,
-        label: t(LANGUAGE_LABEL_KEYS[lang]),
-      })),
-    [t]
-  );
-  const handleLanguageChange = useCallback(
-    (selectedLanguage: string) => {
-      if (!isSupportedLanguage(selectedLanguage)) {
-        return;
-      }
-      setLanguage(selectedLanguage);
-    },
-    [setLanguage]
   );
 
   useEffect(() => {
@@ -239,46 +213,25 @@ export function LoginPage() {
 
   const showSplash = autoLoading || autoLoginSuccess;
 
-  const followFocus = (event: FocusEvent) => {
-    const { target } = event;
-    if (!(target instanceof HTMLInputElement)) setGaze(null);
-    else if (target.type === 'url') setGaze('url');
-    else setGaze(target.name === 'cpa-management-key' ? 'key' : null);
-  };
-
   return (
-    <div className={styles.container} data-phase={phase === 'exiting' ? 'exiting' : undefined}>
-      <div className={styles.brandPanel}>
-        <PixelCat
-          assemble={assembleCat}
-          gaze={gaze}
-          eyesClosed={phase === 'idle' && gaze === 'key' && managementKey !== '' && !showKey}
-          sparkle={phase === 'success' || phase === 'exiting' || autoLoginSuccess}
-        />
-      </div>
-
-      <div className={styles.formPanel}>
-        {showSplash ? (
-          <main className={`${styles.main} ${styles.splash}`}>
-            <h1 className={styles.title}>{t('title.abbr')}</h1>
-            <p role="status">{t(autoLoginSuccess ? 'common.connected' : 'login.submitting')}</p>
-            <div className={styles.splashLoader} aria-hidden="true">
-              <div className={styles.splashLoaderBar} />
-            </div>
-          </main>
-        ) : (
-          <>
-            <Select
-              className={styles.languageSelect}
-              dropdownMinWidth={LANGUAGE_DROPDOWN_MIN_WIDTH}
-              value={language}
-              options={languageOptions}
-              onChange={handleLanguageChange}
-              fullWidth={false}
-              ariaLabel={t('language.switch')}
-            />
-            <main className={styles.main} onFocus={followFocus} onBlur={() => setGaze(null)}>
-              <h1 className={styles.title}>{t('title.abbr')}</h1>
+    <div
+      className="flex min-h-dvh flex-col px-4 pt-safe pb-safe transition-opacity duration-(--t-slow) ease-ui data-exiting:opacity-0"
+      data-exiting={phase === 'exiting' || undefined}
+    >
+      {showSplash ? null : <LoginPreferences />}
+      <main className="m-auto flex w-full max-w-95 flex-col items-center py-6">
+        <Card className="w-full">
+          <CardHeader className="flex items-center gap-3">
+            <BrandMark className="size-8 shrink-0" />
+            <h1 className="text-xl font-semibold text-fg-1">{t('title.abbr')}</h1>
+          </CardHeader>
+          <CardContent>
+            {showSplash ? (
+              <p role="status" className="flex items-center gap-2 text-sm text-fg-3">
+                <Spinner aria-hidden />
+                {t(autoLoginSuccess ? 'common.connected' : 'login.submitting')}
+              </p>
+            ) : (
               <LoginForm
                 apiBase={apiBase}
                 detectedBase={detectedBase}
@@ -296,10 +249,10 @@ export function LoginPage() {
                 onRememberPasswordChange={setRememberPassword}
                 onSubmit={handleSubmit}
               />
-            </main>
-          </>
-        )}
-      </div>
+            )}
+          </CardContent>
+        </Card>
+      </main>
     </div>
   );
 }

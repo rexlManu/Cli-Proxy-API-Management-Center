@@ -51,7 +51,10 @@ export function useReorderMotion(
       const x = previous.left + (shown.left - next.left) - next.left;
       const y = previous.top + (shown.top - next.top) - next.top;
       if (Math.abs(x) < 1 && Math.abs(y) < 1) continue;
-      row.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], {
+      // Sheets are translucent: a travelling row is opaque, so it does not mix with those it passes.
+      const backgroundColor = 'var(--solid-1)';
+      const from = { transform: `translate(${x}px, ${y}px)`, backgroundColor };
+      row.animate([from, { transform: 'none', backgroundColor }], {
         id: MOTION_ID,
         duration: 260,
         easing: 'cubic-bezier(0.16, 1, 0.3, 1)',

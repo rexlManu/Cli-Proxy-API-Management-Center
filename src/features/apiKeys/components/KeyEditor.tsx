@@ -1,5 +1,10 @@
-import { useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cn } from 'cn';
+import { FieldError, FieldGroup } from '@/components/ayane/field';
+import { Input as NumberInput } from '@/components/ayane/input';
+import { InputGroupButton } from '@/components/ayane/input-group';
+import { ProviderLogo } from '@/components/common/ProviderLogo';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -11,6 +16,7 @@ import { ApiKeyStrengthMeter } from '@/features/config/components/blocks/ApiKeyS
 import type { KeyPolicy } from '@/services/api/clientKeys';
 import type { ExternalProxy } from '@/services/api/externalProxies';
 import { generateSecureApiKey } from '@/utils/apiKey';
+import { maskApiKey } from '@/utils/format';
 import { getErrorMessage } from '@/utils/helpers';
 import { isValidApiKeyCharset } from '@/utils/validation';
 import {
@@ -25,11 +31,12 @@ import {
 } from '../model';
 import { LimitFields } from './LimitFields';
 import { ruleSummary } from './ruleSummary';
-import styles from '../ApiKeysPage.module.scss';
 
 export interface KeyAccountOption {
   id: string;
   name: string;
+  /** Provider key for the logo. Left out for accounts that no longer exist. */
+  type?: string;
   provider: string;
   disabled: boolean;
   /** Current usage, such as "5h 40% · weekly 12%". Empty when unknown. */
@@ -52,6 +59,49 @@ interface KeyEditorProps {
 const rulesOf = ({ weight, limits }: AccountDraft) => ({ weight, ...limits });
 const hasInvalidLimit = ({ limits }: AccountDraft) =>
   Object.values(limits).some((value) => !isValidLimit(value));
+
+/** A titled part of the form, set apart by a hairline. */
+function EditorSection({
+  title,
+  hint,
+  action,
+  children,
+}: {
+  title: string;
+  hint: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3 border-t border-line pt-5">
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h3 id={id} className="text-base">
+            {title}
+          </h3>
+          {action}
+        </div>
+        <p className="text-xs text-pretty text-fg-3">{hint}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Name and facts of an account or proxy. */
+function RowText({ name, lines }: { name: string; lines: string[] }) {
+  return (
+    <span className="flex min-w-0 flex-col wrap-anywhere">
+      <span className="font-medium">{name}</span>
+      {lines.filter(Boolean).map((line) => (
+        <span key={line} className="text-xs text-fg-3 tabular-nums">
+          {line}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 /** Mount with a new key per opening, so the draft always starts from the stored policy. */
 export function KeyEditor({
@@ -160,10 +210,9 @@ export function KeyEditor({
     });
 
   const weightField = (id: string, name: string) => (
-    <label className={styles.weightField}>
+    <label className="flex items-center gap-2 text-xs font-medium text-fg-2">
       {t('client_keys.weight')}
-      <input
-        className="input"
+      <NumberInput
         type="number"
         min={0}
         max={100}
@@ -172,6 +221,7 @@ export function KeyEditor({
         value={draft.accounts[id].weight}
         disabled={saving}
         aria-label={`${name}: ${t('client_keys.weight')}`}
+        className="w-16 tabular-nums"
         onChange={(event) => updateAccount(id, { weight: event.target.value })}
       />
     </label>
@@ -184,35 +234,37 @@ export function KeyEditor({
       size="lg"
       closeDisabled={saving}
       title={apiKey === null ? t('client_keys.add') : t('client_keys.edit')}
+      description={apiKey === null ? undefined : maskApiKey(apiKey)}
       footer={
-        <div className={styles.editorFooter}>
-          {error && (
-            <div className={styles.editorError} role="alert">
+        <>
+          {error ? (
+            <FieldError className="min-w-0 flex-1 self-center wrap-anywhere max-sm:order-last">
               {error}
-            </div>
-          )}
-          <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
+            </FieldError>
+          ) : null}
+          <Button variant="ghost" onClick={onClose} disabled={saving}>
             {t('common.cancel')}
           </Button>
           <Button onClick={() => void handleSave()} loading={saving}>
             {t('common.save')}
           </Button>
-        </div>
+        </>
       }
     >
-      <div className={styles.editor}>
-        <Input
-          label={t('client_keys.label')}
-          placeholder={t('config_management.visual.api_keys.name_placeholder')}
-          value={draft.label}
-          maxLength={100}
-          disabled={saving}
-          onChange={(event) => setDraft({ ...draft, label: event.target.value })}
-        />
+      <div className="flex flex-col gap-5">
+        <FieldGroup>
+          <Input
+            label={t('client_keys.label')}
+            placeholder={t('config_management.visual.api_keys.name_placeholder')}
+            value={draft.label}
+            maxLength={100}
+            autoFocus
+            disabled={saving}
+            onChange={(event) => setDraft({ ...draft, label: event.target.value })}
+          />
 
-        {apiKey === null && (
-          <div>
-            <div className={styles.newKeyRow}>
+          {apiKey === null ? (
+            <div className="flex flex-col gap-2">
               <Input
                 label={t('config_management.visual.api_keys.input_label')}
                 value={keyValue}
@@ -220,22 +272,21 @@ export function KeyEditor({
                 spellCheck={false}
                 disabled={saving}
                 onChange={(event) => setKeyValue(event.target.value)}
+                rightElement={
+                  <InputGroupButton
+                    disabled={saving}
+                    onClick={() => setKeyValue(generateSecureApiKey())}
+                  >
+                    {t('config_management.visual.api_keys.generate')}
+                  </InputGroupButton>
+                }
               />
-              <Button
-                variant="secondary"
-                disabled={saving}
-                onClick={() => setKeyValue(generateSecureApiKey())}
-              >
-                {t('config_management.visual.api_keys.generate')}
-              </Button>
+              <ApiKeyStrengthMeter value={keyValue} />
             </div>
-            <ApiKeyStrengthMeter value={keyValue} />
-          </div>
-        )}
+          ) : null}
+        </FieldGroup>
 
-        <section className={styles.editorSection}>
-          <h3>{t('client_keys.limits')}</h3>
-          <p>{t('client_keys.limits_hint')}</p>
+        <EditorSection title={t('client_keys.limits')} hint={t('client_keys.limits_hint')}>
           <LimitFields
             explain
             groupLabel={t('client_keys.limits')}
@@ -245,11 +296,12 @@ export function KeyEditor({
               setDraft({ ...draft, limits: { ...draft.limits, [field]: value } })
             }
           />
-        </section>
+        </EditorSection>
 
-        <section className={styles.editorSection}>
-          <div className={styles.sectionHead}>
-            <h3>{t('client_keys.accounts')}</h3>
+        <EditorSection
+          title={t('client_keys.accounts')}
+          hint={t('client_keys.accounts_hint')}
+          action={
             <ToggleSwitch
               checked={draft.restrict}
               disabled={saving}
@@ -257,32 +309,42 @@ export function KeyEditor({
               labelPosition="left"
               onChange={(restrict) => setDraft({ ...draft, restrict })}
             />
-          </div>
-          {!draft.restrict && (
-            <button
-              type="button"
-              className={styles.listToggle}
+          }
+        >
+          {!draft.restrict ? (
+            <Button
+              variant="secondary"
               aria-expanded={listOpen}
+              className="self-start"
               onClick={() => setListOpen((open) => !open)}
             >
               {t('client_keys.rules_per_account')}
-              <IconChevronDown size={16} aria-hidden="true" />
-            </button>
-          )}
-          {showList && (
-            <>
-              <p>{t('client_keys.accounts_hint')}</p>
-              <ul className={styles.accountList}>
-                {options.map((account) => {
-                  const values = draft.accounts[account.id];
-                  if (!values) return null;
-                  const usable = !draft.restrict || values.selected;
-                  const expanded = usable && openRules.has(account.id);
-                  const title = (
-                    <span className={styles.accountName}>
-                      <span>{account.name}</span>
-                      <small>
-                        {[
+              <IconChevronDown className={listOpen ? 'rotate-180' : undefined} />
+            </Button>
+          ) : null}
+          {showList ? (
+            <ul className="flex flex-col divide-y divide-line ay-row">
+              {options.map((account) => {
+                const values = draft.accounts[account.id];
+                if (!values) return null;
+                const usable = !draft.restrict || values.selected;
+                const expanded = usable && openRules.has(account.id);
+                const title = (
+                  <span
+                    className={cn(
+                      'flex min-w-0 items-center gap-2.5',
+                      usable ? 'text-fg-1' : 'text-fg-3'
+                    )}
+                  >
+                    {account.type ? (
+                      <ProviderLogo provider={account.type} />
+                    ) : (
+                      <span className="size-5 shrink-0" />
+                    )}
+                    <RowText
+                      name={account.name}
+                      lines={[
+                        [
                           account.provider,
                           account.disabled && known.has(account.id)
                             ? t('client_keys.disabled')
@@ -290,108 +352,109 @@ export function KeyEditor({
                           account.usage,
                         ]
                           .filter(Boolean)
-                          .join(' · ')}
-                      </small>
-                      {usable && <small>{ruleSummary(t, rulesOf(values))}</small>}
-                    </span>
-                  );
-                  return (
-                    <li key={account.id} className={usable ? undefined : styles.accountOff}>
-                      <div className={styles.accountRow}>
-                        {draft.restrict ? (
-                          <SelectionCheckbox
-                            checked={values.selected}
-                            disabled={saving}
-                            ariaLabel={account.name}
-                            label={title}
-                            onChange={(selected) => updateAccount(account.id, { selected })}
-                          />
-                        ) : (
-                          title
-                        )}
-                        {usable && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            aria-expanded={expanded}
-                            aria-label={`${account.name}: ${t('client_keys.rules')}`}
-                            onClick={() => toggleRules(account.id)}
-                          >
-                            {t('client_keys.rules')}
-                          </Button>
-                        )}
-                      </div>
-                      {expanded && (
-                        <div className={styles.accountRules}>
-                          {weightField(account.id, account.name)}
-                          <LimitFields
-                            groupLabel={account.name}
-                            values={values.limits}
-                            disabled={saving}
-                            onChange={(field, value) =>
-                              updateAccount(account.id, {
-                                limits: { ...values.limits, [field]: value },
-                              })
-                            }
-                          />
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
-          )}
-        </section>
-
-        {externals.length > 0 && (
-          <section className={styles.editorSection}>
-            <h3>{t('nav.external_proxies')}</h3>
-            <p>{t('client_keys.external_hint')}</p>
-            <ul className={styles.accountList}>
-              {externals.map((proxy) => {
-                const { selected, scope } = draft.accounts[proxy.id];
+                          .join(' · '),
+                        usable ? ruleSummary(t, rulesOf(values)) : '',
+                      ]}
+                    />
+                  </span>
+                );
                 return (
-                  <li key={proxy.id} className={selected ? undefined : styles.accountOff}>
-                    <div className={styles.accountRow}>
-                      <SelectionCheckbox
-                        checked={selected}
-                        disabled={saving}
-                        ariaLabel={proxy.name}
-                        label={
-                          <span className={styles.accountName}>
-                            <span>{proxy.name}</span>
-                            <small>{proxy.detail}</small>
-                          </span>
-                        }
-                        onChange={(next) => updateAccount(proxy.id, { selected: next })}
-                      />
-                      {selected && (
-                        <span className={styles.accountControls}>
-                          <Select
-                            size="sm"
-                            value={scope}
-                            disabled={saving}
-                            ariaLabel={`${proxy.name}: ${t('client_keys.external_scope')}`}
-                            options={EXTERNAL_SCOPES.map((value) => ({
-                              value,
-                              label: t(`client_keys.external_scope_${value}`),
-                            }))}
-                            onChange={(next) =>
-                              updateAccount(proxy.id, { scope: next as ExternalScope })
-                            }
-                          />
-                          {weightField(proxy.id, proxy.name)}
-                        </span>
+                  <li key={account.id}>
+                    <div className="flex min-h-12 items-center justify-between gap-3 px-3 py-2">
+                      {draft.restrict ? (
+                        <SelectionCheckbox
+                          checked={values.selected}
+                          disabled={saving}
+                          ariaLabel={account.name}
+                          label={title}
+                          className="flex-1 pointer-coarse:min-h-10"
+                          onChange={(selected) => updateAccount(account.id, { selected })}
+                        />
+                      ) : (
+                        title
                       )}
+                      {usable ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-expanded={expanded}
+                          aria-label={`${account.name}: ${t('client_keys.rules')}`}
+                          onClick={() => toggleRules(account.id)}
+                        >
+                          {t('client_keys.rules')}
+                          <IconChevronDown className={expanded ? 'rotate-180' : undefined} />
+                        </Button>
+                      ) : null}
                     </div>
+                    {expanded ? (
+                      <div className="flex flex-col items-start gap-4 border-t border-line p-3 *:w-full">
+                        {weightField(account.id, account.name)}
+                        <LimitFields
+                          groupLabel={account.name}
+                          values={values.limits}
+                          disabled={saving}
+                          onChange={(field, value) =>
+                            updateAccount(account.id, {
+                              limits: { ...values.limits, [field]: value },
+                            })
+                          }
+                        />
+                      </div>
+                    ) : null}
                   </li>
                 );
               })}
             </ul>
-          </section>
-        )}
+          ) : null}
+        </EditorSection>
+
+        {externals.length > 0 ? (
+          <EditorSection title={t('nav.external_proxies')} hint={t('client_keys.external_hint')}>
+            <ul className="flex flex-col divide-y divide-line ay-row">
+              {externals.map((proxy) => {
+                const { selected, scope } = draft.accounts[proxy.id];
+                return (
+                  <li
+                    key={proxy.id}
+                    className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2"
+                  >
+                    <SelectionCheckbox
+                      checked={selected}
+                      disabled={saving}
+                      ariaLabel={proxy.name}
+                      className="flex-1 basis-48 pointer-coarse:min-h-10"
+                      label={
+                        <span className={selected ? 'text-fg-1' : 'text-fg-3'}>
+                          <RowText name={proxy.name} lines={[proxy.detail]} />
+                        </span>
+                      }
+                      onChange={(next) => updateAccount(proxy.id, { selected: next })}
+                    />
+                    {selected ? (
+                      <span className="flex items-center gap-4 max-sm:w-full max-sm:justify-between">
+                        <Select
+                          value={scope}
+                          disabled={saving}
+                          fullWidth={false}
+                          ariaLabel={`${proxy.name}: ${t('client_keys.external_scope')}`}
+                          options={EXTERNAL_SCOPES.map((value) => ({
+                            value,
+                            label: t(`client_keys.external_scope_${value}`),
+                          }))}
+                          className="w-36"
+                          onChange={(next) =>
+                            updateAccount(proxy.id, { scope: next as ExternalScope })
+                          }
+                        />
+                        {weightField(proxy.id, proxy.name)}
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </EditorSection>
+        ) : null}
       </div>
     </Sheet>
   );

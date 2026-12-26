@@ -1,29 +1,39 @@
-import { useId, type ComponentProps, type InputHTMLAttributes, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useId,
+  type ComponentProps,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from 'react';
+import { cn } from 'cn';
+import { Card, CardContent, CardHeader } from '@/components/ayane/card';
+import { FieldError } from '@/components/ayane/field';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from '@/components/ayane/input-group';
 import { Collapsible } from '@/components/ui/Collapsible';
 import { Select, type SelectOption } from '@/components/ui/Select';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { InfoTip } from '@/components/ui/Tooltip';
 import { configFieldDomId } from '../../searchIndex';
-import styles from './Field.module.scss';
 
-/** 搜索跳转的脉冲高亮 class（useFieldJump 命令式挂载/移除）。 */
-export const FIELD_HIGHLIGHT_CLASS: string = styles.fieldHighlightActive;
+/** The wash on the row a search result opened. useFieldJump adds it and takes it away. */
+export const FIELD_HIGHLIGHT_CLASS = 'bg-brand-a16';
 
-/**
- * 表单控件宿主 class：区块编辑器内 :global(.input/.form-group/...) 覆盖的作用域根。
- * SettingsSection 自动挂载；脱离分区渲染表单块（如 Modal 内容）时手动挂。
- */
-export const FIELDS_ROOT_CLASS: string = styles.fieldsRoot;
-
-const cx = (...classes: Array<string | false | undefined>) => classes.filter(Boolean).join(' ');
+/** A sheet inside a sheet would show, so lists in a disclosure render as plain rows. */
+const InsideSheet = createContext(false);
 
 /* ======================================================================
    设置行：开关 / 输入 / 下拉 / 区块编辑器共用同一副骨架——
    左列「标题（+ InfoTip）+ 错误」，右列控件；只有控件槽的内容不同。
-   行直接排在页面上，只用一条分隔线隔开，没有容器。
+   行排在一张卡片里，只用一条分隔线隔开。
 
    说明文字（description / hint）默认不占版面：标题后挂一个 InfoTip 承载，
-   同时以视觉隐藏的元素留在 DOM 里，控件的 aria-describedby 照旧指向它。
+   同时以 sr-only 副本留在 DOM 里，控件的 aria-describedby 照旧指向它。
    需要常驻页面的说明（安全提示、不可逆后果）传 keepDescriptionVisible / keepHintVisible。
    错误始终可见。
    ====================================================================== */
@@ -31,17 +41,15 @@ const cx = (...classes: Array<string | false | undefined>) => classes.filter(Boo
 /** 说明文字：默认进 InfoTip + 视觉隐藏副本；keepVisible 时照旧作为可见的一行。 */
 function DescriptionText({
   id,
-  className,
   keepVisible,
   children,
 }: {
   id?: string;
-  className?: string;
   keepVisible: boolean;
   children: ReactNode;
 }) {
   return (
-    <div id={id} className={cx(className, !keepVisible && 'visually-hidden-focusable')}>
+    <div id={id} className={keepVisible ? 'max-w-2xl text-xs wrap-anywhere text-fg-3' : 'sr-only'}>
       {children}
     </div>
   );
@@ -85,6 +93,16 @@ function describedBy(ids: SettingIds, description: ReactNode, error?: string) {
 type RowKind = 'toggle' | 'input' | 'block';
 type ControlSize = 'sm' | 'md' | 'lg';
 
+/** The control's column. Below 512px it goes under the label instead. */
+const CONTROL_COLUMN: Record<ControlSize, string> = {
+  sm: '@lg:grid-cols-[minmax(0,1fr)_min(160px,42%)]',
+  md: '@lg:grid-cols-[minmax(0,1fr)_min(280px,50%)]',
+  lg: '@lg:grid-cols-[minmax(0,1fr)_min(400px,58%)]',
+};
+
+/** The highlight fades out through this transition; the row itself never moves. */
+const ROW = 'relative min-w-0 scroll-my-6 px-4 transition-colors duration-(--t-slow)';
+
 function SettingRow({
   fieldId,
   label,
@@ -107,44 +125,38 @@ function SettingRow({
   return (
     <div
       id={configFieldDomId(fieldId)}
-      className={cx(
-        styles.row,
-        kind === 'toggle' && styles.rowToggle,
-        kind === 'block' && styles.rowBlock,
-        size && styles[`size_${size}`]
+      data-slot="setting-row"
+      data-size={size}
+      className={cn(
+        ROW,
+        'grid items-center gap-x-6',
+        kind === 'toggle' && 'min-h-11 grid-cols-[minmax(0,1fr)_auto] py-2.5',
+        kind === 'input' && 'min-h-11 gap-y-2 py-3 @lg:py-1.75',
+        kind === 'block' && 'gap-y-3 py-3',
+        size && CONTROL_COLUMN[size]
       )}
     >
-      <div className={styles.rowCopy}>
-        <div className={styles.rowLabelLine}>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="min-w-0 text-sm font-medium wrap-anywhere text-fg-1">
           {labelFor ? (
-            <label id={ids.labelId} htmlFor={labelFor} className={styles.rowLabel}>
+            <label id={ids.labelId} htmlFor={labelFor}>
               {label}
             </label>
           ) : (
-            <span id={ids.labelId} className={styles.rowLabel}>
-              {label}
-            </span>
+            <span id={ids.labelId}>{label}</span>
           )}
           {description && !keepDescriptionVisible ? (
             <InfoTip content={description} label={label} descriptionId={ids.hintId} />
           ) : null}
         </div>
         {description ? (
-          <DescriptionText
-            id={ids.hintId}
-            className={styles.rowDescription}
-            keepVisible={keepDescriptionVisible}
-          >
+          <DescriptionText id={ids.hintId} keepVisible={keepDescriptionVisible}>
             {description}
           </DescriptionText>
         ) : null}
-        {error ? (
-          <div id={ids.errorId} className={styles.rowError}>
-            {error}
-          </div>
-        ) : null}
+        {error ? <FieldError id={ids.errorId}>{error}</FieldError> : null}
       </div>
-      <div className={styles.rowControl}>{control}</div>
+      <div className="min-w-0">{control}</div>
     </div>
   );
 }
@@ -215,10 +227,10 @@ export function TextSetting({
       size={size}
       labelFor={ids.controlId}
       control={
-        <>
-          <input
+        // Always a group: a field that gains or loses its adornment while typing keeps focus.
+        <InputGroup role="presentation">
+          <InputGroupInput
             id={ids.controlId}
-            className={cx('input', adornment ? styles.inputWithAdornment : undefined)}
             type={type}
             value={value}
             placeholder={placeholder}
@@ -231,8 +243,12 @@ export function TextSetting({
             aria-describedby={describedBy(ids, copy.description, copy.error)}
             onChange={(event) => onChange(event.target.value)}
           />
-          {adornment ? <span className={styles.adornment}>{adornment}</span> : null}
-        </>
+          {adornment ? (
+            <InputGroupAddon align="inline-end">
+              <InputGroupText>{adornment}</InputGroupText>
+            </InputGroupAddon>
+          ) : null}
+        </InputGroup>
       }
     />
   );
@@ -263,8 +279,6 @@ export function SelectSetting<T extends string>({
       control={
         <Select
           id={ids.controlId}
-          className={styles.selectControl}
-          fullWidth
           value={value}
           options={options}
           disabled={disabled}
@@ -324,13 +338,16 @@ export function LinkSetting({ children, ...copy }: SettingCopy & { children: Rea
 /** 自带标题区的区块（如插件源认证编辑器）：只提供锚点与整行单元格，不渲染标题。 */
 export function SettingCell({ fieldId, children }: { fieldId: string; children: ReactNode }) {
   return (
-    <div id={configFieldDomId(fieldId)} className={cx(styles.row, styles.rowCell)}>
+    <div id={configFieldDomId(fieldId)} data-slot="setting-row" className={cn(ROW, 'py-3')}>
       {children}
     </div>
   );
 }
 
-/** 设置组：可选的组标题 + 一列设置行。输入行在窄容器里改为上下堆叠（容器查询）。 */
+/**
+ * 设置组：可选的组标题 + 一列设置行。自成一张卡片；在折叠组里则是卡片中的一段。
+ * 输入行在窄容器里改为上下堆叠（容器查询）。
+ */
 export function SettingList({
   title,
   description,
@@ -344,44 +361,96 @@ export function SettingList({
   keepDescriptionVisible?: boolean;
   children: ReactNode;
 }) {
-  // 有组标题才是带名分区；无标题时只是一个列表容器。
-  const Group = title ? 'section' : 'div';
-  return (
-    <Group className={cx(styles.group, title && styles.groupTitled)}>
-      {title ? (
-        <header className={styles.groupHeader}>
-          <div className={styles.groupTitleLine}>
-            <h3 className={styles.groupTitle}>{title}</h3>
-            {description && !keepDescriptionVisible ? (
-              <InfoTip content={description} label={title} />
-            ) : null}
-          </div>
-          {description && keepDescriptionVisible ? (
-            <p className={styles.groupDescription}>{description}</p>
-          ) : null}
-        </header>
+  const insideSheet = useContext(InsideSheet);
+  const heading = title ? (
+    <>
+      <div className="min-w-0">
+        <h3
+          className={cn(
+            'inline',
+            insideSheet ? 'text-xs font-medium text-fg-3' : 'text-base font-semibold tracking-tight'
+          )}
+        >
+          {title}
+        </h3>
+        {description && !keepDescriptionVisible ? (
+          <InfoTip content={description} label={title} />
+        ) : null}
+      </div>
+      {description && keepDescriptionVisible ? (
+        <p className="max-w-2xl text-xs text-fg-3">{description}</p>
       ) : null}
-      <div className={styles.list}>{children}</div>
-    </Group>
+    </>
+  ) : null;
+  const rows = (
+    <div data-slot="setting-list" className="@container min-w-0 divide-y divide-line">
+      {children}
+    </div>
+  );
+
+  if (insideSheet) {
+    // 有组标题才是带名分区；无标题时只是一个列表容器。
+    const Group = title ? 'section' : 'div';
+    return (
+      <Group className="min-w-0">
+        {heading ? (
+          <header className="flex flex-col gap-0.5 px-4 pt-4 pb-1">{heading}</header>
+        ) : null}
+        {rows}
+      </Group>
+    );
+  }
+  return (
+    <Card className={cn('gap-0 overflow-hidden pb-0', !heading && 'pt-0')}>
+      {heading ? <CardHeader className="pb-3">{heading}</CardHeader> : null}
+      <CardContent className={cn('px-0', heading && 'border-t border-line')}>{rows}</CardContent>
+    </Card>
   );
 }
 
-/** Settings few people need: a row that opens in place, without a box around it. */
-export function SettingDisclosure({ className, ...props }: ComponentProps<typeof Collapsible>) {
-  return <Collapsible {...props} className={cx(styles.disclosure, className)} />;
+/** One sheet for the disclosures of a section, a line between them. */
+export function SettingDisclosures({ children }: { children: ReactNode }) {
+  return <Card className="gap-0 divide-y divide-line overflow-hidden py-0">{children}</Card>;
+}
+
+/** Settings few people need: a row of `SettingDisclosures` that opens in place. */
+export function SettingDisclosure({
+  label,
+  children,
+  ...props
+}: Omit<ComponentProps<typeof Collapsible>, 'flush'>) {
+  return (
+    <Collapsible
+      {...props}
+      flush
+      className="p-1"
+      label={<span className="text-base font-semibold tracking-tight">{label}</span>}
+    >
+      <div className="@container -mx-1 mt-1 -mb-1 divide-y divide-line border-t border-line">
+        <InsideSheet value>{children}</InsideSheet>
+      </div>
+    </Collapsible>
+  );
 }
 
 /* ---------- 布局与区块编辑器内部原语 ---------- */
 
 export function FieldGrid({ children }: { children: ReactNode }) {
-  return <div className={styles.fieldGrid}>{children}</div>;
+  return (
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-3">
+      {children}
+    </div>
+  );
 }
 
 // Stable, stateless anchor around a searchable block that is not a setting row
 // (payload rule groups). Search jumps target its DOM id and pulse-highlight it.
 export function FieldAnchor({ fieldId, children }: { fieldId: string; children: ReactNode }) {
   return (
-    <div id={configFieldDomId(fieldId)} className={styles.fieldAnchor}>
+    <div
+      id={configFieldDomId(fieldId)}
+      className="min-w-0 scroll-my-6 transition-colors duration-(--t-slow)"
+    >
       {children}
     </div>
   );
@@ -390,7 +459,7 @@ export function FieldAnchor({ fieldId, children }: { fieldId: string; children: 
 /** 独立的可见提示行（折叠组正文开头的作用域说明等）；需要关联控件时传 id 供 aria-describedby 引用。 */
 export function FieldHint({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <div id={id} className={styles.fieldHint}>
+    <div id={id} className="px-4 py-3 text-xs text-fg-3">
       {children}
     </div>
   );
@@ -424,9 +493,9 @@ export function FieldShell({
   children: ReactNode;
 }) {
   return (
-    <div className={styles.fieldShell}>
-      <div className={styles.fieldLabelLine}>
-        <label id={labelId} htmlFor={htmlFor} className={styles.fieldLabel}>
+    <div className="relative flex min-w-0 flex-col gap-1.5">
+      <div className="min-w-0 text-xs font-medium text-fg-2">
+        <label id={labelId} htmlFor={htmlFor}>
           {label}
         </label>
         {hint && !keepHintVisible ? (
@@ -434,13 +503,9 @@ export function FieldShell({
         ) : null}
       </div>
       {children}
-      {error ? (
-        <div id={errorId} className="error-box">
-          {error}
-        </div>
-      ) : null}
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
       {hint && (keepHintVisible || hintId) ? (
-        <DescriptionText id={hintId} className={styles.fieldHint} keepVisible={keepHintVisible}>
+        <DescriptionText id={hintId} keepVisible={keepHintVisible}>
           {hint}
         </DescriptionText>
       ) : null}

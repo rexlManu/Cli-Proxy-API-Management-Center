@@ -1,6 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { IconChevronDown } from '@/components/ui/icons';
-import styles from './sharedForm.module.scss';
+import { Collapsible } from '@/components/ui/Collapsible';
 
 interface FormSectionProps {
   title: string;
@@ -12,14 +11,21 @@ interface FormSectionProps {
 export function FormSection({ title, count, children }: FormSectionProps) {
   const headingId = useId();
   return (
-    <section className={styles.section} aria-labelledby={headingId}>
-      <h3 id={headingId} className={styles.sectionHeading}>
+    <section className="flex min-w-0 flex-col gap-3" aria-labelledby={headingId}>
+      <h3 id={headingId} className="text-base">
         {title}
-        {count !== undefined && <span className={styles.count}>{count}</span>}
+        {count !== undefined ? (
+          <span className="ml-2 text-xs font-normal text-fg-3 tabular-nums">{count}</span>
+        ) : null}
       </h3>
       {children}
     </section>
   );
+}
+
+/** One row per rare group of fields, split by hairlines. */
+export function DisclosureGroup({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col divide-y divide-line ay-row">{children}</div>;
 }
 
 interface FormDisclosureProps {
@@ -30,26 +36,11 @@ interface FormDisclosureProps {
   children: ReactNode;
 }
 
-/**
- * Disclosure row built on `<details>`: content stays in the DOM while
- * closed (find-in-page, static rendering), and hosts group rows with `.disclosureGroup`.
- */
-export function FormDisclosure({
-  label,
-  count,
-  defaultOpen = false,
-  children,
-}: FormDisclosureProps) {
+/** A foldable group of fields. Its content stays in the DOM while closed. */
+export function FormDisclosure({ label, count, defaultOpen, children }: FormDisclosureProps) {
   return (
-    <details className={styles.disclosure} open={defaultOpen || undefined}>
-      <summary className={styles.disclosureSummary}>
-        <span className={styles.disclosureLabel}>{label}</span>
-        {count !== undefined && count !== null && count !== '' ? (
-          <span className={styles.count}>{count}</span>
-        ) : null}
-        <IconChevronDown size={15} className={styles.disclosureChevron} aria-hidden="true" />
-      </summary>
-      <div className={styles.disclosureBody}>{children}</div>
-    </details>
+    <Collapsible label={label} hint={count} defaultOpen={defaultOpen}>
+      <div className="flex min-w-0 flex-col gap-4 pt-1">{children}</div>
+    </Collapsible>
   );
 }

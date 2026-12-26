@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState } from '@/components/ayane/empty-state';
+import { Spinner } from '@/components/ayane/spinner';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { pluginsApi } from '@/services/api';
 import { useAuthStore } from '@/stores';
@@ -12,7 +13,6 @@ import {
   PLUGIN_RESOURCES_REFRESH_EVENT,
   resolvePluginAssetURL,
 } from './pluginResources';
-import styles from './PluginResourcePage.module.scss';
 
 const hasStatus = (error: unknown, status: number) => isRecord(error) && error.status === status;
 
@@ -87,33 +87,32 @@ export function PluginResourcePage() {
 
   const iframeSrc = resource ? resolvePluginAssetURL(resource.menu.path, apiBase) : '';
 
+  const state = loading ? (
+    <p role="status" className="flex items-center gap-2 text-fg-3">
+      <Spinner size="sm" aria-hidden />
+      {t('common.loading')}
+    </p>
+  ) : error ? (
+    <EmptyState title={t('plugin_resource.unavailable')} description={error} />
+  ) : !resource ? (
+    <EmptyState
+      title={t('plugin_resource.not_found')}
+      description={t('plugin_resource.not_found_desc')}
+    />
+  ) : !iframeSrc ? (
+    <EmptyState
+      title={t('plugin_resource.empty_src')}
+      description={t('plugin_resource.empty_src_desc')}
+    />
+  ) : null;
+
   return (
-    <div className={styles.page}>
-      {loading ? (
-        <div className={styles.stateShell}>
-          <div className={styles.statusPanel}>{t('common.loading')}</div>
-        </div>
-      ) : error ? (
-        <div className={styles.stateShell}>
-          <EmptyState title={t('plugin_resource.unavailable')} description={error} />
-        </div>
-      ) : !resource ? (
-        <div className={styles.stateShell}>
-          <EmptyState
-            title={t('plugin_resource.not_found')}
-            description={t('plugin_resource.not_found_desc')}
-          />
-        </div>
-      ) : !iframeSrc ? (
-        <div className={styles.stateShell}>
-          <EmptyState
-            title={t('plugin_resource.empty_src')}
-            description={t('plugin_resource.empty_src_desc')}
-          />
-        </div>
+    <div className="flex min-h-0 w-full min-w-0 flex-1">
+      {state || !resource ? (
+        <div className="flex flex-1 items-center justify-center p-6">{state}</div>
       ) : (
         <iframe
-          className={styles.frame}
+          className="h-full w-full min-w-0 flex-1 border-0 bg-solid-1"
           src={iframeSrc}
           title={resource.label}
           referrerPolicy="no-referrer"

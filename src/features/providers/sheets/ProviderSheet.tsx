@@ -159,7 +159,7 @@ export function ProviderSheet({
 
   const footer = isForm ? (
     <>
-      <Button variant="secondary" onClick={() => void handleCancel()} disabled={submitting}>
+      <Button variant="ghost" onClick={() => void handleCancel()} disabled={submitting}>
         {backToPicker ? t('common.back') : t('common.cancel')}
       </Button>
       <Button type="submit" form={formId} disabled={submitDisabled} loading={submitting}>

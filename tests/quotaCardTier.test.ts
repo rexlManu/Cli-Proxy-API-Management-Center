@@ -1,20 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import {
   XAI_SUPERGROK_HEAVY_LIMIT_CENTS,
-  planValueClassForTier,
   resolveAntigravityCardTier,
   resolveClaudeCardTier,
   resolveCodexCardTier,
   resolveKimiCardTier,
   resolveXaiCardTier,
 } from '@/features/quota/cardTier';
-import { QUOTA_CLASS_KEYS, bindQuotaClasses } from '@/features/quota/types';
 import type { XaiBillingSummary } from '@/types';
-
-const classes = bindQuotaClasses(
-  Object.fromEntries(QUOTA_CLASS_KEYS.map((key) => [key, key])),
-  'test-host'
-);
 
 const billing = (overrides: Partial<XaiBillingSummary> = {}): XaiBillingSummary => ({
   mode: 'billing',
@@ -103,11 +96,5 @@ describe('quota plan tier ladder', () => {
     // The monthly-limit fallback agrees with the subscription interface.
     expect(resolveXaiCardTier(billing({ monthlyLimitCents: 15_000 }))).toBe('premium');
     expect(resolveXaiCardTier(billing({ monthlyLimitCents: 3_000 }))).toBe('standard');
-  });
-
-  test('the plan text class follows the tier', () => {
-    expect(planValueClassForTier('flagship', classes)).toBe('elitePlanValue');
-    expect(planValueClassForTier('premium', classes)).toBe('premiumPlanValue');
-    expect(planValueClassForTier('standard', classes)).toBe('codexPlanValue');
   });
 });

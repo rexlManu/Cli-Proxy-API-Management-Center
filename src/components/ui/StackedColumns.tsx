@@ -1,14 +1,6 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { cn } from 'cn';
 import { packColumns, stackedColumnCount, updateStackedHeights } from './cardLayout';
-import styles from './StackedColumns.module.scss';
 
 export interface StackedColumnsItem {
   key: string;
@@ -22,11 +14,10 @@ export interface StackedColumnsItem {
 
 export interface StackedColumnsProps {
   items: StackedColumnsItem[];
-  /** False renders the items as plain children of `className` (for example a CSS grid). */
+  /** False is an even grid: every card in a row is as tall as the row. */
   stacked: boolean;
   minColumnWidth: number;
   gap: number;
-  className?: string;
 }
 
 /**
@@ -35,13 +26,7 @@ export interface StackedColumnsProps {
  * one container in every layout and are only positioned, so neither repacking nor switching
  * layouts remounts a card, and the DOM (and Tab) order is the list order.
  */
-export function StackedColumns({
-  items,
-  stacked,
-  minColumnWidth,
-  gap,
-  className,
-}: StackedColumnsProps) {
+export function StackedColumns({ items, stacked, minColumnWidth, gap }: StackedColumnsProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const elementsRef = useRef(new Map<string, HTMLElement>());
   const settledRef = useRef<ReadonlyMap<string, boolean>>(new Map());
@@ -114,16 +99,6 @@ export function StackedColumns({
   );
 
   const positioned = stacked && width > 0;
-  // Cards travel to a new place only once the first layout has been painted.
-  const [painted, setPainted] = useState(false);
-  useEffect(() => {
-    if (!positioned) {
-      setPainted(false);
-      return;
-    }
-    const frame = requestAnimationFrame(() => setPainted(true));
-    return () => cancelAnimationFrame(frame);
-  }, [positioned]);
   const columnCount = positioned ? stackedColumnCount(width, minColumnWidth, gap) : 1;
   const columnWidth = (width - gap * (columnCount - 1)) / columnCount;
   const known = items
@@ -137,21 +112,21 @@ export function StackedColumns({
     gap
   );
 
-  const classNames = [stacked ? styles.columns : '', className ?? ''].filter(Boolean).join(' ');
   return (
     <div
       ref={containerRef}
-      className={classNames || undefined}
+      // One column in the normal flow until the container is measured.
+      className={!stacked ? 'grid' : positioned ? 'relative' : 'flex flex-col'}
       style={
-        stacked
-          ? ({
-              '--stacked-gap': `${gap}px`,
-              height: positioned ? `${packed.height}px` : undefined,
-            } as CSSProperties)
-          : undefined
+        !stacked
+          ? {
+              gap: `${gap}px`,
+              gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minColumnWidth}px), 1fr))`,
+            }
+          : positioned
+            ? { height: `${packed.height}px` }
+            : { gap: `${gap}px` }
       }
-      data-positioned={positioned ? '' : undefined}
-      data-moves={positioned && painted ? '' : undefined}
     >
       {items.map((item, index) => {
         const { column, top } = packed.positions[index];
@@ -160,7 +135,7 @@ export function StackedColumns({
             key={item.key}
             ref={attachItem}
             data-stacked-key={item.key}
-            className={styles.item}
+            className={cn('min-w-0', positioned && 'absolute top-0 left-0')}
             style={
               positioned
                 ? {

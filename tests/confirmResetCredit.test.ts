@@ -45,8 +45,8 @@ test('defaults to earliest expiry while retaining the original reset numbers', a
   expect(markup).toMatch(/<span id="[^"]+" hidden="">Consumes the selected manual reset/);
   expect(markup).toContain('aria-describedby');
   expect(markup.indexOf('Reset 2')).toBeLessThan(markup.indexOf('Reset 1'));
-  expect(markup.match(/checked=""/g)).toHaveLength(1);
-  expect(markup.indexOf('checked=""')).toBeLessThan(markup.indexOf('Reset 2'));
+  expect(markup.match(/ checked=""/g)).toHaveLength(1);
+  expect(markup.indexOf(' checked=""')).toBeLessThan(markup.indexOf('Reset 2'));
   await options.onConfirm();
   expect(redeem.mock.calls).toEqual([['first']]);
 });

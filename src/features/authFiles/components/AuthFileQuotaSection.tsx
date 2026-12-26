@@ -1,3 +1,4 @@
+import { QuotaDetails } from '@/features/quota/components/QuotaDetails';
 import { QuotaErrorMessage } from '@/features/quota/components/QuotaErrorMessage';
 import { useCallback, useEffect, useRef } from 'react';
 import { useQuotaActions } from '@/features/quota/hooks/useQuotaActions';
@@ -14,12 +15,8 @@ import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { isRuntimeOnlyAuthFile, type QuotaProviderType } from '@/features/authFiles/constants';
 import { Button } from '@/components/ui/Button';
 import { IconRefreshCw } from '@/components/ui/icons';
-import { bindQuotaClasses } from '@/features/quota/types';
 import { QUOTA_ADAPTERS, type QuotaCardState } from '@/features/quota/providers';
 import { hasClaudeUsageData } from '@/features/quota/providers/claude/data';
-import styles from './AuthFileQuota.module.scss';
-
-const compactQuotaClasses = bindQuotaClasses(styles, 'AuthFileQuota.module.scss');
 
 const assertNever = (value: never): never => {
   throw new Error(`Unsupported quota type: ${value}`);
@@ -134,7 +131,6 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
   const resetQuotaAction =
     adapter.resetQuota && showResetQuotaAction ? (
       <Button
-        type="button"
         variant="secondary"
         size="sm"
         onClick={() => {
@@ -145,42 +141,39 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
         title={t('codex_quota.reset_button')}
         aria-label={t('codex_quota.reset_button')}
       >
-        {!resettingQuota && <IconRefreshCw size={14} />}
+        {!resettingQuota && <IconRefreshCw />}
         {t('codex_quota.reset_button')}
       </Button>
     ) : undefined;
 
   return (
-    <div className={styles.quotaSection}>
+    <div className="flex flex-col gap-3">
       {quotaStatus === 'loading' ? (
-        <div className={styles.quotaMessage}>{t(`${adapter.i18nPrefix}.loading`)}</div>
+        <div className="text-fg-3">{t(`${adapter.i18nPrefix}.loading`)}</div>
       ) : quotaStatus === 'error' && quota ? (
-        <div className={styles.quotaError}>
+        <div className="wrap-anywhere text-negative">
           <QuotaErrorMessage quota={quota} i18nPrefix={adapter.i18nPrefix} />
         </div>
       ) : quota && !retainedClaudeUsage ? (
-        <adapter.Body quota={quota} classes={compactQuotaClasses} />
+        <QuotaDetails type={quotaType} quota={quota} />
       ) : !retainedClaudeUsage ? (
-        <div className={styles.quotaMessage}>{t('auth_files.quota_unknown')}</div>
+        <div className="text-fg-3">{t('auth_files.quota_unknown')}</div>
       ) : null}
-      {retainedClaudeUsage && quota && <adapter.Body quota={quota} classes={compactQuotaClasses} />}
+      {retainedClaudeUsage && quota && <QuotaDetails type={quotaType} quota={quota} />}
       {!file.disabled && (
-        <div className={styles.quotaCardActions}>
+        <div className="flex flex-wrap gap-2">
           {resetQuotaAction}
-          {
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => void refreshQuotaForFile()}
-              disabled={!canRefreshQuota || quotaStatus === 'loading'}
-              loading={quotaStatus === 'loading'}
-              title={t('auth_files.quota_refresh_hint')}
-            >
-              {quotaStatus !== 'loading' && <IconRefreshCw size={14} />}
-              {t('auth_files.quota_refresh_single')}
-            </Button>
-          }
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void refreshQuotaForFile()}
+            disabled={!canRefreshQuota || quotaStatus === 'loading'}
+            loading={quotaStatus === 'loading'}
+            title={t('auth_files.quota_refresh_hint')}
+          >
+            {quotaStatus !== 'loading' && <IconRefreshCw />}
+            {t('auth_files.quota_refresh_single')}
+          </Button>
         </div>
       )}
     </div>

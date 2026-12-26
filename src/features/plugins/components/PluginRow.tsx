@@ -1,26 +1,15 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/Button';
-import { Skeleton } from '@/components/ui/Skeleton';
-import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
-import { IconPlug } from '@/components/ui/icons';
+import { Badge } from '@/components/ayane/badge';
+import { Skeleton } from '@/components/ayane/skeleton';
+import { Spinner } from '@/components/ayane/spinner';
 import { ActionMenu } from '@/components/ui/ActionMenu';
+import { Button } from '@/components/ui/Button';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import type { PluginListEntry } from '@/types';
 import { getPluginTitle } from '../pluginResources';
 import { formatPluginVersion } from '../pluginStoreEntries';
 import { PLUGIN_STATUS_LABEL_KEY, PLUGIN_STATUS_TONE, type PluginRowStatus } from '../pluginStatus';
-import styles from './PluginRow.module.scss';
-
-export function PluginLogo({ src, size = 20 }: { src: string; size?: number }) {
-  const [failed, setFailed] = useState(false);
-  const showImage = Boolean(src) && !failed;
-
-  return showImage ? (
-    <img src={src} alt="" onError={() => setFailed(true)} />
-  ) : (
-    <IconPlug size={size} />
-  );
-}
+import { PluginLogo } from './PluginLogo';
 
 export interface PluginRowUpdate {
   from: string;
@@ -44,6 +33,7 @@ interface PluginRowProps {
   onDelete: () => void;
 }
 
+/** On phones the switch stays beside the name and the buttons take the line below. */
 export function PluginRow({
   plugin,
   logo,
@@ -66,33 +56,34 @@ export function PluginRow({
   ].filter(Boolean);
   // The switch says on or off and the page says when all plugins are off; the rest needs a word.
   const showStatus = !['active', 'disabled', 'paused'].includes(status);
+  const tone = PLUGIN_STATUS_TONE[status];
 
   return (
-    <article className={styles.row}>
-      <div className={styles.logo} aria-hidden="true">
-        <PluginLogo key={logo} src={logo} />
-      </div>
+    <div
+      role="listitem"
+      className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 px-4 py-3 md:grid-cols-[auto_minmax(0,1fr)_auto_auto]"
+    >
+      <PluginLogo key={logo} src={logo} />
 
-      <div className={styles.text}>
-        <h2 className={styles.name}>{title}</h2>
-        <p className={styles.meta}>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <h2 className="min-w-0 text-base font-semibold wrap-anywhere text-fg-1">{title}</h2>
           {showStatus ? (
-            <span
-              className={
-                PLUGIN_STATUS_TONE[status] === 'warning' ? styles.warning : styles.statusText
-              }
-              role="status"
-            >
+            <Badge role="status" variant={tone === 'warning' ? 'warn' : 'default'}>
+              {tone === 'pending' ? <Spinner size="sm" aria-hidden /> : null}
               {t(PLUGIN_STATUS_LABEL_KEY[status])}
-            </span>
+            </Badge>
           ) : null}
-          {meta.length > 0 ? <span>{meta.join(' · ')}</span> : null}
-        </p>
+        </div>
+        {meta.length > 0 ? (
+          <p className="text-xs wrap-anywhere text-fg-3 tabular-nums">{meta.join(' · ')}</p>
+        ) : null}
       </div>
 
-      <div className={styles.actions}>
+      <div className="flex flex-wrap items-center gap-2 max-md:col-span-2 max-md:col-start-2 max-md:row-start-2">
         {update ? (
           <Button
+            variant="secondary"
             loading={update.installing}
             disabled={update.disabled}
             title={update.blockedReason || undefined}
@@ -101,7 +92,7 @@ export function PluginRow({
             {t('plugin_store.update_to', { version: formatPluginVersion(update.to) })}
           </Button>
         ) : null}
-        <Button variant="secondary" onClick={onConfigure} disabled={disabled}>
+        <Button variant="ghost" onClick={onConfigure} disabled={disabled}>
           {t('plugin_management.edit_config')}
         </Button>
         <ActionMenu
@@ -117,7 +108,7 @@ export function PluginRow({
           ]}
         />
       </div>
-      <span className={styles.toggle}>
+      <span className="flex items-center justify-end max-md:col-start-3 max-md:row-start-1">
         <ToggleSwitch
           checked={checked}
           onChange={onToggle}
@@ -125,17 +116,17 @@ export function PluginRow({
           ariaLabel={`${title}: ${t('plugin_management.enabled')}`}
         />
       </span>
-    </article>
+    </div>
   );
 }
 
 export function PluginRowSkeleton() {
   return (
-    <div className={styles.row} aria-hidden="true">
-      <Skeleton width={40} height={40} />
-      <div className={styles.text}>
-        <Skeleton width="32%" height={14} />
-        <Skeleton width="48%" height={12} />
+    <div className="flex items-center gap-3 px-4 py-3" aria-hidden="true">
+      <Skeleton className="size-9" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <Skeleton className="h-3.5 w-1/3" />
+        <Skeleton className="h-3 w-1/2" />
       </div>
     </div>
   );

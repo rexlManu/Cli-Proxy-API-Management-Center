@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { Card, CardContent } from '@/components/ayane/card';
+import { Skeleton } from '@/components/ayane/skeleton';
+import { SegmentedControl, type SegmentOption } from '@/components/ayane/toggle-group';
 import { LoadError } from '@/components/ui/LoadError';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
@@ -39,7 +42,6 @@ import { useSourceSearch } from './hooks/useSourceSearch';
 import { ConfigSearch } from './components/ConfigSearch';
 import { DiffModal } from './components/DiffModal';
 import { FloatingSaveBar } from './components/FloatingSaveBar';
-import { ModeSwitch } from './components/ModeSwitch';
 import { SectionNav } from './components/SectionNav';
 import { SourcePanel, SourceSearchBar } from './components/SourcePanel';
 import { SectionAdvanced } from './components/sections/SectionAdvanced';
@@ -49,7 +51,6 @@ import { SectionLogging } from './components/sections/SectionLogging';
 import { SectionNetwork } from './components/sections/SectionNetwork';
 import { SectionPayload } from './components/sections/SectionPayload';
 import { SectionStreaming } from './components/sections/SectionStreaming';
-import styles from './ConfigPage.module.scss';
 
 const SKELETON_ROWS = 6;
 
@@ -66,7 +67,7 @@ export function ConfigPage() {
   const showNotification = useNotificationStore((state) => state.showNotification);
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
   const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const isMobile = useMediaQuery('(max-width: 767px)');
 
   const {
     visualValues,
@@ -309,23 +310,27 @@ export function ConfigPage() {
     }
   };
 
+  const modeOptions: SegmentOption<ConfigEditorMode>[] = [
+    { value: 'visual', label: t('config_management.mode.visual') },
+    { value: 'source', label: t('config_management.mode.source') },
+  ];
   const loadingFirst = doc.loading && !doc.content;
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>{t('config_management.title')}</h1>
-        <ModeSwitch
-          mode={mode}
-          disabled={doc.saving || doc.loading || doc.diffModalOpen || doc.recoveryRequired}
-          onChange={handleModeChange}
-        />
-      </header>
+    <div className="flex flex-col gap-panels pb-(--config-action-bar-height)">
+      <PageHeader
+        title={t('config_management.title')}
+        meta={disableControls ? <span role="status">{t(status.labelKey)}</span> : undefined}
+        actions={
+          <SegmentedControl
+            options={modeOptions}
+            value={mode}
+            onValueChange={handleModeChange}
+            disabled={doc.saving || doc.loading || doc.diffModalOpen || doc.recoveryRequired}
+            aria-label={t('config_management.mode.label')}
+          />
+        }
+      />
 
-      {disableControls ? (
-        <p className={styles.status} role="status">
-          {t(status.labelKey)}
-        </p>
-      ) : null}
       {doc.error || blockingParseError ? (
         <LoadError
           message={
@@ -347,7 +352,7 @@ export function ConfigPage() {
           )}
 
           {mode === 'visual' ? (
-            <div className={styles.layout}>
+            <div className="grid items-start gap-x-6 gap-y-3 md:grid-cols-[160px_minmax(0,1fr)] lg:grid-cols-[184px_minmax(0,1fr)] lg:gap-x-8">
               <SectionNav
                 active={activeSection}
                 errorCounts={errorCounts}
@@ -357,20 +362,13 @@ export function ConfigPage() {
                 onChange={handleSectionChange}
               />
               <div
-                className={styles.panel}
+                className="min-w-0"
                 role={isMobile ? undefined : 'tabpanel'}
                 id={configPanelDomId(activeSection)}
                 aria-labelledby={isMobile ? undefined : configTabDomId(activeSection)}
                 aria-busy={loadingFirst || undefined}
               >
-                {loadingFirst
-                  ? Array.from({ length: SKELETON_ROWS }, (_, index) => (
-                      <div key={index} className={styles.skeleton} aria-hidden="true">
-                        <Skeleton width="28%" height={14} />
-                        <Skeleton width="32%" height={36} />
-                      </div>
-                    ))
-                  : renderActiveSection()}
+                {loadingFirst ? <LoadingRows /> : renderActiveSection()}
               </div>
             </div>
           ) : (
@@ -405,5 +403,20 @@ export function ConfigPage() {
         loading={doc.saving}
       />
     </div>
+  );
+}
+
+function LoadingRows() {
+  return (
+    <Card className="py-0" aria-hidden="true">
+      <CardContent className="divide-y divide-line px-0">
+        {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+          <div key={index} className="flex min-h-11 items-center justify-between gap-6 px-4">
+            <Skeleton className="h-3.5 w-1/4" />
+            <Skeleton className="h-7.5 w-1/3" />
+          </div>
+        ))}
+      </CardContent>
+    </Card>
   );
 }

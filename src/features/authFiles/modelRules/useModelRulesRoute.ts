@@ -3,13 +3,8 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
-import type { AuthFileItem, ResolvedTheme } from '@/types';
-import {
-  buildOAuthProviderOptions,
-  getAuthFileIcon,
-  getTypeLabel,
-  normalizeProviderKey,
-} from '../constants';
+import type { AuthFileItem } from '@/types';
+import { buildOAuthProviderOptions, getTypeLabel, normalizeProviderKey } from '../constants';
 import type { ProviderRailItem } from './ModelRulesWorkspace';
 import type { ModelRulesKind } from './useModelRulesData';
 
@@ -137,11 +132,7 @@ export type RailSource = {
  * 导轨条目：**已保存过配置**的 provider 在前，其余按预设顺序跟在后面。
  * 排序只看基线、不看草稿——否则用户一敲键盘，正在点的那一项就会从指针下面跳走。
  */
-export const buildRailItems = (
-  source: RailSource,
-  t: TFunction,
-  resolvedTheme: ResolvedTheme
-): ProviderRailItem[] => {
+export const buildRailItems = (source: RailSource, t: TFunction): ProviderRailItem[] => {
   const candidates = new Set<string>();
   Object.keys(source.excluded).forEach((value) => candidates.add(value));
   Object.keys(source.modelAlias).forEach((value) => candidates.add(value));
@@ -158,7 +149,6 @@ export const buildRailItems = (
   const items = buildOAuthProviderOptions(candidates).map((key) => ({
     key,
     label: getTypeLabel(t, key),
-    icon: getAuthFileIcon(key, resolvedTheme),
     count: source.counts[key] ?? 0,
     dirty: dirty.has(key),
     idle: !known.has(key),

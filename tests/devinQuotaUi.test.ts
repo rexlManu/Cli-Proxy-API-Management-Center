@@ -5,8 +5,7 @@ import i18n from '@/i18n';
 import type { AuthFileItem, DevinQuotaState } from '@/types';
 import { readDevinQuotaResponse } from '@/services/api/devinQuota';
 import { DEVIN_CONFIG } from '@/features/quota/providers/devin/data';
-import { DevinQuotaBody } from '@/features/quota/providers/devin/DevinQuotaBody';
-import { QUOTA_CLASS_KEYS, bindQuotaClasses } from '@/features/quota/types';
+import { QuotaDetails } from '@/features/quota/components/QuotaDetails';
 import { classifyQuotaFiles, buildTabCounts } from '@/features/quota/logic';
 import { QUOTA_PROVIDER_TYPES } from '@/features/authFiles/constants';
 import { buildTimelineLane, projectLane } from '@/features/quota/quotaTimelineModel';
@@ -35,10 +34,6 @@ const livePayload = {
     },
   },
 };
-const classes = bindQuotaClasses(
-  Object.fromEntries(QUOTA_CLASS_KEYS.map((key) => [key, key])),
-  'test'
-);
 const snapshot = (): DevinQuotaState => ({
   status: 'success',
   ...readDevinQuotaResponse(livePayload, observedAtMs),
@@ -61,33 +56,33 @@ describe('Devin quota UI integration', () => {
 
   test('renders both remaining meters, independent resets and plan without observation time', () => {
     const markup = renderToStaticMarkup(
-      createElement(DevinQuotaBody, { quota: snapshot(), classes })
+      createElement(QuotaDetails, { type: 'devin', quota: snapshot() })
     );
     expect(markup).toContain(i18n.t('devin_quota.daily'));
     expect(markup).toContain(i18n.t('devin_quota.weekly'));
     expect(markup.match(/role="meter"/g)).toHaveLength(2);
     expect(markup).toContain('aria-valuenow="0"');
     expect(markup).toContain('aria-valuenow="80"');
-    expect(markup).toContain('scaleX(0)');
-    expect(markup).toContain('scaleX(0.8)');
+    expect(markup).toContain('width:0%');
+    expect(markup).toContain('width:80%');
     expect(markup).toContain('Pro');
     expect(markup).toContain('01/02');
     expect(markup).toContain('01/08');
     expect(markup).not.toContain('01/01');
-    expect(markup).not.toContain(classes.quotaMessage);
+    expect(markup).not.toContain('data-slot="quota-message"');
   });
 
   test('does not render an unknown observation time message', () => {
     const quota = { ...snapshot(), observedAtMs: null };
-    const markup = renderToStaticMarkup(createElement(DevinQuotaBody, { quota, classes }));
+    const markup = renderToStaticMarkup(createElement(QuotaDetails, { type: 'devin', quota }));
     expect(markup).not.toContain(i18n.t('devin_quota.observed_unknown'));
-    expect(markup).not.toContain(classes.quotaMessage);
+    expect(markup).not.toContain('data-slot="quota-message"');
   });
 
   test('renders missing quota as unavailable, not a zero-percent reading', () => {
     const quota = snapshot();
     quota.windows[0] = { ...quota.windows[0], remainingPercent: null, resetAtMs: null };
-    const markup = renderToStaticMarkup(createElement(DevinQuotaBody, { quota, classes }));
+    const markup = renderToStaticMarkup(createElement(QuotaDetails, { type: 'devin', quota }));
     expect(markup).toContain(i18n.t('devin_quota.unavailable'));
     expect(markup).toContain(i18n.t('devin_quota.reset_unknown'));
     expect(markup).not.toContain('aria-valuenow="0"');

@@ -1,24 +1,31 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ayane/button';
 import { useNotificationStore } from '@/stores';
 import { IconAlertTriangle, IconCheckCircle2, IconInfo, IconX } from '@/components/ui/icons';
 import { NOTIFICATION_DURATION_MS } from '@/utils/constants';
 import type { Notification } from '@/types';
 import { createNotificationTimer } from './notificationTimer';
-import styles from './NotificationContainer.module.scss';
 
 interface AnimatedNotification extends Notification {
   isExiting?: boolean;
 }
 
-// Matches the exit transition; each card owns and cleans up its removal timer.
-const EXIT_DURATION_MS = 160;
+// Matches --t-base of the fade; each card owns and cleans up its removal timer.
+const EXIT_DURATION_MS = 180;
 
 const notificationIcons = {
   success: IconCheckCircle2,
   info: IconInfo,
   warning: IconAlertTriangle,
   error: IconInfo,
+};
+
+const iconTones = {
+  success: 'text-positive',
+  info: 'text-fg-3',
+  warning: 'text-warn',
+  error: 'text-negative',
 };
 
 function NotificationCard({
@@ -74,7 +81,7 @@ function NotificationCard({
   return (
     <div
       ref={cardRef}
-      className={`${styles.notification} ${styles[type] ?? ''}`}
+      className="pointer-events-auto flex w-fit max-w-full shrink-0 items-start gap-2.5 ay-float py-1.5 pr-1.5 pl-3 text-sm text-fg-1 transition-opacity duration-(--t-base) ease-ui data-exiting:pointer-events-none data-exiting:opacity-0 sm:max-w-104 starting:opacity-0"
       data-exiting={isExiting || undefined}
       aria-hidden={isExiting || undefined}
       inert={isExiting || undefined}
@@ -94,26 +101,24 @@ function NotificationCard({
         dismiss(true);
       }}
     >
-      <span className={styles.icon} aria-hidden="true">
-        <Icon size={18} />
-      </span>
+      <Icon size={16} aria-hidden="true" className={`mt-1.5 shrink-0 ${iconTones[type]}`} />
       <div
-        className={styles.message}
+        className="min-w-0 flex-1 py-1 wrap-anywhere whitespace-pre-wrap"
         role={type === 'error' ? 'alert' : 'status'}
         aria-atomic="true"
       >
-        <span className="visually-hidden">{t(`notification.type_${type}`)}: </span>
+        <span className="sr-only">{t(`notification.type_${type}`)}: </span>
         {message}
       </div>
-      <button
-        type="button"
-        className={styles.closeButton}
+      <Button
+        variant="ghost"
+        size="icon-sm"
         onClick={(event) => dismiss(event.detail === 0)}
         disabled={isExiting}
         aria-label={t('common.close')}
       >
-        <IconX size={16} />
-      </button>
+        <IconX />
+      </Button>
     </div>
   );
 }
@@ -145,7 +150,7 @@ export function NotificationContainer() {
 
   return (
     <section
-      className={styles.container}
+      className="pointer-events-none fixed inset-x-0 top-0 z-60 flex max-h-dvh flex-col items-center gap-2 overflow-y-auto px-4 pt-safe pb-6 empty:hidden"
       aria-label={t('notification.region_label')}
       onFocusCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {

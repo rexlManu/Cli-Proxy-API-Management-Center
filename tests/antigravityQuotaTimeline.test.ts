@@ -95,7 +95,6 @@ describe('Antigravity grouped timeline', () => {
           entries: [{ type: 'antigravity', file: { name: 'account.json', type: 'antigravity' } }],
           quotaFor: () => quota,
           displayNameFor: () => accountName,
-          resolvedTheme: 'light',
           now,
           initialMode,
         })
@@ -107,8 +106,10 @@ describe('Antigravity grouped timeline', () => {
       ]) {
         expect(markup).toContain(`title="${label}">${label}</span>`);
         // Credential is the primary line; the group follows on its own line.
-        expect(markup).toContain(
-          `title="${accountName}">${accountName}</span><span>${initialMode === 'session' ? '5h' : '7d'}</span></div><span title="${label}">${label}</span>`
+        expect(markup).toMatch(
+          new RegExp(
+            `title="${accountName}">${accountName}</span><span[^>]*>${initialMode === 'session' ? '5h' : '7d'}</span></div><span[^>]*title="${label}">${label}</span>`
+          )
         );
       }
       expect(

@@ -1,10 +1,10 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Input } from '@/components/ayane/input';
 import { OAUTH_PROVIDER_PRESETS } from '@/features/authFiles/constants';
 import { ErrorRulesEditor } from '@/features/providers/sheets/forms/ErrorRulesEditor';
 import type { OAuthChannelRules } from '@/types/visualConfig';
 import { FieldShell } from '../fields/FieldPrimitives';
-import styles from './Blocks.module.scss';
 
 export function OAuthErrorRulesEditor({
   value,
@@ -25,13 +25,12 @@ export function OAuthErrorRulesEditor({
   const channel = current?.channel ?? normalized;
   const options = new Set([...OAUTH_PROVIDER_PRESETS, ...value.map((group) => group.channel)]);
   return (
-    <div className={styles.blockStack}>
+    <div className="flex flex-col gap-3">
       <FieldShell
         label={t('config_management.visual.additions.oauthErrorRules.channel')}
         htmlFor={listId + '-channel'}
       >
-        <input
-          className="input"
+        <Input
           id={listId + '-channel'}
           list={listId}
           value={selection}

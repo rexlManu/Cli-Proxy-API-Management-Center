@@ -1,8 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Input } from '@/components/ayane/input';
+import { Textarea } from '@/components/ayane/textarea';
+import { IconButton } from '@/components/providers/IconButton';
+import { Button } from '@/components/ui/Button';
 import { IconChevronDown, IconChevronUp, IconPlus, IconTrash2 } from '@/components/ui/icons';
 import { Select } from '@/components/ui/Select';
-import { FieldLabel } from '@/components/ui/FieldLabel';
 import {
   ERROR_RULE_ACTIONS,
   createErrorMatch,
@@ -12,8 +15,8 @@ import {
   validateErrorRule,
   type ErrorRuleDraft,
 } from '../../errorRules';
-import form from './sharedForm.module.scss';
-import styles from './ErrorRulesEditor.module.scss';
+import { FormError } from './FormError';
+import { FormField } from './FormField';
 
 export interface ErrorRulesEditorProps {
   rules: ErrorRuleDraft[];
@@ -59,9 +62,9 @@ export function ErrorRulesEditor({
   };
 
   return (
-    <div ref={root} className={`${form.section} ${styles.editor}`}>
-      {showOrderHint && <p className={form.sectionDesc}>{t(`${key}.hint`)}</p>}
-      {rules.length === 0 && <p className={form.sectionDesc}>{t(`${key}.empty`)}</p>}
+    <div ref={root} className="@container flex min-w-0 flex-col gap-4">
+      {showOrderHint ? <p className="text-xs text-fg-3">{t(`${key}.hint`)}</p> : null}
+      {rules.length === 0 ? <p className="text-fg-3">{t(`${key}.empty`)}</p> : null}
       {rules.map((rule, index) => {
         const error = touched.has(rule.id) ? validateErrorRule(rule, trimMatches) : null;
         const errorId = `${id}-${rule.id}-error`;
@@ -74,54 +77,46 @@ export function ErrorRulesEditor({
             role="group"
             aria-labelledby={`${id}-${rule.id}-title`}
             aria-describedby={error ? errorId : undefined}
-            className={`${form.entryCard} ${styles.rule}`}
+            className="flex min-w-0 flex-col gap-3 border-b border-line pb-4"
             onBlur={() => setTouched((previous) => new Set(previous).add(rule.id))}
           >
-            <div className={form.entryCardHeader}>
-              <span id={`${id}-${rule.id}-title`}>{t(`${key}.rule`, { number: index + 1 })}</span>
-              <div className={form.entryCardHeaderRight}>
+            <div className="flex items-center justify-between gap-2">
+              <span id={`${id}-${rule.id}-title`} className="font-semibold text-fg-1">
+                {t(`${key}.rule`, { number: index + 1 })}
+              </span>
+              <div className="flex">
                 {([-1, 1] as const).map((direction) => (
-                  <button
+                  <IconButton
                     key={direction}
-                    type="button"
-                    className={form.entryCardIconBtn}
+                    label={t(`${key}.${direction === -1 ? 'moveUp' : 'moveDown'}`)}
                     disabled={
                       disabled || (direction === -1 ? index === 0 : index === rules.length - 1)
                     }
-                    aria-label={t(`${key}.${direction === -1 ? 'moveUp' : 'moveDown'}`)}
-                    title={t(`${key}.${direction === -1 ? 'moveUp' : 'moveDown'}`)}
                     onClick={() => {
                       pendingFocus.current = statusId(rule.id);
                       onChange(moveErrorRule(rules, rule.id, direction));
                     }}
                   >
-                    {direction === -1 ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}
-                  </button>
+                    {direction === -1 ? <IconChevronUp /> : <IconChevronDown />}
+                  </IconButton>
                 ))}
-                <button
-                  type="button"
-                  className={form.removeBtn}
+                <IconButton
+                  label={t(`${key}.removeRule`)}
                   disabled={disabled}
-                  aria-label={t(`${key}.removeRule`)}
-                  title={t(`${key}.removeRule`)}
                   onClick={() => {
                     const neighbor = rules[index + 1] ?? rules[index - 1];
                     pendingFocus.current = neighbor ? statusId(neighbor.id) : `${id}-add-rule`;
                     onChange(rules.filter((item) => item.id !== rule.id));
                   }}
                 >
-                  <IconTrash2 size={16} />
-                </button>
+                  <IconTrash2 />
+                </IconButton>
               </div>
             </div>
-            <div className={styles.ruleFields}>
-              <div className={form.field}>
-                <label htmlFor={statusId(rule.id)} className={form.label}>
-                  {t(`${key}.status`)}
-                </label>
-                <input
+            <div className="grid gap-3 @md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+              <FormField label={t(`${key}.status`)} id={statusId(rule.id)}>
+                <Input
                   id={statusId(rule.id)}
-                  className={form.input}
                   type="text"
                   inputMode="numeric"
                   value={rule.status}
@@ -130,11 +125,8 @@ export function ErrorRulesEditor({
                   aria-describedby={statusError ? errorId : undefined}
                   onChange={(event) => update({ ...rule, status: event.target.value })}
                 />
-              </div>
-              <div className={form.field}>
-                <label htmlFor={`${id}-${rule.id}-action`} className={form.label}>
-                  {t(`${key}.action`)}
-                </label>
+              </FormField>
+              <FormField label={t(`${key}.action`)} id={`${id}-${rule.id}-action`}>
                 <Select
                   id={`${id}-${rule.id}-action`}
                   ariaLabel={t(`${key}.action`)}
@@ -154,14 +146,14 @@ export function ErrorRulesEditor({
                   ]}
                   onChange={(action) => update({ ...rule, action })}
                 />
-              </div>
+              </FormField>
             </div>
             {rule.matches.map((match, matchIndex) => (
-              <div key={match.id} className={styles.matchRow}>
-                <div className={form.field}>
-                  <label htmlFor={`${id}-${match.id}-kind`} className={form.label}>
-                    {t(`${key}.matchType`)}
-                  </label>
+              <div
+                key={match.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-2 gap-y-3 @md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] @max-md:*:first:col-span-2"
+              >
+                <FormField label={t(`${key}.matchType`)} id={`${id}-${match.id}-kind`}>
                   <Select
                     id={`${id}-${match.id}-kind`}
                     ariaLabel={t(`${key}.matchType`)}
@@ -180,19 +172,15 @@ export function ErrorRulesEditor({
                       })
                     }
                   />
-                </div>
-                <div className={form.field}>
-                  <FieldLabel
-                    className={form.labelLine}
-                    labelClassName={form.label}
-                    htmlFor={matchId(match.id)}
-                    label={t(`${key}.matchValue`)}
-                    hint={match.kind === 'regex' ? t(`${key}.regexHint`) : undefined}
-                    hintId={`${id}-${match.id}-hint`}
-                  />
-                  <textarea
+                </FormField>
+                <FormField
+                  label={t(`${key}.matchValue`)}
+                  id={matchId(match.id)}
+                  hint={match.kind === 'regex' ? t(`${key}.regexHint`) : undefined}
+                >
+                  <Textarea
                     id={matchId(match.id)}
-                    className={`${form.input} ${styles.matchInput}`}
+                    className="min-h-7.5 resize-y font-mono pointer-coarse:min-h-10"
                     rows={1}
                     value={match.value}
                     disabled={disabled}
@@ -200,7 +188,7 @@ export function ErrorRulesEditor({
                     aria-invalid={(matchError && isInvalidErrorMatch(rule, match)) || undefined}
                     aria-describedby={
                       [
-                        match.kind === 'regex' ? `${id}-${match.id}-hint` : '',
+                        match.kind === 'regex' ? `${matchId(match.id)}-hint` : '',
                         matchError && isInvalidErrorMatch(rule, match) ? errorId : '',
                       ]
                         .filter(Boolean)
@@ -215,13 +203,10 @@ export function ErrorRulesEditor({
                       })
                     }
                   />
-                </div>
-                <button
-                  type="button"
-                  className={`${form.removeBtn} ${styles.removeMatch}`}
+                </FormField>
+                <IconButton
+                  label={t(`${key}.removeMatch`)}
                   disabled={disabled}
-                  aria-label={t(`${key}.removeMatch`)}
-                  title={t(`${key}.removeMatch`)}
                   onClick={() => {
                     const neighbor = rule.matches[matchIndex + 1] ?? rule.matches[matchIndex - 1];
                     pendingFocus.current = neighbor
@@ -233,14 +218,15 @@ export function ErrorRulesEditor({
                     });
                   }}
                 >
-                  <IconTrash2 size={16} />
-                </button>
+                  <IconTrash2 />
+                </IconButton>
               </div>
             ))}
-            <button
+            <Button
               id={`${id}-${rule.id}-add-match`}
-              type="button"
-              className={form.addBtn}
+              variant="secondary"
+              size="sm"
+              className="self-start"
               disabled={disabled}
               onClick={() => {
                 const match = createErrorMatch(nextId());
@@ -248,21 +234,22 @@ export function ErrorRulesEditor({
                 update({ ...rule, matches: [...rule.matches, match] });
               }}
             >
-              <IconPlus size={14} />
+              <IconPlus />
               {t(`${key}.addMatch`)}
-            </button>
+            </Button>
             {error && (
-              <div id={errorId} className={form.errorBox} role="status">
+              <FormError id={errorId} role="status">
                 {t(error)}
-              </div>
+              </FormError>
             )}
           </div>
         );
       })}
-      <button
+      <Button
         id={`${id}-add-rule`}
-        type="button"
-        className={form.addBtn}
+        variant="secondary"
+        size="sm"
+        className="self-start"
         disabled={disabled}
         onClick={() => {
           const rule = createErrorRule(nextId());
@@ -270,9 +257,9 @@ export function ErrorRulesEditor({
           onChange([...rules, rule]);
         }}
       >
-        <IconPlus size={14} />
+        <IconPlus />
         {t(`${key}.addRule`)}
-      </button>
+      </Button>
     </div>
   );
 }

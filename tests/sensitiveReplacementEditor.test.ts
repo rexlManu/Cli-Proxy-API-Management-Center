@@ -7,7 +7,7 @@ import { I18nextProvider } from 'react-i18next';
 import {
   LiteralReplacementEditor,
   PatternReplacementEditor,
-  type HostStyleProps,
+  type HostProps,
 } from '@/components/providers/SensitiveReplacementEditor';
 import { serializeLiteralDraft } from '@/components/providers/sensitiveReplacementDraft';
 import en from '@/i18n/locales/en.json';
@@ -18,7 +18,7 @@ await i18n.init({ lng: 'en', resources: { en: { translation: en } } });
 const withI18n = (element: ReturnType<typeof createElement>) =>
   renderToStaticMarkup(createElement(I18nextProvider, { i18n }, element));
 
-const renderLiteral = (value: Record<string, string>, host: HostStyleProps = {}) =>
+const renderLiteral = (value: Record<string, string>, host: HostProps = {}) =>
   withI18n(createElement(LiteralReplacementEditor, { value, onChange: () => {}, ...host }));
 
 const PATTERNS = [
@@ -27,7 +27,7 @@ const PATTERNS = [
 ];
 const renderPatterns = (
   value: { pattern: string; replacement: string }[] = PATTERNS,
-  host: HostStyleProps = {}
+  host: HostProps = {}
 ) => withI18n(createElement(PatternReplacementEditor, { value, onChange: () => {}, ...host }));
 
 const tags = (html: string, tag: string) => html.match(new RegExp(`<${tag}\\b[^>]*>`, 'g')) ?? [];
@@ -103,7 +103,6 @@ describe('sensitive replacement editor', () => {
     const literal = renderLiteral({});
     expect(literal).toContain('No literal replacements yet.');
     expect(literal).not.toContain('Literal text');
-    expect(literal).not.toContain('aria-hidden="true"');
     expect(literal).toContain('Add literal replacement');
 
     const patterns = renderPatterns([]);
@@ -117,13 +116,8 @@ describe('sensitive replacement editor', () => {
     expect(filled).toContain('>Replacement<');
   });
 
-  test('describedBy lands on match textareas and host classes are applied', () => {
-    const html = renderPatterns(PATTERNS, {
-      describedBy: 'host-hint',
-      inputClassName: 'sheet-input',
-      addButtonClassName: 'sheet-add',
-      addButtonIcon: true,
-    });
+  test('describedBy lands on match textareas', () => {
+    const html = renderPatterns(PATTERNS, { describedBy: 'host-hint' });
     const areas = tags(html, 'textarea');
     expect(areas).toHaveLength(4);
     const matches = areas.filter((tag) => tag.includes('aria-label="Regex pattern'));
@@ -131,13 +125,9 @@ describe('sensitive replacement editor', () => {
     for (const tag of matches) expect(tag).toContain('aria-describedby="host-hint"');
     for (const tag of values) expect(tag).not.toContain('aria-describedby');
     for (const tag of areas) {
-      expect(tag).toMatch(/class="sheet-input\b/);
       expect(tag).toContain('rows="1"');
       expect(tag).toContain('spellCheck="false"');
     }
-    const add = tags(html, 'button').find((tag) => tag.includes('class="sheet-add"'));
-    expect(add).toBeDefined();
-    expect(html).toMatch(/class="sheet-add"[^>]*><svg/);
   });
 
   test('disables every input and action when disabled', () => {

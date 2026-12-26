@@ -1918,10 +1918,9 @@
   },
   "theme": {
     "switch": "Tema",
-    "light": "Yün Kağıt",
-    "white": "Saf Beyaz",
+    "light": "Açık",
     "dark": "Koyu",
-    "auto": "Sistemi İzle"
+    "auto": "Otomatik"
   },
   "sidebar": {
     "toggle_expand": "Kenar Çubuğunu Genişlet",

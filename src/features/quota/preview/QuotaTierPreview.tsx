@@ -1,5 +1,5 @@
 /**
- * DEV-ONLY preview: the cards of several providers with mocked data.
+ * DEV-ONLY preview: rows and cards of several providers with mocked data.
  *
  * Registered in App.tsx only when `import.meta.env.DEV` is true, outside the
  * auth guard, so it can be opened without a backend or real accounts:
@@ -17,27 +17,29 @@ import type {
   CodexQuotaState,
   CodexQuotaWindow,
   KimiQuotaState,
-  Theme,
   XaiBillingSummary,
   XaiQuotaState,
 } from '@/types';
 import { HOUR_MS, DAY_MS } from '@/utils/time/durations';
+import { SegmentedControl } from '@/components/ayane/toggle-group';
+import { Button } from '@/components/ui/Button';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { QuotaCard } from '../components/QuotaCard';
+import { QuotaProviderList } from '../components/QuotaList';
+import { QuotaRow } from '../components/QuotaRow';
+import { QUOTA_TAB_ORDER } from '../constants';
 import type { QuotaFileEntry } from '../logic';
 import type { QuotaCardState } from '../providers';
-import pageStyles from '../QuotaPage.module.scss';
-import styles from './QuotaTierPreview.module.scss';
 
 interface MockAccount {
   entry: QuotaFileEntry;
   quota: QuotaCardState;
 }
 
-const THEMES: { value: Theme; label: string }[] = [
-  { value: 'light', label: '羊毛纸' },
-  { value: 'white', label: '纯白' },
+const THEMES = [
+  { value: 'light', label: '浅色' },
   { value: 'dark', label: '暗色' },
-];
+] as const;
 
 const SIMULATED_REFRESH_MS = 1200;
 
@@ -71,6 +73,15 @@ const codexQuota = (planType: string, used: [number, number], soon = false): Cod
     codexWindow('primary', '5 小时', used[0], soon ? 0.4 * HOUR_MS : 3 * HOUR_MS, 5),
     codexWindow('secondary', '每周', used[1], 4 * DAY_MS, 168),
   ],
+  rateLimitResetCreditsAvailableCount: soon ? 2 : 0,
+  rateLimitResetCredits: soon
+    ? [0.5, 6].map((days, index) => ({
+        id: `credit-${index}`,
+        status: 'available',
+        grantedAt: '',
+        expiresAt: new Date(Date.now() + days * DAY_MS).toISOString(),
+      }))
+    : [],
 });
 
 const xaiBilling = (
@@ -126,7 +137,11 @@ const antigravityQuota = (plan: string, remaining: [number, number]): Antigravit
   ],
 });
 
-const claudeQuota = (planType: string, used: [number, number]): ClaudeQuotaState => ({
+const claudeQuota = (
+  planType: string,
+  used: [number, number],
+  fable = false
+): ClaudeQuotaState => ({
   status: 'success',
   planType,
   observedAt: new Date().toISOString(),
@@ -147,6 +162,18 @@ const claudeQuota = (planType: string, used: [number, number]): ClaudeQuotaState
       resetAtMs: Date.now() + 3 * DAY_MS,
       periodHours: 168,
     },
+    ...(fable
+      ? [
+          {
+            id: 'seven-day-fable',
+            label: '每周 · Fable',
+            usedPercent: 0,
+            resetLabel: '',
+            resetAtMs: Date.now() + 3 * DAY_MS,
+            periodHours: 168,
+          },
+        ]
+      : []),
   ],
 });
 
@@ -175,7 +202,7 @@ const buildAccounts = (): MockAccount[] => [
   },
   {
     entry: { type: 'claude', file: file('claude-max20.json', 'claude') },
-    quota: claudeQuota('plan_max20', [36, 72]),
+    quota: claudeQuota('plan_max20', [36, 72], true),
   },
   {
     entry: { type: 'xai', file: file('grok-heavy.json', 'xai') },
@@ -205,7 +232,7 @@ const buildAccounts = (): MockAccount[] => [
   },
   {
     entry: { type: 'claude', file: file('claude-max5.json', 'claude') },
-    quota: claudeQuota('plan_max5', [12, 40]),
+    quota: claudeQuota('plan_max5', [12, 94]),
   },
   {
     entry: { type: 'antigravity', file: file('antigravity-ultra-lite.json', 'antigravity') },
@@ -233,70 +260,83 @@ const buildAccounts = (): MockAccount[] => [
   },
 ];
 
+const VIEWS = [
+  { value: 'list', label: 'List' },
+  { value: 'cards', label: 'Cards' },
+  { value: 'glance', label: 'Compact' },
+] as const;
+
 export function QuotaTierPreview() {
   const theme = useThemeStore((state) => state.theme);
-  const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
   const setTheme = useThemeStore((state) => state.setTheme);
   const [accounts] = useState(buildAccounts);
+  const [view, setView] = useState<(typeof VIEWS)[number]['value']>('list');
   const [refreshing, setRefreshing] = useState(false);
 
   const simulateRefresh = () => {
     setRefreshing(true);
     window.setTimeout(() => setRefreshing(false), SIMULATED_REFRESH_MS);
   };
+  const find = (entry: QuotaFileEntry) => accounts.find((account) => account.entry === entry);
+  const accountProps = (entry: QuotaFileEntry) => {
+    const quota = find(entry)?.quota;
+    return {
+      entry,
+      quota: refreshing && quota?.status === 'success' ? ({ status: 'loading' } as const) : quota,
+      shown: quota,
+      canRefresh: true,
+      resetting: false,
+      onRefresh: simulateRefresh,
+      onReset: () => undefined,
+    };
+  };
+  const entries = accounts.map(({ entry }) => entry);
 
   return (
-    <div className={styles.page}>
-      <header className={styles.toolbar}>
-        <div className={styles.titleBlock}>
-          <h1 className={styles.title}>额度卡片档位</h1>
-          <p className={styles.subtitle}>开发环境预览，模拟数据。</p>
-        </div>
-        <div className={styles.controls}>
-          <div className={styles.segmented} role="group" aria-label="主题">
-            {THEMES.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className={styles.segment}
-                aria-pressed={theme === option.value}
-                onClick={() => setTheme(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            className={styles.replay}
-            onClick={simulateRefresh}
-            disabled={refreshing}
-          >
-            模拟刷新
-          </button>
-        </div>
-      </header>
-
-      <section className={styles.section}>
-        <div className={pageStyles.grid}>
-          {accounts.map((account) => (
+    <div className="mx-auto flex max-w-[1140px] flex-col gap-panels p-4">
+      <PageHeader
+        title="额度卡片档位"
+        meta="开发环境预览，模拟数据。"
+        actions={
+          <>
+            <SegmentedControl options={VIEWS} value={view} onValueChange={setView} />
+            <SegmentedControl
+              options={THEMES}
+              value={theme === 'light' ? 'light' : 'dark'}
+              onValueChange={setTheme}
+            />
+            <Button onClick={simulateRefresh} disabled={refreshing}>
+              模拟刷新
+            </Button>
+          </>
+        }
+      />
+      {view === 'list' ? (
+        QUOTA_TAB_ORDER.filter((type) => entries.some((entry) => entry.type === type)).map(
+          (provider) => (
+            <QuotaProviderList
+              key={provider}
+              provider={provider}
+              entries={entries.filter(({ type }) => type === provider)}
+              allEntries={entries}
+              quotaFor={(entry) => find(entry)?.quota}
+              renderRow={(entry, layout) => (
+                <QuotaRow key={entry.file.name} layout={layout} {...accountProps(entry)} />
+              )}
+            />
+          )
+        )
+      ) : (
+        <div className="grid gap-panels md:grid-cols-3">
+          {entries.map((entry) => (
             <QuotaCard
-              key={account.entry.file.name}
-              entry={account.entry}
-              quota={
-                refreshing && account.quota.status === 'success'
-                  ? { status: 'loading' }
-                  : account.quota
-              }
-              resolvedTheme={resolvedTheme}
-              canRefresh
-              resetting={false}
-              onRefresh={simulateRefresh}
-              onReset={() => undefined}
+              key={entry.file.name}
+              {...accountProps(entry)}
+              glance={view === 'glance' || undefined}
             />
           ))}
         </div>
-      </section>
+      )}
     </div>
   );
 }

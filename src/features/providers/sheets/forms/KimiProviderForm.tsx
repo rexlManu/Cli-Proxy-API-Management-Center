@@ -1,14 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  IconChevronDown,
-  IconDownload,
-  IconEye,
-  IconEyeOff,
-  IconPlus,
-  IconX,
-} from '@/components/ui/icons';
-import { FieldLabel } from '@/components/ui/FieldLabel';
+import { cn } from 'cn';
+import { IconChevronDown, IconDownload, IconPlus, IconX } from '@/components/ui/icons';
+import { FieldDescription } from '@/components/ayane/field';
+import { Input } from '@/components/ayane/input';
+import { IconButton } from '@/components/providers/IconButton';
+import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { hasDisableAllModelsRule } from '@/components/providers/utils';
@@ -37,13 +34,15 @@ import type {
   ProviderEntryFormInput,
   ProviderResource,
 } from '../../types';
-import { FormDisclosure } from './FormSection';
+import { FormError } from './FormError';
+import { FieldRow, FormField } from './FormField';
+import { DisclosureGroup, FormDisclosure } from './FormSection';
 import { ModelDiscoveryPanel } from './ModelDiscoveryPanel';
 import { ModelEntriesEditor } from './ModelEntriesEditor';
 import { ProviderBehaviorEditor } from './ProviderBehaviorEditor';
 import { RuntimePolicyEditor } from './RuntimePolicyEditor';
+import { SecretInput } from './SecretInput';
 import { useModelDiscovery } from './useModelDiscovery';
-import styles from './sharedForm.module.scss';
 
 const NO_CONFLICTS: KimiProtocol[] = [];
 const NO_HEADERS: Array<{ key: string; value: string }> = [];
@@ -131,7 +130,6 @@ function KimiKeyCard({
   onRemove,
 }: KimiKeyCardProps) {
   const { t } = useTranslation();
-  const [showApiKey, setShowApiKey] = useState(false);
   const [expanded, setExpanded] = useState(() => !entry.existingApiKey?.trim());
   const [discoveryOpen, setDiscoveryOpen] = useState(false);
   const endpointUrl = getKimiProtocolUrls(entry.baseUrl)[entry.protocol];
@@ -157,13 +155,9 @@ function KimiKeyCard({
   });
 
   const update = (patch: Partial<KimiKeyInput>) => onChange({ ...entry, ...patch });
-  const apiKeyToggleLabel = t(
-    showApiKey ? 'providersPage.form.hideApiKey' : 'providersPage.form.showApiKey'
-  );
   const numberField = (field: 'priority' | 'weight') => ({
     id: `${id}-${field}`,
     type: 'number',
-    className: styles.input,
     value: entry[field] ?? '',
     disabled: mutating,
     onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
@@ -171,53 +165,44 @@ function KimiKeyCard({
   });
 
   return (
-    <div className={styles.entryCard}>
-      <div className={styles.entryCardHeader}>
+    <div className="flex min-w-0 flex-col">
+      <div className="flex min-h-11 items-center gap-1">
         <button
           type="button"
-          className={styles.entryCardToggle}
+          className="flex min-h-10 min-w-0 flex-1 items-center gap-3 text-left"
           aria-expanded={expanded}
           onClick={() => setExpanded((value) => !value)}
         >
-          <span>{protocolLabel}</span>
-          <span className={styles.entrySummary}>
-            <span className={styles.entrySummaryKey}>
-              {savedKey ? maskApiKey(savedKey) : t('providersPage.status.notConfigured')}
-            </span>
+          <span className="font-semibold text-fg-1">{protocolLabel}</span>
+          <span className="min-w-0 truncate font-mono text-xs text-fg-3">
+            {savedKey ? maskApiKey(savedKey) : t('providersPage.status.notConfigured')}
           </span>
           <IconChevronDown
-            className={`${styles.entryCardChevron} ${expanded ? styles.entryCardChevronOpen : ''}`}
-            size={15}
+            className={cn('ml-auto text-fg-3', expanded && 'rotate-180')}
+            size={16}
             aria-hidden="true"
           />
         </button>
-        <button
-          type="button"
-          className={styles.removeBtn}
+        <IconButton
+          label={`${t('providersPage.actions.delete')} ${protocolLabel}`}
+          title={t('providersPage.actions.delete')}
           onClick={onRemove}
           disabled={mutating || !canRemove}
-          aria-label={`${t('providersPage.actions.delete')} ${protocolLabel}`}
-          title={t('providersPage.actions.delete')}
         >
-          <IconX size={14} />
-        </button>
+          <IconX />
+        </IconButton>
       </div>
 
       {expanded ? (
-        <div className={styles.entryCardBody}>
-          <div className={styles.enabledRow}>
-            <ToggleSwitch
-              checked={!entry.disabled}
-              disabled={mutating}
-              label={t('providersPage.form.enabled')}
-              onChange={(enabled) => update({ disabled: !enabled })}
-            />
-          </div>
-          <div className={styles.fieldRow}>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor={`${id}-protocol`}>
-                {t('providersPage.kimi.protocol')}
-              </label>
+        <div className="flex min-w-0 flex-col gap-4 pt-2 pb-5">
+          <ToggleSwitch
+            checked={!entry.disabled}
+            disabled={mutating}
+            label={t('providersPage.form.enabled')}
+            onChange={(enabled) => update({ disabled: !enabled })}
+          />
+          <FieldRow>
+            <FormField label={t('providersPage.kimi.protocol')} id={`${id}-protocol`}>
               <Select
                 id={`${id}-protocol`}
                 value={entry.protocol}
@@ -231,11 +216,8 @@ function KimiKeyCard({
                 disabled={mutating}
                 ariaLabel={t('providersPage.kimi.protocol')}
               />
-            </div>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor={`${id}-endpoint`}>
-                {t('providersPage.form.baseUrl')}
-              </label>
+            </FormField>
+            <FormField label={t('providersPage.form.baseUrl')} id={`${id}-endpoint`}>
               <Select
                 id={`${id}-endpoint`}
                 value={resolveKimiBaseUrl(entry.baseUrl)}
@@ -250,67 +232,45 @@ function KimiKeyCard({
                 ariaLabel={t('providersPage.form.baseUrl')}
                 ariaDescribedBy={`${id}-endpoint-url`}
               />
-              <span id={`${id}-endpoint-url`} className={styles.fieldNote}>
+              <FieldDescription id={`${id}-endpoint-url`} className="font-mono wrap-anywhere">
                 {endpointUrl}
-              </span>
-            </div>
-          </div>
+              </FieldDescription>
+            </FormField>
+          </FieldRow>
 
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor={`${id}-api-key`}>
-              {t('providersPage.form.apiKey')}
-            </label>
-            <div className={styles.passwordField}>
-              <input
-                id={`${id}-api-key`}
-                className={`${styles.input} ${styles.passwordInput}`}
-                type={showApiKey ? 'text' : 'password'}
-                value={entry.apiKey}
-                onChange={(event) => update({ apiKey: event.target.value })}
-                autoComplete="new-password"
-                data-1p-ignore="true"
-                data-lpignore="true"
-                data-bwignore="true"
-                placeholder={t(
-                  entry.existingApiKey
-                    ? 'providersPage.form.apiKeyEditPlaceholder'
-                    : 'providersPage.form.apiKeyCreatePlaceholder'
-                )}
-                disabled={mutating}
-              />
-              <button
-                type="button"
-                className={styles.passwordToggle}
-                onClick={() => setShowApiKey((value) => !value)}
-                disabled={mutating}
-                aria-label={apiKeyToggleLabel}
-                title={apiKeyToggleLabel}
-              >
-                {showApiKey ? <IconEyeOff size={15} /> : <IconEye size={15} />}
-              </button>
-            </div>
-          </div>
+          <FormField label={t('providersPage.form.apiKey')} id={`${id}-api-key`}>
+            <SecretInput
+              id={`${id}-api-key`}
+              value={entry.apiKey}
+              disabled={mutating}
+              placeholder={t(
+                entry.existingApiKey
+                  ? 'providersPage.form.apiKeyEditPlaceholder'
+                  : 'providersPage.form.apiKeyCreatePlaceholder'
+              )}
+              onChange={(apiKey) => update({ apiKey })}
+            />
+          </FormField>
 
-          <div className={styles.disclosureGroup}>
+          <DisclosureGroup>
             <FormDisclosure
               label={t('providersPage.form.modelsSection')}
               count={modelNames.size || undefined}
             >
-              <div className={styles.entriesList}>
-                <div className={styles.entriesToolbar}>
-                  <button
-                    type="button"
-                    className={styles.connectivityBtn}
-                    onClick={() => {
-                      setDiscoveryOpen(true);
-                      if (!discovery.loading && !discovery.hasFetched) void discovery.fetch();
-                    }}
-                    disabled={mutating}
-                  >
-                    <IconDownload size={13} />
-                    <span>{t('providersPage.discovery.openButton')}</span>
-                  </button>
-                </div>
+              <div className="flex min-w-0 flex-col gap-3">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="self-start"
+                  onClick={() => {
+                    setDiscoveryOpen(true);
+                    if (!discovery.loading && !discovery.hasFetched) void discovery.fetch();
+                  }}
+                  disabled={mutating}
+                >
+                  <IconDownload />
+                  {t('providersPage.discovery.openButton')}
+                </Button>
                 {discoveryOpen ? (
                   <ModelDiscoveryPanel
                     loading={discovery.loading}
@@ -345,56 +305,41 @@ function KimiKeyCard({
             </FormDisclosure>
 
             <FormDisclosure label={t('providersPage.form.sections.routing')}>
-              <div className={styles.fieldRow}>
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor={`${id}-prefix`}>
-                    {t('providersPage.form.prefix')}
-                  </label>
-                  <input
+              <FieldRow>
+                <FormField label={t('providersPage.form.prefix')} id={`${id}-prefix`}>
+                  <Input
                     id={`${id}-prefix`}
-                    className={styles.input}
                     value={entry.prefix}
                     onChange={(event) => update({ prefix: event.target.value })}
                     disabled={mutating}
                   />
-                </div>
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor={`${id}-priority`}>
-                    {t('providersPage.form.priority')}
-                  </label>
-                  <input {...numberField('priority')} />
-                </div>
-              </div>
-              <div className={styles.field}>
-                <FieldLabel
-                  className={styles.labelLine}
-                  labelClassName={styles.label}
-                  htmlFor={`${id}-weight`}
-                  label={t('providersPage.form.weight')}
-                  hint={t('providersPage.form.weightHint')}
-                  hintId={`${id}-weight-hint`}
-                />
-                <input
+                </FormField>
+                <FormField label={t('providersPage.form.priority')} id={`${id}-priority`}>
+                  <Input {...numberField('priority')} />
+                </FormField>
+              </FieldRow>
+              <FormField
+                label={t('providersPage.form.weight')}
+                id={`${id}-weight`}
+                hint={t('providersPage.form.weightHint')}
+              >
+                <Input
                   {...numberField('weight')}
                   aria-describedby={`${id}-weight-hint`}
                   step="1"
                   max={MAX_CREDENTIAL_WEIGHT}
                   placeholder="1"
                 />
-              </div>
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor={`${id}-proxy`}>
-                  {t('providersPage.form.proxyUrl')}
-                </label>
-                <input
+              </FormField>
+              <FormField label={t('providersPage.form.proxyUrl')} id={`${id}-proxy`}>
+                <Input
                   id={`${id}-proxy`}
-                  className={styles.input}
                   value={entry.proxyUrl}
                   onChange={(event) => update({ proxyUrl: event.target.value })}
                   placeholder="http://127.0.0.1:7890"
                   disabled={mutating}
                 />
-              </div>
+              </FormField>
             </FormDisclosure>
 
             <ProviderBehaviorEditor
@@ -408,7 +353,7 @@ function KimiKeyCard({
               onChange={(runtimePolicy) => update({ runtimePolicy })}
               disabled={mutating}
             />
-          </div>
+          </DisclosureGroup>
         </div>
       ) : null}
     </div>
@@ -516,22 +461,20 @@ export function KimiProviderForm({
 
   if (!available.length) {
     return (
-      <form id={formId} className={styles.form} onSubmit={(event) => event.preventDefault()}>
-        <div className={styles.errorBox} role="alert">
-          {conflictWarning}
-        </div>
+      <form
+        id={formId}
+        className="flex min-w-0 flex-col gap-5"
+        onSubmit={(event) => event.preventDefault()}
+      >
+        <FormError role="alert">{conflictWarning}</FormError>
       </form>
     );
   }
 
   return (
-    <form id={formId} className={styles.form} onSubmit={handleSubmit} noValidate>
-      {conflictWarning && (
-        <div className={styles.errorBox} role="note">
-          {conflictWarning}
-        </div>
-      )}
-      <div className={styles.entriesList}>
+    <form id={formId} className="flex min-w-0 flex-col gap-5" onSubmit={handleSubmit} noValidate>
+      {conflictWarning && <FormError role="note">{conflictWarning}</FormError>}
+      <div className="flex min-w-0 flex-col divide-y divide-line">
         {rows.map(({ id, entry }) => (
           <KimiKeyCard
             key={id}
@@ -550,26 +493,23 @@ export function KimiProviderForm({
             onRemove={() => setRows((current) => current.filter((row) => row.id !== id))}
           />
         ))}
-        {unused.length > 0 && (
-          <button
-            type="button"
-            className={styles.addBtn}
-            disabled={mutating}
-            onClick={() => {
-              const row = { id: nextId.current++, entry: emptyKey(unused[0]) };
-              setRows((current) => [...current, row]);
-            }}
-          >
-            <IconPlus size={13} />
-            <span>{t('providersPage.form.addApiKeyEntry')}</span>
-          </button>
-        )}
       </div>
-      {error ? (
-        <div className={styles.errorBox} role="alert">
-          {error}
-        </div>
-      ) : null}
+      {unused.length > 0 && (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="self-start"
+          disabled={mutating}
+          onClick={() => {
+            const row = { id: nextId.current++, entry: emptyKey(unused[0]) };
+            setRows((current) => [...current, row]);
+          }}
+        >
+          <IconPlus />
+          {t('providersPage.form.addApiKeyEntry')}
+        </Button>
+      )}
+      {error ? <FormError role="alert">{error}</FormError> : null}
     </form>
   );
 }

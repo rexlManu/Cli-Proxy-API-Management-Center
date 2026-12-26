@@ -23,7 +23,6 @@ describe('InfoTip', () => {
     const [button] = infoTipsOf(markup);
     expect(button).toContain('type="button"');
     expect(attr(button, 'aria-label')).toBe('More information');
-    expect(attr(button, 'data-state')).toBe('closed');
     const id = attr(button, 'aria-describedby')!;
     expect(markup).toContain(`<span id="${id}" hidden="">Zero disables retries</span>`);
     // Closed: no tooltip bubble is rendered.
@@ -67,7 +66,10 @@ describe('Tooltip', () => {
         createElement('button', { type: 'button', 'aria-label': 'Copy', className: 'icon' }, 'C')
       )
     );
-    expect(markup).toBe('<button type="button" aria-label="Copy" class="icon">C</button>');
+    expect(markup).toMatch(
+      /^<button type="button" aria-label="Copy" class="icon"[^>]*>C<\/button>$/
+    );
+    expect(attr(markup, 'aria-describedby')).toBeUndefined();
   });
 
   test("keeps the child's own aria-describedby", () => {
@@ -94,12 +96,8 @@ describe('Input hint', () => {
     );
     const input = markup.match(/<input\b[^>]*>/)![0];
     expect(attr(input, 'aria-describedby')).toBe('priority-hint');
-    expect(markup).toContain(
-      '<div id="priority-hint" class="hint visually-hidden-focusable">Larger runs first</div>'
-    );
-    expect(markup).toMatch(
-      /<div class="form-label-row"><label for="priority">Priority<\/label><button\b[^>]*data-info-tip/
-    );
+    expect(markup).toContain('<span id="priority-hint" hidden="">Larger runs first</span>');
+    expect(markup).toMatch(/<label for="priority">Priority<\/label><button\b[^>]*data-info-tip/);
     const [tip] = infoTipsOf(markup);
     expect(attr(tip, 'aria-describedby')).toBe('priority-hint');
     expect(attr(tip, 'aria-label')).toBe('More information about Priority');
@@ -116,11 +114,9 @@ describe('Input hint', () => {
     );
     const input = markup.match(/<input\b[^>]*>/)![0];
     expect(attr(input, 'aria-describedby')).toBe('weight-hint weight-note');
-    expect(markup).toContain(
-      '<div id="weight-hint" class="hint visually-hidden-focusable">Defaults to 1</div>'
-    );
-    expect(markup).toContain(
-      '<div id="weight-note" class="hint"><a href="#/config">Enable weighting</a></div>'
+    expect(markup).toContain('<span id="weight-hint" hidden="">Defaults to 1</span>');
+    expect(markup).toMatch(
+      /<p\b[^>]*id="weight-note"[^>]*><a href="#\/config">Enable weighting<\/a><\/p>/
     );
     expect(infoTipsOf(markup)).toHaveLength(1);
   });
@@ -130,14 +126,13 @@ describe('Input hint', () => {
       createElement(Input, { id: 'note', label: 'Note', note: 'Stored in plain text' })
     );
     expect(markup).toContain('<label for="note">Note</label>');
-    expect(markup).toContain('<div id="note-note" class="hint">Stored in plain text</div>');
+    expect(markup).toMatch(/<p\b[^>]*id="note-note"[^>]*>Stored in plain text<\/p>/);
     expect(infoTipsOf(markup)).toHaveLength(0);
-    expect(markup).not.toContain('form-label-row');
   });
 
   test('without a label there is nothing to attach an InfoTip to, so the hint stays visible', () => {
     const markup = render(createElement(Input, { id: 'q', hint: 'Press Enter to search' }));
-    expect(markup).toContain('<div id="q-hint" class="hint">Press Enter to search</div>');
+    expect(markup).toMatch(/<p\b[^>]*id="q-hint"[^>]*>Press Enter to search<\/p>/);
     expect(infoTipsOf(markup)).toHaveLength(0);
   });
 
@@ -148,20 +143,20 @@ describe('Input hint', () => {
     const input = markup.match(/<input\b[^>]*>/)![0];
     expect(attr(input, 'aria-describedby')).toBe('w-error w-hint');
     expect(input).toContain('aria-invalid="true"');
-    expect(markup).toContain('<div id="w-error" class="error-box">Too large</div>');
+    expect(markup).toMatch(/<div role="alert"[^>]*id="w-error"[^>]*>Too large<\/div>/);
   });
 });
 
 describe('FieldLabel', () => {
   test('without a hint it is a label row with no InfoTip', () => {
-    expect(render(createElement(FieldLabel, { label: 'Mode', htmlFor: 'm' }))).toBe(
-      '<div class="form-label-row"><label for="m">Mode</label></div>'
+    expect(render(createElement(FieldLabel, { label: 'Mode', htmlFor: 'm' }))).toMatch(
+      /^<div[^>]*><label for="m">Mode<\/label><\/div>$/
     );
   });
 
   test('without htmlFor the label is a span; `as` and the classes are honoured', () => {
-    expect(render(createElement(FieldLabel, { label: 'Mode', id: 'l' }))).toBe(
-      '<div class="form-label-row"><span id="l">Mode</span></div>'
+    expect(render(createElement(FieldLabel, { label: 'Mode', id: 'l' }))).toMatch(
+      /^<div[^>]*><span id="l">Mode<\/span><\/div>$/
     );
     expect(
       render(
@@ -173,14 +168,19 @@ describe('FieldLabel', () => {
           labelClassName: 'text',
         })
       )
-    ).toBe('<div class="row"><label id="l" class="text">Mode</label></div>');
+    ).toMatch(/^<div class="[^"]*\brow"><label id="l" class="text">Mode<\/label><\/div>$/);
   });
 
   test('a hint adds a named InfoTip beside (not inside) the label and one hidden copy', () => {
     const markup = render(
-      createElement(FieldLabel, { label: 'Mode', htmlFor: 'm', hint: 'Zero means off', hintId: 'h' })
+      createElement(FieldLabel, {
+        label: 'Mode',
+        htmlFor: 'm',
+        hint: 'Zero means off',
+        hintId: 'h',
+      })
     );
-    expect(markup).toMatch(/^<div class="form-label-row"><label for="m">Mode<\/label><button\b/);
+    expect(markup).toMatch(/^<div[^>]*><label for="m">Mode<\/label><button\b/);
     const [tip] = infoTipsOf(markup);
     expect(attr(tip, 'aria-label')).toBe('More information about Mode');
     expect(attr(tip, 'aria-describedby')).toBe('h');

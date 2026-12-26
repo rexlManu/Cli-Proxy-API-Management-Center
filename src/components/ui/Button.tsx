@@ -1,40 +1,48 @@
-import type { ButtonHTMLAttributes, PropsWithChildren } from 'react';
+import type { ComponentProps } from 'react';
+import { cn } from 'cn';
+import { Button as AyaneButton } from '@/components/ayane/button';
+import { Spinner } from '@/components/ayane/spinner';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
-type ButtonSize = 'md' | 'sm';
+const VARIANTS = {
+  primary: 'primary',
+  secondary: 'default',
+  ghost: 'ghost',
+  danger: 'danger',
+} as const;
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: ButtonVariant;
-  size?: ButtonSize;
+interface ButtonProps extends ComponentProps<'button'> {
+  /** `primary` is the default. One per view, for the main action. */
+  variant?: keyof typeof VARIANTS;
+  size?: 'md' | 'sm';
   fullWidth?: boolean;
+  /** Shows a spinner and disables the button. */
   loading?: boolean;
 }
 
+/**
+ * ayane's button with a loading state. Its `type` is `button`, so a form needs an explicit
+ * `type="submit"`. For icon-only buttons and links use `@/components/ayane/button` directly.
+ */
 export function Button({
   children,
   variant = 'primary',
   size = 'md',
   fullWidth = false,
   loading = false,
-  className = '',
+  className,
   disabled,
   ...rest
-}: PropsWithChildren<ButtonProps>) {
-  const hasChildren = children !== null && children !== undefined && children !== false;
-  const classes = [
-    'btn',
-    `btn-${variant}`,
-    size === 'sm' ? 'btn-sm' : '',
-    fullWidth ? 'btn-full' : '',
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ');
-
+}: ButtonProps) {
   return (
-    <button className={classes} disabled={disabled || loading} {...rest}>
-      {loading && <span className="loading-spinner" aria-hidden="true" />}
-      {hasChildren && <span>{children}</span>}
-    </button>
+    <AyaneButton
+      variant={VARIANTS[variant]}
+      size={size === 'sm' ? 'sm' : 'default'}
+      disabled={disabled || loading}
+      className={cn(fullWidth && 'w-full', className)}
+      {...rest}
+    >
+      {loading ? <Spinner size="sm" aria-hidden /> : null}
+      {children}
+    </AyaneButton>
   );
 }

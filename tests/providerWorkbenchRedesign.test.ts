@@ -141,19 +141,19 @@ describe('provider row', () => {
 
   test('shows name, type, endpoint, keys, models, switch and one named menu', () => {
     const html = row(router);
-    expect(html).toMatch(/<li[^>]*aria-labelledby="([^"]+)"[\s\S]*<button id="\1"/);
+    expect(html).toMatch(/<div role="listitem" aria-labelledby="([^"]+)"[\s\S]*<button id="\1"/);
     for (const text of ['router', 'OpenAI Compatible', 'https://router.example.com/v1']) {
       expect(html).toContain(text);
     }
     expect(html).toContain('2 keys');
     expect(html).toContain('1 model<');
-    expect(html).toContain('checked=""');
+    expect(html).toContain(' checked=""');
     expect(html.match(/aria-haspopup="menu"/g)).toHaveLength(1);
   });
 
   test('a disabled entry only turns its switch off', () => {
     const html = row(openaiToResource({ ...(router.raw as object), disabled: true } as never, 0));
-    expect(html).not.toContain('checked=""');
+    expect(html).not.toContain(' checked=""');
     expect(html).toContain('2 keys');
   });
 

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Alert, AlertAction, AlertTitle } from '@/components/ayane/alert';
 import { Button } from './Button';
 
 interface LoadErrorProps {
@@ -12,13 +13,15 @@ interface LoadErrorProps {
 export function LoadError({ message, onRetry, disabled }: LoadErrorProps) {
   const { t } = useTranslation();
   return (
-    <div className="error-box load-error" role="alert">
-      <span>{message}</span>
-      {onRetry && (
-        <Button variant="secondary" size="sm" onClick={onRetry} disabled={disabled}>
-          {t('common.try_again')}
-        </Button>
-      )}
-    </div>
+    <Alert variant="negative">
+      <AlertTitle className="min-w-0 wrap-anywhere">{message}</AlertTitle>
+      {onRetry ? (
+        <AlertAction>
+          <Button variant="secondary" size="sm" onClick={onRetry} disabled={disabled}>
+            {t('common.try_again')}
+          </Button>
+        </AlertAction>
+      ) : null}
+    </Alert>
   );
 }

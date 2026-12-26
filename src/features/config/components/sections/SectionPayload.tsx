@@ -7,7 +7,7 @@ import {
 import type { PayloadFilterRule, PayloadReplaceRule, PayloadRule } from '@/types/visualConfig';
 import type { ConfigSectionProps } from '../../types';
 import { SettingsSection } from '../SettingsSection';
-import { FieldAnchor, SettingDisclosure } from '../fields/FieldPrimitives';
+import { FieldAnchor, SettingDisclosure, SettingDisclosures } from '../fields/FieldPrimitives';
 import { PayloadFilterRulesEditor } from '../blocks/PayloadFilterRulesEditor';
 import { PayloadReplaceRulesEditor } from '../blocks/PayloadReplaceRulesEditor';
 import { PayloadRulesEditor } from '../blocks/PayloadRulesEditor';
@@ -81,84 +81,98 @@ export function SectionPayload({ values, disabled, onChange }: ConfigSectionProp
 
   return (
     <SettingsSection id="payload">
-      <FieldAnchor fieldId="payloadDefaultRules">
-        <SettingDisclosure
-          label={t('config_management.visual.sections.payload.default_rules')}
-          {...groupProps('payloadDefaultRules')}
-        >
-          <PayloadRulesEditor
-            value={values.payloadDefaultRules}
-            disabled={disabled}
-            onChange={handlePayloadDefaultRulesChange}
-          />
-        </SettingDisclosure>
-      </FieldAnchor>
+      <SettingDisclosures>
+        <FieldAnchor fieldId="payloadDefaultRules">
+          <SettingDisclosure
+            label={t('config_management.visual.sections.payload.default_rules')}
+            {...groupProps('payloadDefaultRules')}
+          >
+            <div className="p-4">
+              <PayloadRulesEditor
+                value={values.payloadDefaultRules}
+                disabled={disabled}
+                onChange={handlePayloadDefaultRulesChange}
+              />
+            </div>
+          </SettingDisclosure>
+        </FieldAnchor>
 
-      <FieldAnchor fieldId="payloadDefaultRawRules">
-        <SettingDisclosure
-          label={t('config_management.visual.sections.payload.default_raw_rules')}
-          {...groupProps('payloadDefaultRawRules')}
-        >
-          <PayloadRulesEditor
-            value={values.payloadDefaultRawRules}
-            disabled={disabled}
-            rawJsonValues
-            onChange={handlePayloadDefaultRawRulesChange}
-          />
-        </SettingDisclosure>
-      </FieldAnchor>
+        <FieldAnchor fieldId="payloadDefaultRawRules">
+          <SettingDisclosure
+            label={t('config_management.visual.sections.payload.default_raw_rules')}
+            {...groupProps('payloadDefaultRawRules')}
+          >
+            <div className="p-4">
+              <PayloadRulesEditor
+                value={values.payloadDefaultRawRules}
+                disabled={disabled}
+                rawJsonValues
+                onChange={handlePayloadDefaultRawRulesChange}
+              />
+            </div>
+          </SettingDisclosure>
+        </FieldAnchor>
 
-      <FieldAnchor fieldId="payloadOverrideRules">
-        <SettingDisclosure
-          label={t('config_management.visual.sections.payload.override_rules')}
-          {...groupProps('payloadOverrideRules')}
-        >
-          <PayloadRulesEditor
-            value={values.payloadOverrideRules}
-            disabled={disabled}
-            protocolFirst
-            onChange={handlePayloadOverrideRulesChange}
-          />
-        </SettingDisclosure>
-      </FieldAnchor>
+        <FieldAnchor fieldId="payloadOverrideRules">
+          <SettingDisclosure
+            label={t('config_management.visual.sections.payload.override_rules')}
+            {...groupProps('payloadOverrideRules')}
+          >
+            <div className="p-4">
+              <PayloadRulesEditor
+                value={values.payloadOverrideRules}
+                disabled={disabled}
+                protocolFirst
+                onChange={handlePayloadOverrideRulesChange}
+              />
+            </div>
+          </SettingDisclosure>
+        </FieldAnchor>
 
-      <FieldAnchor fieldId="payloadOverrideRawRules">
-        <SettingDisclosure
-          label={t('config_management.visual.sections.payload.override_raw_rules')}
-          {...groupProps('payloadOverrideRawRules')}
-        >
-          <PayloadRulesEditor
-            value={values.payloadOverrideRawRules}
-            disabled={disabled}
-            protocolFirst
-            rawJsonValues
-            onChange={handlePayloadOverrideRawRulesChange}
-          />
-        </SettingDisclosure>
-      </FieldAnchor>
+        <FieldAnchor fieldId="payloadOverrideRawRules">
+          <SettingDisclosure
+            label={t('config_management.visual.sections.payload.override_raw_rules')}
+            {...groupProps('payloadOverrideRawRules')}
+          >
+            <div className="p-4">
+              <PayloadRulesEditor
+                value={values.payloadOverrideRawRules}
+                disabled={disabled}
+                protocolFirst
+                rawJsonValues
+                onChange={handlePayloadOverrideRawRulesChange}
+              />
+            </div>
+          </SettingDisclosure>
+        </FieldAnchor>
 
-      <FieldAnchor fieldId="payloadReplaceRules">
-        <SettingDisclosure
-          label={t('config_management.visual.payload_replace.title')}
-          {...groupProps('payloadReplaceRules')}
-        >
-          <PayloadReplaceRulesEditor
-            value={values.payloadReplaceRules}
-            disabled={disabled}
-            onChange={handlePayloadReplaceRulesChange}
-          />
-        </SettingDisclosure>
-      </FieldAnchor>
+        <FieldAnchor fieldId="payloadReplaceRules">
+          <SettingDisclosure
+            label={t('config_management.visual.payload_replace.title')}
+            {...groupProps('payloadReplaceRules')}
+          >
+            <div className="p-4">
+              <PayloadReplaceRulesEditor
+                value={values.payloadReplaceRules}
+                disabled={disabled}
+                onChange={handlePayloadReplaceRulesChange}
+              />
+            </div>
+          </SettingDisclosure>
+        </FieldAnchor>
 
-      <FieldAnchor fieldId="payloadFilterRules">
-        <SettingDisclosure label={t('config_management.visual.sections.payload.filter_rules')}>
-          <PayloadFilterRulesEditor
-            value={values.payloadFilterRules}
-            disabled={disabled}
-            onChange={handlePayloadFilterRulesChange}
-          />
-        </SettingDisclosure>
-      </FieldAnchor>
+        <FieldAnchor fieldId="payloadFilterRules">
+          <SettingDisclosure label={t('config_management.visual.sections.payload.filter_rules')}>
+            <div className="p-4">
+              <PayloadFilterRulesEditor
+                value={values.payloadFilterRules}
+                disabled={disabled}
+                onChange={handlePayloadFilterRulesChange}
+              />
+            </div>
+          </SettingDisclosure>
+        </FieldAnchor>
+      </SettingDisclosures>
     </SettingsSection>
   );
 }

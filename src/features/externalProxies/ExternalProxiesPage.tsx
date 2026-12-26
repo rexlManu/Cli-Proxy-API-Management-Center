@@ -5,12 +5,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRowTravel } from '@/components/providers/hooks/useRowTravel';
-import rows from '@/components/providers/RowList.module.scss';
+import { EmptyState } from '@/components/ayane/empty-state';
+import { Skeleton } from '@/components/ayane/skeleton';
 import { Button } from '@/components/ui/Button';
 import { LoadError } from '@/components/ui/LoadError';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useNow } from '@/hooks/useNow';
 import { clientKeysApi, externalProxiesApi } from '@/services/api';
@@ -19,8 +18,8 @@ import type { ExternalProxy, ExternalProxyInput } from '@/services/api/externalP
 import { useAuthStore, useNotificationStore } from '@/stores';
 import { getErrorMessage } from '@/utils/helpers';
 import { externalScope } from '@/features/apiKeys/model';
+import { ProxyCard } from './components/ProxyCard';
 import { ProxyForm } from './components/ProxyForm';
-import { ProxyRow } from './components/ProxyRow';
 
 export function ExternalProxiesPage() {
   const apiBase = useAuthStore((state) => state.apiBase);
@@ -44,7 +43,6 @@ function ScopedExternalProxiesPage() {
   });
   const [formOpen, setFormOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const listRef = useRowTravel<HTMLUListElement>();
   const requestRef = useRef(0);
 
   const load = useCallback(async () => {
@@ -141,43 +139,39 @@ function ScopedExternalProxiesPage() {
   );
 
   return (
-    <div className={rows.page} aria-busy={(!data && !error) || undefined}>
-      <header className={rows.header}>
-        <h1>{t('nav.external_proxies')}</h1>
-        {data && data.proxies.length > 0 && addButton}
-      </header>
+    <div className="flex flex-col gap-panels" aria-busy={(!data && !error) || undefined}>
+      <PageHeader
+        title={t('nav.external_proxies')}
+        actions={data && data.proxies.length > 0 ? addButton : null}
+      />
 
-      {error && (
+      {error ? (
         <LoadError
           message={t('external_proxies.load_failed', { message: error })}
           onRetry={() => void refresh()}
         />
-      )}
-      {!data && !error && connected && <Skeleton height={160} />}
-      {data?.proxies.length === 0 && (
+      ) : null}
+      {!data && !error && connected ? <Skeleton className="h-40 rounded-md" /> : null}
+      {data?.proxies.length === 0 ? (
         <EmptyState
           title={t('external_proxies.empty')}
           description={t('external_proxies.empty_hint')}
           action={addButton}
         />
-      )}
-      {data && data.proxies.length > 0 && (
-        <ul className={rows.list} ref={listRef}>
-          {data.proxies.map((proxy) => (
-            <ProxyRow
-              key={proxy.id}
-              proxy={proxy}
-              refreshToken={refreshToken}
-              nowMs={nowMs}
-              usedBy={usedBy.get(proxy.account) ?? []}
-              busy={busyId !== null || !connected}
-              onToggle={(enabled) => void handleToggle(proxy, enabled)}
-              onEdit={() => openForm(proxy)}
-              onDelete={() => handleDelete(proxy)}
-            />
-          ))}
-        </ul>
-      )}
+      ) : null}
+      {data?.proxies.map((proxy) => (
+        <ProxyCard
+          key={proxy.id}
+          proxy={proxy}
+          refreshToken={refreshToken}
+          nowMs={nowMs}
+          usedBy={usedBy.get(proxy.account) ?? []}
+          busy={busyId !== null || !connected}
+          onToggle={(enabled) => void handleToggle(proxy, enabled)}
+          onEdit={() => openForm(proxy)}
+          onDelete={() => handleDelete(proxy)}
+        />
+      ))}
 
       <ProxyForm
         key={form.session}

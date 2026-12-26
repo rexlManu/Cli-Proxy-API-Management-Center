@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/Button';
+import { cn } from 'cn';
+import { FieldError } from '@/components/ayane/field';
 import { Select } from '@/components/ui/Select';
 import type { PayloadParamEntry, PayloadParamValueType, PayloadRule } from '@/types/visualConfig';
 import { makeClientId } from '@/types/visualConfig';
@@ -8,10 +9,18 @@ import {
   getPayloadParamValidationError,
   VISUAL_CONFIG_PAYLOAD_VALUE_TYPE_OPTIONS,
 } from '@/hooks/useVisualConfig';
+import {
+  AddButton,
+  CodeArea,
+  RemoveButton,
+  Rule,
+  RuleHeader,
+  RulePart,
+  ENTRY_ROW,
+} from './BlockParts';
 import { ExpandableInput } from './ExpandableInput';
 import { PayloadModelsEditor } from './PayloadModelsEditor';
 import { getValidationMessage } from './shared';
-import styles from './Blocks.module.scss';
 
 export const PayloadRulesEditor = memo(function PayloadRulesEditor({
   value,
@@ -106,8 +115,8 @@ export const PayloadRulesEditor = memo(function PayloadRulesEditor({
   ) => {
     if (rawJsonValues) {
       return (
-        <textarea
-          className={`input ${styles.payloadJsonInput}`}
+        <CodeArea
+          className="min-h-18"
           placeholder={t('config_management.visual.payload_rules.value_raw_json')}
           aria-label={t('config_management.visual.payload_rules.param_value')}
           value={param.value}
@@ -138,8 +147,8 @@ export const PayloadRulesEditor = memo(function PayloadRulesEditor({
 
     if (param.valueType === 'json') {
       return (
-        <textarea
-          className={`input ${styles.payloadJsonInput}`}
+        <CodeArea
+          className="min-h-18"
           placeholder={getValuePlaceholder(param.valueType)}
           aria-label={t('config_management.visual.payload_rules.param_value')}
           value={param.value}
@@ -161,22 +170,13 @@ export const PayloadRulesEditor = memo(function PayloadRulesEditor({
   };
 
   return (
-    <div className={styles.blockStack}>
+    <div className="flex flex-col gap-2">
       {rules.map((rule, ruleIndex) => (
-        <div key={rule.id} className={styles.ruleCard}>
-          <div className={styles.ruleCardHeader}>
-            <div className={styles.ruleCardTitle}>
-              {t('config_management.visual.payload_rules.rule')} {ruleIndex + 1}
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => removeRule(ruleIndex)}
-              disabled={disabled}
-            >
-              {t('config_management.visual.common.delete')}
-            </Button>
-          </div>
+        <Rule key={rule.id}>
+          <RuleHeader
+            title={`${t('config_management.visual.payload_rules.rule')} ${ruleIndex + 1}`}
+            tools={<RemoveButton onClick={() => removeRule(ruleIndex)} disabled={disabled} />}
+          />
 
           <PayloadModelsEditor
             value={rule.models}
@@ -185,22 +185,19 @@ export const PayloadRulesEditor = memo(function PayloadRulesEditor({
             onChange={(models) => updateRule(ruleIndex, { models })}
           />
 
-          <div className={styles.blockStack}>
-            <div className={styles.blockLabel}>
-              {t('config_management.visual.payload_rules.params')}
-            </div>
+          <RulePart label={t('config_management.visual.payload_rules.params')}>
             {(rule.params.length ? rule.params : []).map((param, paramIndex) => {
               const paramError = getParamErrorMessage(param);
 
               return (
-                <div key={param.id} className={styles.payloadRuleParamGroup}>
+                <div key={param.id} className="flex flex-col gap-1.5">
                   <div
-                    className={[
-                      styles.payloadRuleParamRow,
-                      rawJsonValues ? styles.payloadRuleRawParamRow : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
+                    className={cn(
+                      ENTRY_ROW,
+                      rawJsonValues
+                        ? '@2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto]'
+                        : '@2xl:grid-cols-[minmax(0,1fr)_128px_minmax(0,1fr)_auto]'
+                    )}
                   >
                     <ExpandableInput
                       placeholder={t('config_management.visual.payload_rules.json_path')}
@@ -231,45 +228,29 @@ export const PayloadRulesEditor = memo(function PayloadRulesEditor({
                       />
                     )}
                     {renderParamValueEditor(ruleIndex, paramIndex, param)}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className={styles.payloadRowActionButton}
+                    <RemoveButton
                       onClick={() => removeParam(ruleIndex, paramIndex)}
                       disabled={disabled}
-                    >
-                      {t('config_management.visual.common.delete')}
-                    </Button>
+                    />
                   </div>
-                  {paramError && (
-                    <div className={`error-box ${styles.payloadParamError}`}>{paramError}</div>
-                  )}
+                  {paramError && <FieldError>{paramError}</FieldError>}
                 </div>
               );
             })}
-            <div className={styles.actionRow}>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => addParam(ruleIndex)}
-                disabled={disabled}
-              >
-                {t('config_management.visual.payload_rules.add_param')}
-              </Button>
-            </div>
-          </div>
-        </div>
+            <AddButton onClick={() => addParam(ruleIndex)} disabled={disabled}>
+              {t('config_management.visual.payload_rules.add_param')}
+            </AddButton>
+          </RulePart>
+        </Rule>
       ))}
 
       {rules.length === 0 && (
-        <p className={styles.emptyState}>{t('config_management.visual.payload_rules.no_rules')}</p>
+        <p className="text-sm text-fg-3">{t('config_management.visual.payload_rules.no_rules')}</p>
       )}
 
-      <div className={styles.actionRow}>
-        <Button variant="secondary" size="sm" onClick={addRule} disabled={disabled}>
-          {t('config_management.visual.payload_rules.add_rule')}
-        </Button>
-      </div>
+      <AddButton onClick={addRule} disabled={disabled}>
+        {t('config_management.visual.payload_rules.add_rule')}
+      </AddButton>
     </div>
   );
 });

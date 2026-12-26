@@ -1,5 +1,6 @@
-import { useId } from 'react';
+import { Fragment, useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ayane/alert';
 import { ProviderStatusBar } from '@/components/providers/ProviderStatusBar';
 import { Button } from '@/components/ui/Button';
 import {
@@ -17,9 +18,9 @@ import {
   statusBarDataFromRecentRequests,
 } from '@/utils/recentRequests';
 import { needsRecoverySignIn, recoverySignInLabel } from '../recoveryValue';
+import { readUpstreamError } from '@/utils/upstreamError';
 import { AuthFileCooldownSection } from './AuthFileCooldownSection';
 import { AuthFileQuotaSection } from './AuthFileQuotaSection';
-import styles from './AuthFileOverview.module.scss';
 
 export type AuthFileOverviewProps = {
   file: AuthFileItem;
@@ -36,7 +37,7 @@ export function AuthFileOverview(props: AuthFileOverviewProps) {
   const quotaTitleId = useId();
   const { file, disableControls, busy } = props;
 
-  const message = getAuthFileStatusMessage(file);
+  const message = readUpstreamError(getAuthFileStatusMessage(file));
   const needsSignIn = needsRecoverySignIn(file.recovery);
   const problem = needsSignIn
     ? recoverySignInLabel(t, file.recovery)
@@ -55,21 +56,52 @@ export function AuthFileOverview(props: AuthFileOverviewProps) {
     ? formatDateTimeValue(file.siwcExpiresAt, i18n.language)
     : '';
   const modified = formatModified(file);
+  const facts: [label: string, value: ReactNode][] = [];
+  if (success + failure > 0) {
+    facts.push([
+      t('auth_files.card_requests'),
+      <>
+        {t('auth_files.requests_summary', { success, failure })}
+        {activity.totalSuccess + activity.totalFailure > 0 && (
+          <ProviderStatusBar statusData={activity} />
+        )}
+      </>,
+    ]);
+  }
+  if (supportsSiwcBinding(file)) {
+    facts.push([
+      'SIWC',
+      [
+        t(`siwc.${getSiwcBindingStatus(file)}`),
+        siwcExpires && t('siwc.expires', { date: siwcExpires }),
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    ]);
+  }
+  if (modified !== '-') facts.push([t('auth_files.file_modified'), modified]);
 
   return (
-    <div className={styles.overview}>
+    <div className="flex flex-col gap-5">
       {problem && (
-        <div className={styles.problem} role="status">
-          <div>
-            <strong>{problem}</strong>
-            {needsSignIn && message && <p>{message}</p>}
-          </div>
-          {needsSignIn && (
-            <Button size="sm" onClick={props.onRecovery} disabled={!props.onRecovery}>
-              {t('recovery.sign_in')}
-            </Button>
-          )}
-        </div>
+        <Alert variant="negative" role="status">
+          <AlertTitle className="min-w-0 wrap-anywhere">{problem}</AlertTitle>
+          {needsSignIn && message ? (
+            <AlertDescription className="min-w-0 wrap-anywhere">{message}</AlertDescription>
+          ) : null}
+          {needsSignIn ? (
+            <AlertAction>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={props.onRecovery}
+                disabled={!props.onRecovery}
+              >
+                {t('recovery.sign_in')}
+              </Button>
+            </AlertAction>
+          ) : null}
+        </Alert>
       )}
 
       <AuthFileCooldownSection
@@ -80,8 +112,8 @@ export function AuthFileOverview(props: AuthFileOverviewProps) {
       />
 
       {quotaType && (
-        <section aria-labelledby={quotaTitleId}>
-          <h3 className={styles.heading} id={quotaTitleId}>
+        <section aria-labelledby={quotaTitleId} className="flex flex-col gap-3">
+          <h3 className="text-base" id={quotaTitleId}>
             {t('nav.quota_management')}
           </h3>
           <AuthFileQuotaSection
@@ -92,34 +124,16 @@ export function AuthFileOverview(props: AuthFileOverviewProps) {
         </section>
       )}
 
-      <dl className={styles.facts}>
-        {success + failure > 0 && (
-          <div>
-            <dt>{t('auth_files.card_requests')}</dt>
-            <dd>
-              {t('auth_files.requests_summary', { success, failure })}
-              {activity.totalSuccess + activity.totalFailure > 0 && (
-                <ProviderStatusBar statusData={activity} styles={styles} />
-              )}
-            </dd>
-          </div>
-        )}
-        {supportsSiwcBinding(file) && (
-          <div>
-            <dt>SIWC</dt>
-            <dd>
-              {t(`siwc.${getSiwcBindingStatus(file)}`)}
-              {siwcExpires && ` · ${t('siwc.expires', { date: siwcExpires })}`}
-            </dd>
-          </div>
-        )}
-        {modified !== '-' && (
-          <div>
-            <dt>{t('auth_files.file_modified')}</dt>
-            <dd>{modified}</dd>
-          </div>
-        )}
-      </dl>
+      {facts.length > 0 ? (
+        <dl className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4 gap-y-2 md:grid-cols-[8rem_minmax(0,1fr)]">
+          {facts.map(([label, value]) => (
+            <Fragment key={label}>
+              <dt className="text-fg-3">{label}</dt>
+              <dd className="text-fg-1 tabular-nums">{value}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      ) : null}
     </div>
   );
 }

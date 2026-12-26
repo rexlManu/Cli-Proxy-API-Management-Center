@@ -1,8 +1,8 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cn } from 'cn';
 import { TRAFFIC_BUCKET_MINUTES, type TrafficWindow } from '../types';
 import { axisMax } from '../utils';
-import styles from './ThroughputChart.module.scss';
 
 /** 纵轴刻度条数（含 0），即 TICK_COUNT - 1 个间隔 */
 const TICK_COUNT = 3;
@@ -80,20 +80,24 @@ export function ThroughputChart({ traffic }: ThroughputChartProps) {
   const activeCenter = activeIndex === null ? 0 : ((activeIndex + 0.5) / count) * 100;
 
   return (
-    <figure className={styles.chart}>
-      <div className={styles.yAxis} aria-hidden="true">
+    <figure className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1.5 pt-4">
+      <div className="relative h-28 w-8" aria-hidden="true">
         {ticks.map((ratio) => (
-          <span key={ratio} style={{ bottom: `${ratio * 100}%` }}>
+          <span
+            key={ratio}
+            className="absolute right-0 translate-y-1/2 text-2xs text-fg-3 tabular-nums"
+            style={{ bottom: `${ratio * 100}%` }}
+          >
             {Math.round(scaleMax * ratio).toLocaleString()}
           </span>
         ))}
       </div>
 
-      <div className={styles.canvas}>
+      <div className="relative h-28">
         {ticks.map((ratio) => (
           <span
             key={ratio}
-            className={styles.gridline}
+            className="absolute inset-x-0 border-b border-line"
             style={{ bottom: `${ratio * 100}%` }}
             aria-hidden="true"
           />
@@ -101,7 +105,7 @@ export function ThroughputChart({ traffic }: ThroughputChartProps) {
 
         <div
           ref={columnsRef}
-          className={styles.columns}
+          className="relative flex h-full touch-pan-y ay-draw-in gap-0.5 motion-reduce:animate-none"
           role="slider"
           aria-label={summary}
           aria-valuemin={1}
@@ -120,58 +124,72 @@ export function ThroughputChart({ traffic }: ThroughputChartProps) {
           {buckets.map((bucket, index) => (
             <div
               key={bucket.time ?? index}
-              className={styles.column}
-              data-active={activeIndex === index || undefined}
+              className={cn(
+                'relative flex min-w-0 flex-1 flex-col justify-end',
+                activeIndex === index && 'bg-glint'
+              )}
             >
               {index === peakIndex && (
                 <span
-                  className={styles.peak}
+                  className="absolute left-1/2 -translate-x-1/2 text-2xs text-fg-3 tabular-nums"
                   style={{ bottom: `${(peakTotal / scaleMax) * 100}%` }}
                 >
                   {peakTotal.toLocaleString()}
                 </span>
               )}
+              {bucket.success + bucket.failed === 0 && <span className="h-0.5 bg-line-2" />}
               <span
-                className={styles.failure}
+                className="rounded-t-xs bg-negative"
                 style={{ height: `${(bucket.failed / scaleMax) * 100}%` }}
               />
               <span
-                className={styles.success}
+                className={cn('bg-brand', bucket.failed === 0 && 'rounded-t-xs')}
                 style={{ height: `${(bucket.success / scaleMax) * 100}%` }}
               />
             </div>
           ))}
         </div>
 
-        {total === 0 && <p className={styles.noRequests}>{t('status_bar.no_requests')}</p>}
+        {total === 0 && (
+          <p className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-fg-3">
+            {t('status_bar.no_requests')}
+          </p>
+        )}
 
         {active && (
           <div
-            className={styles.tooltip}
+            className="pointer-events-none absolute bottom-full z-10 flex flex-col gap-0.5 ay-float rounded-sm px-2.5 py-1.5 text-xs whitespace-nowrap text-fg-2 tabular-nums"
             style={{ left: `${activeCenter}%`, transform: `translateX(-${activeCenter}%)` }}
             aria-hidden="true"
           >
-            <b>{bucketRangeLabel(active.time, activeIndex!, count)}</b>
+            <span className="text-fg-3">{bucketRangeLabel(active.time, activeIndex!, count)}</span>
             {active.success + active.failed === 0 && <span>{t('status_bar.no_requests')}</span>}
             {active.success > 0 && (
-              <span>
-                <i className={styles.success} aria-hidden="true" />
-                {t('stats.success')} <b>{active.success.toLocaleString()}</b>
+              <span className="flex items-center gap-1.5">
+                <i className="size-2 rounded-xs bg-brand" />
+                {t('stats.success')} <b className="ml-auto">{active.success.toLocaleString()}</b>
               </span>
             )}
             {active.failed > 0 && (
-              <span>
-                <i className={styles.failure} aria-hidden="true" />
-                {t('stats.failure')} <b>{active.failed.toLocaleString()}</b>
+              <span className="flex items-center gap-1.5">
+                <i className="size-2 rounded-xs bg-negative" />
+                {t('stats.failure')} <b className="ml-auto">{active.failed.toLocaleString()}</b>
               </span>
             )}
           </div>
         )}
       </div>
 
-      <div className={styles.xAxis} aria-hidden="true">
+      <div className="relative col-start-2 h-4" aria-hidden="true">
         {labelled.map((index) => (
-          <span key={index} style={{ left: `${((index + 0.5) / count) * 100}%` }}>
+          <span
+            key={index}
+            className="absolute text-2xs text-fg-3 tabular-nums"
+            style={{
+              left: `${((index + 0.5) / count) * 100}%`,
+              transform: `translateX(-${((index + 0.5) / count) * 100}%)`,
+            }}
+          >
             {bucketStartLabel(buckets[index]?.time, index, count)}
           </span>
         ))}

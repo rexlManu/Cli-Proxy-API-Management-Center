@@ -80,7 +80,8 @@ describe('setting row accessibility', () => {
     const id = attr(input, 'id');
     expect(id).toBeTruthy();
     expect(markup).toContain(`for="${id}"`);
-    expect(attr(input, 'aria-describedby')).toBe(`${id}-hint`);
+    const toggle = markup.match(/<span\b[^>]*role="switch"[^>]*>/)?.[0] ?? '';
+    expect(attr(toggle, 'aria-describedby')).toBe(`${id}-hint`);
     expect(markup).toContain(`id="${id}-hint"`);
   });
 
@@ -98,7 +99,7 @@ describe('setting row accessibility', () => {
     const hintId = `${attr(input, 'id')}-hint`;
     // The described-by target is still in the DOM, visually hidden rather than removed.
     const hint = elementById(markup, hintId);
-    expect(attr(hint, 'class')?.split(' ')).toContain('visually-hidden-focusable');
+    expect(attr(hint, 'class')?.split(' ')).toContain('sr-only');
     expect(hint).toContain('Verbose logs');
     // One InfoTip, right after the <label> (outside it), reusing that same hidden copy.
     const tips = infoTipsOf(markup);
@@ -127,7 +128,7 @@ describe('setting row accessibility', () => {
     expect(attr(input, 'aria-describedby')).toBe(hintId);
     const hint = elementById(markup, hintId);
     expect(hint).toContain('Credentials are stored here in plain text');
-    expect(hint).not.toContain('visually-hidden');
+    expect(hint).not.toContain('sr-only');
     expect(infoTipsOf(markup)).toHaveLength(0);
   });
 
@@ -164,8 +165,8 @@ describe('setting row accessibility', () => {
     // Errors stay visible: a plain line, never hidden, never in a tooltip.
     const error = elementById(markup, `${id}-error`);
     expect(error).toContain('Invalid port');
-    expect(error).not.toContain('visually-hidden');
-    expect(elementById(markup, `${id}-hint`)).toContain('visually-hidden-focusable');
+    expect(error).not.toContain('sr-only');
+    expect(elementById(markup, `${id}-hint`)).toContain('sr-only');
   });
 
   test('adornments render inside the control without replacing the value', () => {
@@ -247,7 +248,7 @@ describe('field shell hint', () => {
     );
     const [tip] = infoTipsOf(markup);
     expect(attr(tip, 'aria-describedby')).toBe('proto-hint');
-    expect(elementById(markup, 'proto-hint')).toContain('visually-hidden-focusable');
+    expect(elementById(markup, 'proto-hint')).toContain('sr-only');
   });
 
   test('without hintId the InfoTip carries the only copy', () => {
@@ -256,7 +257,7 @@ describe('field shell hint', () => {
     );
     expect(infoTipsOf(markup)).toHaveLength(1);
     expect(markup.split('Leave empty')).toHaveLength(2);
-    expect(markup).not.toContain('visually-hidden');
+    expect(markup).not.toContain('sr-only');
   });
 
   test('keepHintVisible keeps the visible hint line', () => {
@@ -270,7 +271,7 @@ describe('field shell hint', () => {
     );
     expect(infoTipsOf(markup)).toHaveLength(0);
     expect(markup).toContain('Leave empty');
-    expect(markup).not.toContain('visually-hidden');
+    expect(markup).not.toContain('sr-only');
   });
 });
 

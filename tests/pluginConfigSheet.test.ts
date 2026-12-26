@@ -86,14 +86,19 @@ describe('plugin config sheet field descriptions', () => {
       expect(html).toMatch(new RegExp(`<span id="[^"]+-desc" hidden="">${text}</span>`));
     }
     // The string field goes through the shared Input: its hint is visually hidden.
-    expect(html).toContain('class="hint visually-hidden-focusable">Upstream base URL</div>');
+    expect(html).toContain('hidden="">Upstream base URL</span>');
   });
 
   test('each control is described by its field description', async () => {
     await i18n.changeLanguage('en');
     const html = renderSheet();
+    // A switch is described on the element with its role, right before the input with its id.
     const control = (id: string) =>
-      html.match(new RegExp(`<(?:input|textarea|button)\\b[^>]*id="${id}"[^>]*>`))?.[0] ?? '';
+      html.match(
+        new RegExp(`<span[^>]*role="switch"[^>]*><span[^>]*></span></span><input[^>]*id="${id}"`)
+      )?.[0] ??
+      html.match(new RegExp(`<(?:input|textarea|button)\\b[^>]*id="${id}"[^>]*>`))?.[0] ??
+      '';
 
     const cases: Array<[string, string]> = [
       ['plugin-config-enabled', i18n.t('plugin_management.enabled_hint')],

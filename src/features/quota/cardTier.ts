@@ -1,6 +1,5 @@
 /**
- * 套餐档位：跨 provider 的统一阶梯，决定套餐文字的样式
- * （flagship = 和田玉金镶玉 elitePlanValue，premium = 金卡 premiumPlanValue）。
+ * 套餐档位：跨 provider 的统一阶梯，决定套餐文字的样式（flagship = 金色，其余为普通文字）。
  *
  * 规则：各家最高个人档 = flagship；其下的付费个人档 = premium；入门付费档、
  * 团队/商业套餐与免费档 = standard。
@@ -16,7 +15,6 @@
 
 import type { XaiBillingSummary } from '@/types';
 import { resolvePlanTier } from '@/utils/quota';
-import type { QuotaClassMap } from './types';
 
 export type QuotaCardTier = 'standard' | 'premium' | 'flagship';
 
@@ -65,11 +63,4 @@ export function resolveXaiCardTier(billing: XaiBillingSummary): QuotaCardTier {
   if (billing.monthlyLimitCents === XAI_SUPERGROK_HEAVY_LIMIT_CENTS) return 'flagship';
   if (billing.monthlyLimitCents === XAI_SUPERGROK_LIMIT_CENTS) return 'premium';
   return 'standard';
-}
-
-/** 档位对应的套餐文字样式。 */
-export function planValueClassForTier(tier: QuotaCardTier, classes: QuotaClassMap): string {
-  if (tier === 'flagship') return classes.elitePlanValue;
-  if (tier === 'premium') return classes.premiumPlanValue;
-  return classes.codexPlanValue;
 }

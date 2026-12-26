@@ -1,9 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cn } from 'cn';
+import { FieldError } from '@/components/ayane/field';
+import { Input } from '@/components/ayane/input';
 import { Button } from '@/components/ui/Button';
+import { FieldLabel } from '@/components/ui/FieldLabel';
 import { IconChevronDown } from '@/components/ui/icons';
 import { checkLoginProxyUrl, maskProxyUrl, shouldShowLoginProxyError } from '../loginProxy';
-import styles from './LoginProxyField.module.scss';
 
 export interface LoginProxyFieldProps {
   value: string;
@@ -66,55 +69,62 @@ export function LoginProxyField({ value, rejectedValue, onChange }: LoginProxyFi
 
   return (
     <div
-      className={styles.root}
+      className="group/proxy ay-row"
       data-active={active || undefined}
       data-invalid={(active && invalid) || undefined}
     >
       <button
         type="button"
-        className={styles.toggle}
+        className="flex min-h-10 w-full items-center gap-3 rounded-sm px-4 text-left hover:bg-glint"
         aria-expanded={expanded}
         aria-controls={panelId}
         onClick={toggle}
       >
-        <span className={styles.toggleLabel}>{t('auth_login.login_proxy_toggle')}</span>
-        {statusText && <span className={styles.toggleStatus}>{statusText}</span>}
-        <IconChevronDown size={14} className={styles.chevron} aria-hidden="true" />
+        <span className="font-medium text-fg-2">{t('auth_login.login_proxy_toggle')}</span>
+        {statusText && (
+          <span className="min-w-0 truncate font-mono text-xs text-fg-1 group-data-invalid/proxy:font-sans group-data-invalid/proxy:text-negative">
+            {statusText}
+          </span>
+        )}
+        <IconChevronDown
+          size={14}
+          aria-hidden="true"
+          className={cn('ml-auto shrink-0 text-fg-3', expanded && 'rotate-180')}
+        />
       </button>
 
-      <div id={panelId} className={styles.panel} hidden={!expanded}>
-        <label className={styles.label} htmlFor={inputId}>
-          {t('auth_login.login_proxy_label')}
-        </label>
-        <div className={styles.row}>
-          <input
-            ref={inputRef}
-            id={inputId}
-            className={`input ${styles.input}`}
-            type="text"
-            inputMode="url"
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-            onBlur={() => setTouched(true)}
-            placeholder={t('auth_login.login_proxy_placeholder')}
-            autoComplete="off"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            aria-invalid={showError}
-            aria-describedby={showError ? errorId : undefined}
-          />
+      <div
+        id={panelId}
+        className="flex max-w-xl flex-col gap-1.5 px-4 pt-1 pb-4"
+        hidden={!expanded}
+      >
+        <FieldLabel htmlFor={inputId} label={t('auth_login.login_proxy_label')} />
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1 font-mono">
+            <Input
+              ref={inputRef}
+              id={inputId}
+              type="text"
+              inputMode="url"
+              value={value}
+              onChange={(event) => onChange(event.target.value)}
+              onBlur={() => setTouched(true)}
+              placeholder={t('auth_login.login_proxy_placeholder')}
+              autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-invalid={showError}
+              aria-describedby={showError ? errorId : undefined}
+            />
+          </div>
           {value && (
-            <Button type="button" variant="ghost" onClick={clear}>
+            <Button variant="ghost" onClick={clear}>
               {t('auth_login.login_proxy_clear')}
             </Button>
           )}
         </div>
-        {showError && (
-          <p id={errorId} className={styles.error} role="alert">
-            {t('auth_login.login_proxy_invalid')}
-          </p>
-        )}
+        {showError && <FieldError id={errorId}>{t('auth_login.login_proxy_invalid')}</FieldError>}
       </div>
     </div>
   );

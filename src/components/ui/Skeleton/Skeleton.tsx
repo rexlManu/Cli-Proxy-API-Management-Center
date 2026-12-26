@@ -1,19 +1,12 @@
-import type { CSSProperties, HTMLAttributes } from 'react';
-import styles from './Skeleton.module.scss';
+import type { ComponentProps } from 'react';
+import { Skeleton as AyaneSkeleton } from '@/components/ayane/skeleton';
 
-interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
+interface SkeletonProps extends ComponentProps<'div'> {
   width?: number | string;
   height?: number | string;
-  rounded?: number | string;
 }
 
-export function Skeleton({ width, height, rounded, className, style, ...rest }: SkeletonProps) {
-  const merged: CSSProperties = {
-    ...style,
-    width: width ?? style?.width,
-    height: height ?? style?.height,
-    borderRadius: rounded ?? style?.borderRadius,
-  };
-  const cls = [styles.skeleton, className].filter(Boolean).join(' ');
-  return <div className={cls} style={merged} aria-hidden="true" {...rest} />;
+/** A placeholder for a first load, sized by props. With utilities, use ayane's directly. */
+export function Skeleton({ width, height, style, ...rest }: SkeletonProps) {
+  return <AyaneSkeleton style={{ width, height, ...style }} {...rest} />;
 }

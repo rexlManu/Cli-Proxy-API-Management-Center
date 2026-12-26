@@ -1,10 +1,16 @@
-import { useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import type { TFunction } from 'i18next';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ayane/dropdown-menu';
 import type { ContextMenuState } from './ModelMappingDiagramTypes';
-import styles from './ModelMappingDiagram.module.scss';
 
 interface DiagramContextMenuProps {
+  open: boolean;
+  /** Where it opens and for what. Kept while it closes, so it does not empty during the fade. */
   contextMenu: ContextMenuState | null;
   t: TFunction;
   onRequestClose: () => void;
@@ -17,7 +23,9 @@ interface DiagramContextMenuProps {
   onOpenSourceSettings: (sourceId: string) => void;
 }
 
+/** The right-click menu of a diagram node. It hangs on an empty trigger at the pointer. */
 export function DiagramContextMenu({
+  open,
   contextMenu,
   t,
   onRequestClose,
@@ -29,121 +37,63 @@ export function DiagramContextMenu({
   onDeleteProvider,
   onOpenSourceSettings,
 }: DiagramContextMenuProps) {
-  const menuRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!contextMenu) return;
-    const handleClick = (event: globalThis.MouseEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) {
-        onRequestClose();
-      }
-    };
-    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') onRequestClose();
-    };
-    document.addEventListener('mousedown', handleClick);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClick);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [contextMenu, onRequestClose]);
-
   if (!contextMenu) return null;
+  const { type, data = '' } = contextMenu;
 
-  const { type, data } = contextMenu;
-
-  const renderBackground = () => (
-    <button type="button" role="menuitem" className={styles.menuItem} onClick={onAddAlias}>
-      {t('oauth_model_alias.diagram_add_alias')}
-    </button>
-  );
-
-  const renderAlias = () => {
-    if (!data) return null;
-    return (
-      <>
-        <button
-          type="button"
-          role="menuitem"
-          className={styles.menuItem}
-          onClick={() => onRenameAlias(data)}
-        >
-          {t('oauth_model_alias.diagram_rename')}
-        </button>
-        <button
-          type="button"
-          role="menuitem"
-          className={styles.menuItem}
-          onClick={() => onOpenAliasSettings(data)}
-        >
-          {t('oauth_model_alias.diagram_settings')}
-        </button>
-        <div className={styles.menuDivider} />
-        <button
-          type="button"
-          role="menuitem"
-          className={`${styles.menuItem} ${styles.danger}`}
-          onClick={() => onDeleteAlias(data)}
-        >
-          {t('oauth_model_alias.diagram_delete_alias')}
-        </button>
-      </>
-    );
-  };
-
-  const renderProvider = () => {
-    if (!data) return null;
-    return (
-      <>
-        <button
-          type="button"
-          role="menuitem"
-          className={styles.menuItem}
-          onClick={() => onEditProvider(data)}
-        >
-          {t('common.edit')}
-        </button>
-        <div className={styles.menuDivider} />
-        <button
-          type="button"
-          role="menuitem"
-          className={`${styles.menuItem} ${styles.danger}`}
-          onClick={() => onDeleteProvider(data)}
-        >
-          {t('oauth_model_alias.delete')}
-        </button>
-      </>
-    );
-  };
-
-  const renderSource = () => {
-    if (!data) return null;
-    return (
-      <button
-        type="button"
-        role="menuitem"
-        className={styles.menuItem}
-        onClick={() => onOpenSourceSettings(data)}
-      >
-        {t('oauth_model_alias.diagram_settings')}
-      </button>
-    );
-  };
-
-  return createPortal(
-    <div
-      ref={menuRef}
-      className={styles.contextMenu}
-      role="menu"
-      style={{ top: contextMenu.y, left: contextMenu.x }}
-      onClick={(e) => e.stopPropagation()}
+  return (
+    <DropdownMenu
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onRequestClose();
+      }}
+      // A right click on another node moves the menu there.
+      modal={false}
     >
-      {type === 'background' && renderBackground()}
-      {type === 'alias' && renderAlias()}
-      {type === 'provider' && renderProvider()}
-      {type === 'source' && renderSource()}
-    </div>,
-    document.body
+      <DropdownMenuTrigger
+        nativeButton={false}
+        tabIndex={-1}
+        aria-hidden="true"
+        render={
+          <span
+            className="pointer-events-none fixed size-0"
+            style={{ top: contextMenu.y, left: contextMenu.x }}
+          />
+        }
+      />
+      <DropdownMenuContent key={`${contextMenu.x}:${contextMenu.y}`} finalFocus={false}>
+        {type === 'background' ? (
+          <DropdownMenuItem onClick={onAddAlias}>
+            {t('oauth_model_alias.diagram_add_alias')}
+          </DropdownMenuItem>
+        ) : type === 'source' ? (
+          <DropdownMenuItem onClick={() => onOpenSourceSettings(data)}>
+            {t('oauth_model_alias.diagram_settings')}
+          </DropdownMenuItem>
+        ) : type === 'alias' ? (
+          <>
+            <DropdownMenuItem onClick={() => onRenameAlias(data)}>
+              {t('oauth_model_alias.diagram_rename')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onOpenAliasSettings(data)}>
+              {t('oauth_model_alias.diagram_settings')}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="danger" onClick={() => onDeleteAlias(data)}>
+              {t('oauth_model_alias.diagram_delete_alias')}
+            </DropdownMenuItem>
+          </>
+        ) : (
+          <>
+            <DropdownMenuItem onClick={() => onEditProvider(data)}>
+              {t('common.edit')}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="danger" onClick={() => onDeleteProvider(data)}>
+              {t('oauth_model_alias.delete')}
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

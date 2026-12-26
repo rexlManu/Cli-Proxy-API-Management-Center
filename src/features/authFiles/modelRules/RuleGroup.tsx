@@ -1,12 +1,11 @@
-import { ProviderArtwork } from '@/components/common/ProviderArtwork';
 import { useId, type ReactNode } from 'react';
-import { IconNetwork } from '@/components/ui/icons';
-import styles from './ModelRules.module.scss';
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ayane/card';
+import { ProviderLogo } from '@/components/common/ProviderLogo';
+import { UnsavedDot } from './ModelRulesWorkspace';
 
 export type RuleGroupProps = {
   provider: string;
   label: string;
-  icon: string | null;
   /** How much is configured; left out while nothing is. */
   summary?: string;
   dirty: boolean;
@@ -19,7 +18,6 @@ export type RuleGroupProps = {
 export function RuleGroup({
   provider,
   label,
-  icon,
   summary,
   dirty,
   dirtyLabel,
@@ -28,21 +26,22 @@ export function RuleGroup({
 }: RuleGroupProps) {
   const headingId = useId();
   return (
-    <section className={styles.group} aria-labelledby={headingId}>
-      <header className={styles.groupHead}>
-        <span className={styles.groupIcon} aria-hidden="true">
-          <ProviderArtwork provider={provider} src={icon}>
-            <IconNetwork size={20} />
-          </ProviderArtwork>
-        </span>
-        <h2 className={styles.groupTitle} id={headingId}>
+    <Card aria-labelledby={headingId}>
+      <CardHeader>
+        <CardTitle
+          className="flex min-h-6.5 min-w-0 flex-wrap items-center gap-x-2.5"
+          id={headingId}
+        >
+          <ProviderLogo provider={provider} />
           {label}
-          {dirty ? <span className={styles.groupDirty} role="img" aria-label={dirtyLabel} /> : null}
-        </h2>
-        {summary ? <p className={styles.groupSummary}>{summary}</p> : null}
-        {actions ? <div className={styles.groupActions}>{actions}</div> : null}
-      </header>
-      {children}
-    </section>
+          {dirty ? <UnsavedDot label={dirtyLabel} /> : null}
+          {summary ? (
+            <span className="text-xs font-normal text-fg-3 tabular-nums">{summary}</span>
+          ) : null}
+        </CardTitle>
+        {actions ? <CardAction>{actions}</CardAction> : null}
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
   );
 }

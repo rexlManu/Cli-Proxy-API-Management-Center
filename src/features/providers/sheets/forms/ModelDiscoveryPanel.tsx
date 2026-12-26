@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ayane/input-group';
 import { Button } from '@/components/ui/Button';
-import { IconLoader2, IconRefreshCw, IconSearch } from '@/components/ui/icons';
+import { IconRefreshCw, IconSearch } from '@/components/ui/icons';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
 import type { ModelInfo } from '@/utils/models';
 import {
@@ -10,7 +11,7 @@ import {
   resolveDiscoverySelection,
   setDiscoveryChoices,
 } from '../../discoverySelection';
-import styles from './sharedForm.module.scss';
+import { FormError } from './FormError';
 
 interface ModelDiscoveryPanelProps {
   loading: boolean;
@@ -85,99 +86,85 @@ export function ModelDiscoveryPanel({
   const renderModelLabel = (model: ModelInfo) => {
     const label = model.alias || model.displayName;
     return (
-      <span className={styles.discoveryNameGroup}>
-        <span className={styles.discoveryName}>{model.name}</span>
-        {label ? <span className={styles.discoveryAlias}>{label}</span> : null}
+      <span className="flex flex-wrap items-baseline gap-x-2 text-xs wrap-anywhere">
+        <span className="font-mono">{model.name}</span>
+        {label ? <span className="text-fg-3">{label}</span> : null}
       </span>
     );
   };
 
   return (
-    <div className={styles.discoveryPanel}>
-      <div className={styles.discoveryToolbar}>
-        <div className={styles.discoverySearchWrap}>
-          <span className={styles.discoverySearchIcon} aria-hidden="true">
-            <IconSearch size={14} />
-          </span>
-          <input
+    <div className="flex min-w-0 flex-col gap-3 border-y border-line py-4">
+      <div className="flex gap-2">
+        <InputGroup>
+          <InputGroupAddon>
+            <IconSearch aria-hidden="true" />
+          </InputGroupAddon>
+          <InputGroupInput
             type="search"
-            className={`${styles.input} ${styles.discoverySearch}`}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('providersPage.discovery.searchPlaceholder')}
             aria-label={t('providersPage.discovery.searchPlaceholder')}
           />
-        </div>
-        <button
-          type="button"
-          className={styles.connectivityBtnGhost}
-          onClick={onReload}
-          disabled={loading || mutating}
-          aria-label={t('providersPage.discovery.reload')}
-        >
-          {loading ? (
-            <span className={`${styles.statusIcon} ${styles.statusIconLoading}`}>
-              <IconLoader2 size={14} />
-            </span>
-          ) : (
-            <IconRefreshCw size={14} />
-          )}
-          <span>{t('providersPage.discovery.reload')}</span>
-        </button>
+        </InputGroup>
+        <Button variant="ghost" onClick={onReload} loading={loading} disabled={mutating}>
+          {loading ? null : <IconRefreshCw />}
+          {t('providersPage.discovery.reload')}
+        </Button>
       </div>
 
-      <p className={styles.discoveryCount}>{t('providersPage.discovery.syncHint')}</p>
+      <p className="text-xs text-fg-3">{t('providersPage.discovery.syncHint')}</p>
 
       {loading && !models.length ? (
-        <div className={styles.discoveryEmpty}>{t('providersPage.discovery.loading')}</div>
+        <p className="text-fg-3">{t('providersPage.discovery.loading')}</p>
       ) : error ? (
-        <div className={styles.connectivityError}>{error}</div>
+        <FormError role="status">{error}</FormError>
       ) : hasFetched && !models.length ? (
-        <div className={styles.discoveryEmpty}>{t('providersPage.discovery.empty')}</div>
+        <p className="text-fg-3">{t('providersPage.discovery.empty')}</p>
       ) : models.length ? (
         <>
-          <div className={styles.discoveryBatchRow}>
+          <div className="flex items-center justify-between gap-3">
             <SelectionCheckbox
               checked={allSelectableChecked}
               onChange={toggleAll}
               disabled={blocked || filtered.length === 0}
               label={
-                <span className={styles.discoveryBatchLabel}>
-                  {allSelectableChecked
-                    ? t('providersPage.discovery.clearAll')
-                    : t('providersPage.discovery.selectAll')}
-                </span>
+                allSelectableChecked
+                  ? t('providersPage.discovery.clearAll')
+                  : t('providersPage.discovery.selectAll')
               }
             />
-            <span className={styles.discoveryCount}>
+            <span className="text-xs text-fg-3 tabular-nums">
               {t('providersPage.discovery.selectedCount', {
                 selected: selected.size,
                 total: catalog.length,
               })}
             </span>
           </div>
-          <ul className={styles.discoveryList}>
+          <ul className="max-h-72 overflow-y-auto border-t border-line pt-1">
             {filtered.map((m) => (
-              <li key={m.name} className={styles.discoveryItem}>
+              <li key={m.name} className="flex">
                 <SelectionCheckbox
                   checked={selected.has(m.name)}
                   onChange={() => toggle(m.name)}
                   disabled={blocked}
                   label={renderModelLabel(m)}
+                  className="min-h-8 flex-1 pointer-coarse:min-h-10"
                 />
               </li>
             ))}
           </ul>
         </>
       ) : (
-        <div className={styles.discoveryEmpty}>{t('providersPage.discovery.notLoaded')}</div>
+        <p className="text-fg-3">{t('providersPage.discovery.notLoaded')}</p>
       )}
 
-      <div className={styles.discoveryFooter}>
-        <Button type="button" variant="secondary" size="sm" onClick={onClose} disabled={mutating}>
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" size="sm" onClick={onClose} disabled={mutating}>
           {t('providersPage.discovery.close')}
         </Button>
-        <Button type="button" size="sm" onClick={handleApply} disabled={!canApply}>
+        <Button variant="secondary" size="sm" onClick={handleApply} disabled={!canApply}>
           {t('providersPage.discovery.applyChanges', diff)}
         </Button>
       </div>

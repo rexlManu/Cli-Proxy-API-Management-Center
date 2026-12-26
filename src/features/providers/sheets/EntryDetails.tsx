@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Badge } from '@/components/ayane/badge';
 import { ProviderStatusBar } from '@/components/providers/ProviderStatusBar';
 import {
   getProviderTotalStats,
@@ -12,8 +13,6 @@ import { maskApiKey } from '@/utils/format';
 import { getKimiProtocolUrls, KIMI_PROTOCOLS } from '../kimi';
 import { collectModels, type ProviderEntry } from '../resourceView';
 import type { KimiRaw } from '../types';
-import statusBarStyles from '../components/providerStatusBar.module.scss';
-import styles from './EntryDetails.module.scss';
 
 interface KeyDetails {
   apiKey: string;
@@ -80,8 +79,8 @@ function keysOf(
 
 function DetailSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className={styles.section}>
-      <h3>{title}</h3>
+    <section className="flex min-w-0 flex-col gap-3 border-t border-line pt-5 first:border-0 first:pt-0">
+      <h3 className="text-base">{title}</h3>
       {children}
     </section>
   );
@@ -103,10 +102,10 @@ export function EntryDetails({
     t(`providersPage.kimi.protocols.${protocol}`)
   );
   const counts = (success: number, failure: number) => (
-    <span className={styles.counts}>
+    <span className="flex flex-wrap gap-x-4 text-fg-2 tabular-nums">
       {t('stats.success')} {success}
       {failure > 0 && (
-        <span className={styles.failed}>
+        <span className="text-negative">
           {t('stats.failure')} {failure}
         </span>
       )}
@@ -120,13 +119,13 @@ export function EntryDetails({
   ].filter(([, value]) => value !== null);
 
   return (
-    <div className={styles.details}>
+    <div className="flex flex-col gap-5">
       {facts.length > 0 && (
-        <dl className={styles.facts}>
+        <dl className="flex flex-col gap-2">
           {facts.map(([key, value]) => (
-            <div key={key}>
-              <dt>{t(`providersPage.detail.fields.${key}`)}</dt>
-              <dd>{value}</dd>
+            <div key={key} className="grid grid-cols-[minmax(7rem,1fr)_minmax(0,3fr)] gap-3">
+              <dt className="text-fg-3">{t(`providersPage.detail.fields.${key}`)}</dt>
+              <dd className="wrap-anywhere text-fg-1">{value}</dd>
             </div>
           ))}
         </dl>
@@ -137,28 +136,32 @@ export function EntryDetails({
           {usage.success + usage.failure > 0 ? (
             <>
               {counts(usage.success, usage.failure)}
-              <ProviderStatusBar statusData={usage.statusData} styles={statusBarStyles} />
+              <ProviderStatusBar statusData={usage.statusData} />
             </>
           ) : (
-            <p className={styles.quiet}>{t('providersPage.detail.noRequests')}</p>
+            <p className="text-fg-3">{t('providersPage.detail.noRequests')}</p>
           )}
         </DetailSection>
       )}
 
       {keys.length > 0 && (
         <DetailSection title={t('providersPage.table.metrics.keys')}>
-          <ul className={styles.keys}>
+          <ul className="flex flex-col divide-y divide-line ay-row">
             {keys.map((key, index) => (
-              <li key={index}>
-                <span className={styles.key}>
-                  <code>{maskApiKey(key.apiKey)}</code>
-                  {[key.off ? t('providersPage.status.disabled') : undefined, ...key.notes]
-                    .filter(Boolean)
-                    .map((note) => (
-                      <small key={note}>{note}</small>
-                    ))}
+              <li
+                key={index}
+                className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2"
+              >
+                <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                  <code className="font-mono text-fg-1">{maskApiKey(key.apiKey)}</code>
+                  {key.off ? <Badge>{t('providersPage.status.disabled')}</Badge> : null}
+                  {key.notes.filter(Boolean).map((note) => (
+                    <span key={note} className="text-xs wrap-anywhere text-fg-3">
+                      {note}
+                    </span>
+                  ))}
                 </span>
-                {key.success + key.failure > 0 && counts(key.success, key.failure)}
+                {key.success + key.failure > 0 ? counts(key.success, key.failure) : null}
               </li>
             ))}
           </ul>
@@ -167,7 +170,7 @@ export function EntryDetails({
 
       {models.length > 0 && (
         <DetailSection title={t('providersPage.table.metrics.models')}>
-          <ul className={styles.models}>
+          <ul className="grid gap-x-6 gap-y-1.5 font-mono text-xs wrap-anywhere sm:grid-cols-2">
             {models.map((model) => (
               <li key={model}>{model}</li>
             ))}

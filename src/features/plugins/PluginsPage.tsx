@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Input } from '@/components/ui/Input';
+import { Link } from 'react-router-dom';
+import { Alert, AlertAction, AlertTitle } from '@/components/ayane/alert';
+import { Button } from '@/components/ayane/button';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ayane/input-group';
+import { Tabs, TabsContent } from '@/components/ayane/tabs';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { IconSearch } from '@/components/ui/icons';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useAuthStore } from '@/stores';
@@ -19,10 +24,9 @@ import { PluginConfigSheet } from './components/PluginConfigSheet';
 import { PluginInstallGateModal } from './components/PluginInstallGateModal';
 import { PluginInstallOptionsModal } from './components/PluginInstallOptionsModal';
 import { PluginViewSwitch } from './components/PluginViewSwitch';
-import { pluginViewPanelId, pluginViewTabId } from './pluginsView';
+import { parsePluginsView } from './pluginsView';
 import type { PluginRowUpdate } from './components/PluginRow';
 import type { StoreRowAction } from './components/StorePluginRow';
-import styles from './PluginsPage.module.scss';
 
 export function PluginsPage() {
   const { t, i18n } = useTranslation();
@@ -157,100 +161,104 @@ export function PluginsPage() {
   const hasSearch = view === 'store' || (data?.plugins.length ?? 0) > 0;
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>{t('plugin_management.title')}</h1>
-        <PluginViewSwitch
-          view={view}
-          installedCount={data?.plugins.length ?? 0}
-          updatesAvailable={updatesByID.size > 0}
-          onChange={setView}
-        />
-      </header>
+    <div className="flex flex-col gap-panels">
+      <PageHeader title={t('plugin_management.title')} />
 
       {!pluginsEnabled ? (
-        <p className={styles.notice} role="status">
-          {t('plugin_management.global_disabled_hint')}{' '}
-          <a href="#/config?field=pluginsEnabled">{t('plugin_management.open_plugins_setting')}</a>
-        </p>
+        <Alert variant="warn" role="status">
+          <AlertTitle>{t('plugin_management.global_disabled_hint')}</AlertTitle>
+          <AlertAction>
+            <Button
+              size="sm"
+              render={<Link to="/config?field=pluginsEnabled" />}
+              nativeButton={false}
+            >
+              {t('plugin_management.open_plugins_setting')}
+            </Button>
+          </AlertAction>
+        </Alert>
       ) : null}
       {restartNames.length > 0 ? (
-        <p className={styles.notice} role="status">
-          {t('plugin_store.restart_required_banner', { plugins: restartNames.join(', ') })}
-        </p>
+        <Alert variant="warn" role="status">
+          <AlertTitle className="min-w-0 wrap-anywhere">
+            {t('plugin_store.restart_required_banner', { plugins: restartNames.join(', ') })}
+          </AlertTitle>
+        </Alert>
       ) : null}
 
-      {hasSearch ? (
-        <div className={styles.search}>
-          <Input
-            type="search"
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
-            placeholder={t('plugin_management.search_placeholder')}
-            aria-label={t('plugin_management.search_label')}
-            rightElement={<IconSearch size={16} />}
-          />
-        </div>
-      ) : null}
-
-      <section
-        id={pluginViewPanelId('installed')}
-        role="tabpanel"
-        aria-labelledby={pluginViewTabId('installed')}
-        className={styles.panel}
-        hidden={view !== 'installed'}
+      <Tabs
+        value={view}
+        onValueChange={(next) => setView(parsePluginsView(String(next)))}
+        className="gap-panels"
       >
-        <InstalledPluginsView
-          data={data}
-          loading={installed.loading}
-          error={installed.error}
-          plugins={visiblePlugins}
-          query={query}
-          getLogo={(plugin) => resolveAsset(getPluginLogo(plugin, storeEntries))}
-          getStatus={rowStatus}
-          getChecked={(plugin) =>
-            installed.pendingToggle?.id === plugin.id
-              ? installed.pendingToggle.enabled
-              : plugin.enabled
-          }
-          getUpdate={rowUpdate}
-          isRowDisabled={(plugin) =>
-            !connected || installed.actionBusy || installingID === plugin.id
-          }
-          onToggle={installed.togglePlugin}
-          onConfigure={installed.openConfigSheet}
-          onDelete={installed.deletePlugin}
-          onRetry={() => void installed.load()}
-          onClearSearch={() => setFilter('')}
-          onBrowseStore={() => setView('store')}
-        />
-      </section>
-
-      {storeVisited ? (
-        <section
-          id={pluginViewPanelId('store')}
-          role="tabpanel"
-          aria-labelledby={pluginViewTabId('store')}
-          className={styles.panel}
-          hidden={view !== 'store'}
-        >
-          <PluginStoreView
-            data={store.data}
-            error={store.error}
-            loading={store.loading}
-            entries={visibleEntries}
-            query={query}
-            connected={connected}
-            actionBusy={installed.actionBusy}
-            installingKey={installingKey}
-            getLogo={(entry) => resolveAsset(entry.logo)}
-            getAction={storeAction}
-            onInstall={store.openInstall}
-            onRetry={() => void loadStore()}
-            onClearSearch={() => setFilter('')}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <PluginViewSwitch
+            installedCount={data?.plugins.length ?? 0}
+            updatesAvailable={updatesByID.size > 0}
           />
-        </section>
-      ) : null}
+          {hasSearch ? (
+            <InputGroup className="md:w-72">
+              <InputGroupAddon>
+                <IconSearch size={14} />
+              </InputGroupAddon>
+              <InputGroupInput
+                type="search"
+                value={filter}
+                onChange={(event) => setFilter(event.target.value)}
+                placeholder={t('plugin_management.search_placeholder')}
+                aria-label={t('plugin_management.search_label')}
+              />
+            </InputGroup>
+          ) : null}
+        </div>
+
+        <TabsContent value="installed" keepMounted className="flex flex-col gap-panels">
+          <InstalledPluginsView
+            data={data}
+            loading={installed.loading}
+            error={installed.error}
+            plugins={visiblePlugins}
+            query={query}
+            getLogo={(plugin) => resolveAsset(getPluginLogo(plugin, storeEntries))}
+            getStatus={rowStatus}
+            getChecked={(plugin) =>
+              installed.pendingToggle?.id === plugin.id
+                ? installed.pendingToggle.enabled
+                : plugin.enabled
+            }
+            getUpdate={rowUpdate}
+            isRowDisabled={(plugin) =>
+              !connected || installed.actionBusy || installingID === plugin.id
+            }
+            onToggle={installed.togglePlugin}
+            onConfigure={installed.openConfigSheet}
+            onDelete={installed.deletePlugin}
+            onRetry={() => void installed.load()}
+            onClearSearch={() => setFilter('')}
+            onBrowseStore={() => setView('store')}
+          />
+        </TabsContent>
+
+        {storeVisited ? (
+          <TabsContent value="store" keepMounted className="flex flex-col gap-panels">
+            <PluginStoreView
+              data={store.data}
+              error={store.error}
+              loading={store.loading}
+              entries={visibleEntries}
+              query={query}
+              connected={connected}
+              actionBusy={installed.actionBusy}
+              installingKey={installingKey}
+              getLogo={(entry) => resolveAsset(entry.logo)}
+              getAction={storeAction}
+              onInstall={store.openInstall}
+              onRetry={() => void loadStore()}
+              onClearSearch={() => setFilter('')}
+            />
+          </TabsContent>
+        ) : null}
+      </Tabs>
 
       <PluginConfigSheet
         plugin={installed.editingPlugin}
