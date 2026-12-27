@@ -4,10 +4,10 @@ import { cn } from 'cn';
 import { FieldError, FieldGroup } from '@/components/ayane/field';
 import { Input as NumberInput } from '@/components/ayane/input';
 import { InputGroupButton } from '@/components/ayane/input-group';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ayane/toggle-group';
 import { ProviderLogo } from '@/components/common/ProviderLogo';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Select } from '@/components/ui/Select';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
 import { Modal } from '@/components/ui/Modal';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
@@ -26,7 +26,6 @@ import {
   isValidLimit,
   policyFromDraft,
   type AccountDraft,
-  type ExternalScope,
   type PolicyDraft,
 } from '../model';
 import { LimitFields } from './LimitFields';
@@ -412,7 +411,7 @@ export function KeyEditor({
           <EditorSection title={t('nav.external_proxies')} hint={t('client_keys.external_hint')}>
             <ul className="flex flex-col divide-y divide-line ay-row">
               {externals.map((proxy) => {
-                const { selected, scope } = draft.accounts[proxy.id];
+                const { selected, scopes } = draft.accounts[proxy.id];
                 return (
                   <li
                     key={proxy.id}
@@ -432,20 +431,30 @@ export function KeyEditor({
                     />
                     {selected ? (
                       <span className="flex items-center gap-4 max-sm:w-full max-sm:justify-between">
-                        <Select
-                          value={scope}
+                        <ToggleGroup
+                          multiple
+                          variant="default"
+                          value={scopes}
                           disabled={saving}
-                          fullWidth={false}
-                          ariaLabel={`${proxy.name}: ${t('client_keys.external_scope')}`}
-                          options={EXTERNAL_SCOPES.map((value) => ({
-                            value,
-                            label: t(`client_keys.external_scope_${value}`),
-                          }))}
-                          className="w-36"
-                          onChange={(next) =>
-                            updateAccount(proxy.id, { scope: next as ExternalScope })
-                          }
-                        />
+                          aria-label={`${proxy.name}: ${t('client_keys.external_scope')}`}
+                          onValueChange={(next) => {
+                            // Without any part the proxy is off, and ticking it again starts with all.
+                            updateAccount(
+                              proxy.id,
+                              next.length > 0
+                                ? {
+                                    scopes: EXTERNAL_SCOPES.filter((value) => next.includes(value)),
+                                  }
+                                : { selected: false, scopes: [...EXTERNAL_SCOPES] }
+                            );
+                          }}
+                        >
+                          {EXTERNAL_SCOPES.map((value) => (
+                            <ToggleGroupItem key={value} value={value}>
+                              {t(`client_keys.external_scope_${value}`)}
+                            </ToggleGroupItem>
+                          ))}
+                        </ToggleGroup>
                         {weightField(proxy.id, proxy.name)}
                       </span>
                     ) : null}

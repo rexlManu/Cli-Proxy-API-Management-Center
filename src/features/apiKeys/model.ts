@@ -6,16 +6,16 @@ export const LIMIT_FIELDS = ['account_5h', 'account_weekly', 'own_5h', 'own_week
 export type LimitField = (typeof LIMIT_FIELDS)[number];
 type LimitsDraft = Record<LimitField, string>;
 
-/** "codex" covers every model that is not a Claude model. */
-export const EXTERNAL_SCOPES = ['all', 'codex', 'claude'] as const;
+/** Parts of an external proxy. "codex" covers every model that is neither Claude nor Gemini. */
+export const EXTERNAL_SCOPES = ['claude', 'codex', 'gemini'] as const;
 export type ExternalScope = (typeof EXTERNAL_SCOPES)[number];
 
 export interface AccountDraft {
   selected: boolean;
   weight: string;
   limits: LimitsDraft;
-  /** Which models of an external proxy the key may use. Own accounts are always "all". */
-  scope: ExternalScope;
+  /** Which parts of an external proxy the key may use. Not used for own accounts. */
+  scopes: ExternalScope[];
 }
 
 /** Form state of one policy. Numbers stay text until they are saved. */
@@ -31,25 +31,30 @@ export type DraftError = 'limit' | 'weight' | 'no_accounts';
 /** External proxies are closed to every key that does not list them, see the proxy. */
 export const isExternalAccount = (id: string): boolean => id.startsWith('external:');
 
-/** Policies list a whole proxy as "external:id", or one part of it as "external:id:codex". */
-function splitExternalAccount(id: string): { account: string; scope: ExternalScope } {
+/** Policies list a whole proxy as "external:id", or parts of it as "external:id:codex". */
+function splitExternalAccount(id: string): { account: string; scopes: readonly ExternalScope[] } {
   const [prefix, proxyId, part] = id.split(':');
   return {
     account: `${prefix}:${proxyId}`,
-    scope: part === 'codex' || part === 'claude' ? part : 'all',
+    scopes: part ? EXTERNAL_SCOPES.filter((scope) => scope === part) : EXTERNAL_SCOPES,
   };
 }
 
-/** What a policy allows on one external proxy, or null when it is closed. */
-export function externalScope(policy: KeyPolicy | null, account: string): ExternalScope | null {
-  const scopes = Object.keys(policy?.accounts ?? {})
+/** The parts of one external proxy a policy allows. Empty when it is closed. */
+export function externalScopes(policy: KeyPolicy | null, account: string): ExternalScope[] {
+  const allowed = Object.keys(policy?.accounts ?? {})
     .filter(isExternalAccount)
     .map(splitExternalAccount)
     .filter((entry) => entry.account === account)
-    .map((entry) => entry.scope);
-  if (scopes.length === 0) return null;
-  return scopes.length === 1 ? scopes[0] : 'all';
+    .flatMap((entry) => entry.scopes);
+  return EXTERNAL_SCOPES.filter((scope) => allowed.includes(scope));
 }
+
+/** The whole proxy has its own ID, so parts added later are included. */
+const externalPolicyIds = (account: string, scopes: readonly ExternalScope[]): string[] =>
+  scopes.length === EXTERNAL_SCOPES.length
+    ? [account]
+    : scopes.map((scope) => `${account}:${scope}`);
 
 /** Must match KeyID in the proxy: SHA-256 of the trimmed key. */
 export const clientKeyId = (apiKey: string): string =>
@@ -86,7 +91,7 @@ export function draftFromPolicy(policy: KeyPolicy | null, accountIds: string[]):
           selected: id in rules,
           weight: numberText(rules[id]?.weight),
           limits: draftLimits(rules[id]),
-          scope: externalScope(policy, id) ?? 'all',
+          scopes: id in rules ? externalScopes(policy, id) : [...EXTERNAL_SCOPES],
         },
       ])
     ),
@@ -131,7 +136,8 @@ export function policyFromDraft(draft: PolicyDraft): KeyPolicy | DraftError {
     }
     // An unrestricted key only stores accounts that differ from the default.
     if (mustBeListed || Object.keys(rule).length > 0) {
-      accounts[account.scope === 'all' ? id : `${id}:${account.scope}`] = rule;
+      const ids = isExternalAccount(id) ? externalPolicyIds(id, account.scopes) : [id];
+      for (const policyId of ids) accounts[policyId] = rule;
     }
   }
   if (draft.restrict && Object.keys(accounts).length === 0) return 'no_accounts';

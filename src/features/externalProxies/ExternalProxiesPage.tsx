@@ -16,7 +16,7 @@ import { externalProxiesApi } from '@/services/api';
 import type { ExternalProxy, ExternalProxyInput } from '@/services/api/externalProxies';
 import { useAuthStore, useNotificationStore } from '@/stores';
 import { getErrorMessage } from '@/utils/helpers';
-import { externalScope } from '@/features/apiKeys/model';
+import { externalScopes } from '@/features/apiKeys/model';
 import { ProxyCard } from './components/ProxyCard';
 import { ProxyForm } from './components/ProxyForm';
 import { useExternalSources } from './useExternalSources';
@@ -48,7 +48,7 @@ function ScopedExternalProxiesPage() {
       names.set(
         proxy.account,
         keys
-          .filter((key) => externalScope(key.policy, proxy.account) !== null)
+          .filter((key) => externalScopes(key.policy, proxy.account).length > 0)
           .map((key) => key.policy?.label || t('client_keys.unnamed'))
       );
     }
