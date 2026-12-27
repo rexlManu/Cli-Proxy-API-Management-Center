@@ -67,7 +67,7 @@ function ScopedUsagePage() {
     (row) => {
       if (shownGrouping === 'model') return row.model;
       if (shownGrouping === 'key') return row.key;
-      // Both protocols of an external proxy are one account here: "external:ab12:claude".
+      // All protocols of an external proxy are one account here: "external:ab12:claude".
       return row.auth.replace(/^(external:[^:]+):.*$/, '$1');
     }
   );

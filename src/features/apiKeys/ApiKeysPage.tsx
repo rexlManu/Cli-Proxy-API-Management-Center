@@ -28,7 +28,7 @@ import { getErrorMessage } from '@/utils/helpers';
 import { KeyEditor, type KeyAccountOption } from './components/KeyEditor';
 import { KEY_GRID, KeyRow } from './components/KeyRow';
 import { summarizeUsage } from '@/features/usage/model';
-import { clientKeyId, externalScope, isExternalAccount } from './model';
+import { clientKeyId, EXTERNAL_SCOPES, externalScopes, isExternalAccount } from './model';
 import { USAGE_DAYS, useClientKeys, type ClientKey } from './useClientKeys';
 
 export function ApiKeysPage() {
@@ -165,11 +165,11 @@ function ScopedApiKeysPage({ apiBase }: { apiBase: string }) {
       : null;
   const externalNames = (policy: KeyPolicy | null) =>
     (data?.externalProxies ?? []).flatMap((proxy) => {
-      const scope = externalScope(policy, proxy.account);
-      if (scope === null) return [];
-      return scope === 'all'
+      const scopes = externalScopes(policy, proxy.account);
+      if (scopes.length === 0) return [];
+      return scopes.length === EXTERNAL_SCOPES.length
         ? proxy.name
-        : `${proxy.name} (${t(`client_keys.external_scope_${scope}`)})`;
+        : `${proxy.name} (${scopes.map((scope) => t(`client_keys.external_scope_${scope}`)).join(', ')})`;
     });
 
   const addButton = (

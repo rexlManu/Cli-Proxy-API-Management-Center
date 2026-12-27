@@ -17,7 +17,7 @@ import {
 } from '@/components/ayane/stat';
 import { ProviderLogo } from '@/components/common/ProviderLogo';
 import { getTypeLabel } from '@/features/authFiles/constants';
-import { externalScope } from '@/features/apiKeys/model';
+import { externalScopes } from '@/features/apiKeys/model';
 import { useExternalSources } from '@/features/externalProxies/useExternalSources';
 import { classifyQuotaFiles } from '@/features/quota/logic';
 import { useQuotaHistory } from '@/features/quota/hooks/useQuotaHistory';
@@ -72,13 +72,15 @@ export function QuotaGlance({ files, accountName, seatName }: QuotaGlanceProps) 
   );
   // Only accounts that some API key may use, because the others do not help here.
   const external = (sources ?? []).flatMap(({ proxy, seats }) => {
-    const scopes = keys.map((key) => externalScope(key.policy, proxy.account));
+    const scopes = new Set<string>(
+      keys.flatMap((key) => externalScopes(key.policy, proxy.account))
+    );
     return (seats ?? [])
       .filter(
         ({ provider, disabled }) =>
           !disabled &&
           !proxy.disabled &&
-          scopes.some((scope) => scope === 'all' || scope === provider)
+          scopes.has(provider === 'antigravity' ? 'gemini' : provider)
       )
       .map((seat) => ({
         proxy,
